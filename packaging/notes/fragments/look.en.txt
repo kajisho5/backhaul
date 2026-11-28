@@ -1,2 +1,0 @@
-- New "Display" page in Settings: text size (standard, large, extra large), a high-contrast colour scheme, and big buttons for touch screens.
-- Press F2 to show each output's slot number and name in its top-left corner for 4 seconds. Never shown otherwise, and not while the show lock is on.

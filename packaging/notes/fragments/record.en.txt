@@ -1,3 +1,0 @@
-- Added recording of single slots. Switch "Record" on in a slot's details and the voice that reaches that slot is written as a WAV file (48 kHz, 16-bit, mono). Off by default.
-- Choose the folder in Settings, Sound. If the place runs out of room, or the file cannot be written, only that slot's recording stops and the screen says so (what was recorded is kept).
-- Recording is written on its own thread, apart from the one that produces the output sound, so the output is not affected.
