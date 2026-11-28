@@ -30,6 +30,13 @@ AudioController::AudioController(AppState& app, std::unique_ptr<backhaul::AudioO
   connect(list, &QAbstractItemModel::dataChanged, this, [this] { syncSlots(); });
   connect(list, &QAbstractItemModel::modelReset, this, [this] { syncSlots(); });
   connect(list, &QAbstractItemModel::rowsInserted, this, [this] { syncSlots(); });
+  connect(list, &QAbstractItemModel::rowsMoved, this,
+          [this](const QModelIndex&, int start, int, const QModelIndex&, int destination) {
+            // Sound still in the delay of a source belongs to the person who stood there before.
+            const int first = std::min(start, destination), last = std::max(start, destination);
+            for (int i = first; i <= last && i < kSources; ++i) mixer_.flush(i);
+            syncSlots();
+          });
   syncSlots();
   timer_.setInterval(100);
   connect(&timer_, &QTimer::timeout, this, [this] { tick(); });

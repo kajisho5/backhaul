@@ -356,6 +356,8 @@ const DictionaryEntry kEnglish[] = {
     {"操作画面へ戻る", "Back to operation"},
     {"枠を追加", "Add slot"},
     {"＋ 枠を追加", "+ Add slot"},
+    {"Alt＋↑↓で順番を変えられます", "Alt+Up/Down changes the order"},
+    {"左の点をつかんで上下に動かすと、枠の順番を変えられます。", "Take the dots on the left and move a slot up or down to change the order."},
     {"本番用の名前", "Stage name"},
     {"本番用の名前（名前カードに出ます）", "Stage name (shown on the name card)"},
     {"Zoom上の名前（復帰したとき、この枠へ自動で戻します）", "Name in Zoom (the person returns to this slot automatically after reconnecting)"},

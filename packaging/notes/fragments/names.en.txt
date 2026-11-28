@@ -1,0 +1,2 @@
+- Performer names now match despite different spellings (full/half width, capitals, spaces, hiragana/katakana, honorifics, word order). When more than one person fits equally well, nobody is picked automatically.
+- In Settings > Slots, drag the dots on the left to reorder slots (Alt+Up/Down also works). People, pictures, sound, plug-ins and outputs follow the slot.

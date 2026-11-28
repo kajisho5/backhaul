@@ -71,6 +71,8 @@ class SlotModel : public QAbstractListModel {
   }
 
   void insertRow(int at, SlotRow row);
+  // The row at `from` is taken out and put back so that it stands at `to`. False for a bad index.
+  bool moveRow(int from, int to);
   // Meter only: tells the views about the level and nothing else.
   void setLevel(int row, double level);
 

@@ -217,6 +217,8 @@ class AppState : public QObject {
   Q_INVOKABLE void toggleRoute(int row, int channel);
   Q_INVOKABLE void setLabel(int row, const QString& text);
   Q_INVOKABLE void setZoomName(int row, const QString& text);
+  // Moves a person slot to another place among the person slots (the settings list, by dragging).
+  Q_INVOKABLE void moveSlot(int from, int to);
   Q_INVOKABLE void addPersonSlot();
   // Video output page. `choice` 0 means black; choice n shows slot row n-1.
   Q_INVOKABLE void setDisplayChoice(int displayRow, int choice);
@@ -264,6 +266,8 @@ class AppState : public QObject {
   // Someone was put into a slot by hand.
   void assignmentsChanged();
   void selectedChanged();
+  // A slot now stands at another place in the list; everything has been renumbered.
+  void slotMoved(int from, int to);
   void roleChanged();
 
  private:
