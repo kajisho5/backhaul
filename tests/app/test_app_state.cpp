@@ -154,6 +154,39 @@ int main(int argc, char* argv[]) {
     CHECK(!a.canAddSlot());
   }
 
+  {  // moving a slot: numbers, selection, monitors and people follow; slides stay at the end
+    AppState a;
+    a.loadDefaults();
+    a.setRole(QStringLiteral("all"));
+    for (int i = 0; i < 4; ++i) a.setLabel(i, QStringLiteral("架空%1").arg(i + 1));
+    CHECK(a.slotList()->rowCount() == 5);
+    a.setSelected(1);
+    a.moveSlot(1, 3);
+    CHECK(slotData(a, 0, SlotModel::LabelRole).toString() == QStringLiteral("架空1"));
+    CHECK(slotData(a, 1, SlotModel::LabelRole).toString() == QStringLiteral("架空3"));
+    CHECK(slotData(a, 2, SlotModel::LabelRole).toString() == QStringLiteral("架空4"));
+    CHECK(slotData(a, 3, SlotModel::LabelRole).toString() == QStringLiteral("架空2"));
+    for (int i = 0; i < 4; ++i) CHECK(slotData(a, i, SlotModel::NumberRole).toString() == QString::number(i + 1));
+    CHECK(slotData(a, 4, SlotModel::NumberRole).toString() == QStringLiteral("S"));
+    CHECK(a.selected() == 3);
+    // dropped past the last person (onto the slide): it goes to the end of the people
+    a.moveSlot(0, 4);
+    CHECK(slotData(a, 3, SlotModel::LabelRole).toString() == QStringLiteral("架空1"));
+    CHECK(slotData(a, 4, SlotModel::IsShareRole).toBool());
+    CHECK(a.selected() == 2);
+    // a slide is not moved, a bad place does nothing
+    a.moveSlot(4, 0);
+    a.moveSlot(-1, 0);
+    a.moveSlot(0, 0);
+    CHECK(slotData(a, 4, SlotModel::IsShareRole).toBool());
+    CHECK(slotData(a, 0, SlotModel::LabelRole).toString() == QStringLiteral("架空3"));
+    // the order is what is saved
+    AppState b;
+    CHECK(b.applySettings(a.settingsJson()));
+    CHECK(slotData(b, 0, SlotModel::LabelRole).toString() == QStringLiteral("架空3"));
+    CHECK(slotData(b, 3, SlotModel::LabelRole).toString() == QStringLiteral("架空1"));
+  }
+
   {  // what is saved comes back the same
     AppState a;
     a.loadDefaults();

@@ -7,6 +7,7 @@ add_library(backhaul_core STATIC
   line_quality.cpp
   look.cpp
   mic_feed.cpp
+  name_match.cpp
   nv12.cpp
   osc.cpp
   output_limiter.cpp
@@ -20,6 +21,7 @@ add_library(backhaul_core STATIC
   sdk_token.cpp
   sha256.cpp
   show_log.cpp
+  slot_order.cpp
   slot_output.cpp
   slot_recorder.cpp
   test_tone.cpp

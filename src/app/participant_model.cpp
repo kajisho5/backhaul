@@ -1,5 +1,6 @@
 #include "participant_model.h"
 #include "dictionary_translator.h"
+#include "core/slot_order.h"
 
 ParticipantModel::ParticipantModel(QObject* parent) : QAbstractListModel(parent) {}
 
@@ -48,6 +49,13 @@ void ParticipantModel::clearSlot(int slot) {
 void ParticipantModel::slotInserted(int at, QStringList slotNumbers) {
   for (ParticipantRow& r : rows_) {
     if (r.slot >= at) ++r.slot;
+  }
+  setSlotNumbers(std::move(slotNumbers));
+}
+
+void ParticipantModel::slotMoved(int from, int to, int count, QStringList slotNumbers) {
+  for (ParticipantRow& r : rows_) {
+    if (r.slot >= 0) r.slot = backhaul::positionAfterMove(r.slot, from, to, count);
   }
   setSlotNumbers(std::move(slotNumbers));
 }

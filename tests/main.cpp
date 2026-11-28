@@ -10,6 +10,8 @@ void testEffectChain();
 void testLineQuality();
 void testLook();
 void testMicFeed();
+void testNameMatch();
+void testSlotOrder();
 void testNv12();
 void testPreshowCheck();
 void testQualityPolicy();
@@ -38,6 +40,8 @@ int main() {
   testLineQuality();
   testLook();
   testMicFeed();
+  testNameMatch();
+  testSlotOrder();
   testNv12();
   testPreshowCheck();
   testQualityPolicy();

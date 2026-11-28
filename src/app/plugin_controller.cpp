@@ -9,6 +9,7 @@
 
 #include "app_state.h"
 #include "core/audio_mixer.h"
+#include "core/slot_order.h"
 
 namespace {
 
@@ -44,6 +45,24 @@ PluginController::PluginController(AppState& app, backhaul::AudioMixer* mixer, b
     store();
     emit changed();
   });
+  // A slot moved in the settings takes its plug-ins along.
+  connect(app_.slotList(), &QAbstractItemModel::rowsMoved, this,
+          [this](const QModelIndex&, int start, int, const QModelIndex&, int destination) {
+            const int count = static_cast<int>(slotRacks_.size());
+            const int to = destination > start ? destination - 1 : destination;
+            if (!backhaul::isRealMove(start, to, count)) return;
+            const auto first = slotRacks_.begin() + std::min(start, to);
+            const auto last = slotRacks_.begin() + std::max(start, to) + 1;
+            // A plug-in must never sit in two rows at once while the sound thread runs: empty the
+            // rows first, then fill them in the new order.
+            for (int row = std::min(start, to); row <= std::max(start, to); ++row) {
+              if (backhaul::EffectChain* c = chain(row)) c->set({});
+            }
+            std::rotate(first, start < to ? first + 1 : last - 1, last);
+            for (int row = std::min(start, to); row <= std::max(start, to); ++row) rebuild(row);
+            store();
+            emit changed();
+          });
   if (app_.demo_) {  // made-up rows for the demo picture
     Entry eq;
     eq.name = QStringLiteral("Sample EQ");

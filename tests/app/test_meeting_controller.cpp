@@ -272,6 +272,91 @@ static void testRejoin() {
 
 // started again after a crash: back into the meeting this PC was in
 // The show log writes down what the meeting does, by watching: no part tells it anything.
+// the slot's Zoom name and the name in the meeting are written a little differently
+static void testNameMatching() {
+  AppState a;
+  a.loadDefaults();
+  a.setRole(QStringLiteral("all"));
+  a.setMeetingId(QStringLiteral("123 4567 8901"));
+  a.setZoomName(0, QStringLiteral("Kakuu Ichiro"));
+  a.setZoomName(1, QStringLiteral("みほん はなこ"));
+  a.setZoomName(2, QStringLiteral("架空 三郎"));
+  FrameStore frames;
+  ZoomCredentials saved{QStringLiteral("SampleClientId_01"), QStringLiteral("sample-secret")};
+  auto* client = new ScriptedClient;
+  MeetingController m(a, frames, std::unique_ptr<backhaul::MeetingClient>(client),
+                      std::make_unique<MemoryCredentials>(&saved));
+  Participant self = person(1, "会場 PC");
+  self.isSelf = true;
+  m.join();
+  client->events->onMeetingState(MeetingState::Receiving, {});
+  // Full-width capitals, kana in another script and an honorific: still them.
+  client->events->onParticipants({self, person(10, "ＫＡＫＵＵ　ｉｃｈｉｒｏ"), person(11, "ﾐﾎﾝ ﾊﾅｺ"), person(12, "架空三郎さん")});
+  CHECK(slotData(a, 0, SlotModel::StateRole).toString() == QStringLiteral("ok"));
+  CHECK(slotData(a, 1, SlotModel::StateRole).toString() == QStringLiteral("ok"));
+  CHECK(slotData(a, 2, SlotModel::StateRole).toString() == QStringLiteral("ok"));
+  // Two people fit the name equally well: nobody is put in the slot by guessing.
+  a.setZoomName(3, QStringLiteral("Mihon Jiro"));
+  client->events->onParticipants({self, person(10, "ＫＡＫＵＵ　ｉｃｈｉｒｏ"), person(11, "ﾐﾎﾝ ﾊﾅｺ"), person(12, "架空三郎さん"),
+                                  person(13, "MIHON JIRO"), person(14, "mihon jiro")});
+  CHECK(slotData(a, 3, SlotModel::StateRole).toString() == QStringLiteral("unassigned"));
+  // One of the two leaves: the other one is the person.
+  client->events->onParticipants({self, person(10, "ＫＡＫＵＵ　ｉｃｈｉｒｏ"), person(11, "ﾐﾎﾝ ﾊﾅｺ"), person(12, "架空三郎さん"),
+                                  person(14, "mihon jiro")});
+  CHECK(slotData(a, 3, SlotModel::StateRole).toString() == QStringLiteral("ok"));
+}
+
+// a slot moved in the settings keeps its person, and the others stay in theirs
+static void testSlotMoved() {
+  AppState a;
+  a.loadDefaults();
+  a.setRole(QStringLiteral("all"));
+  a.setMeetingId(QStringLiteral("123 4567 8901"));
+  a.setZoomName(0, QStringLiteral("Kakuu Ichiro"));
+  a.setLabel(0, QStringLiteral("一郎"));
+  a.setZoomName(1, QStringLiteral("Mihon Hanako"));
+  a.setLabel(1, QStringLiteral("花子"));
+  a.setZoomName(2, QStringLiteral("Kakuu Saburo"));
+  a.setLabel(2, QStringLiteral("三郎"));
+  FrameStore frames;
+  ZoomCredentials saved{QStringLiteral("SampleClientId_01"), QStringLiteral("sample-secret")};
+  auto* client = new ScriptedClient;
+  MeetingController m(a, frames, std::unique_ptr<backhaul::MeetingClient>(client),
+                      std::make_unique<MemoryCredentials>(&saved));
+  Participant self = person(1, "会場 PC");
+  self.isSelf = true;
+  m.join();
+  client->events->onMeetingState(MeetingState::Receiving, {});
+  client->events->onParticipants({self, person(10, "Kakuu Ichiro"), person(11, "Mihon Hanako", false), person(12, "Kakuu Saburo", true, true)});
+  CHECK(slotData(a, 0, SlotModel::StateRole).toString() == QStringLiteral("ok"));
+  a.setSelected(0);
+
+  a.moveSlot(0, 2);  // 一郎 goes third
+  CHECK(slotData(a, 0, SlotModel::LabelRole).toString() == QStringLiteral("花子"));
+  CHECK(slotData(a, 1, SlotModel::LabelRole).toString() == QStringLiteral("三郎"));
+  CHECK(slotData(a, 2, SlotModel::LabelRole).toString() == QStringLiteral("一郎"));
+  CHECK(slotData(a, 2, SlotModel::NumberRole).toString() == QStringLiteral("3"));
+  CHECK(slotData(a, 0, SlotModel::NumberRole).toString() == QStringLiteral("1"));
+  CHECK(a.selected() == 2);  // the selection stays with the slot
+  // Each person is still in their own slot, in the state they were in.
+  CHECK(slotData(a, 0, SlotModel::ZoomNameRole).toString() == QStringLiteral("Mihon Hanako"));
+  CHECK(slotData(a, 0, SlotModel::StateRole).toString() == QStringLiteral("camoff"));
+  CHECK(slotData(a, 1, SlotModel::StateRole).toString() == QStringLiteral("mute"));
+  CHECK(slotData(a, 2, SlotModel::StateRole).toString() == QStringLiteral("ok"));
+  // The list of people points at the new numbers.
+  bool found = false;
+  for (int i = 0; i < a.participants()->rowCount(); ++i) {
+    if (a.participants()->data(a.participants()->index(i), ParticipantModel::NameRole).toString() == QStringLiteral("Kakuu Ichiro")) {
+      found = a.participants()->data(a.participants()->index(i), ParticipantModel::TagRole).toString() == QStringLiteral("枠3");
+    }
+  }
+  CHECK(found);
+  // A new picture for 一郎 lands on the slot he is in now.
+  sendFrame(client->events, 10, 64, 36);
+  CHECK(!frames.latest(2).isNull());
+  CHECK(frames.latest(0).isNull());
+}
+
 static void testShowLog() {
   using backhaul::LogKind;
   ZoomCredentials saved{QStringLiteral("SampleClientId_01"), QStringLiteral("sample-secret")};
@@ -1989,6 +2074,8 @@ int main(int argc, char* argv[]) {
 
 
   testRejoin();
+  testNameMatching();
+  testSlotMoved();
   testShowLog();
   testDiagnostics();
   testProjectKeepsSecrets();

@@ -234,6 +234,16 @@ void testRows() {
   CHECK(static_cast<int>(plugins.slotRacks().size()) == before + 1);
   CHECK(plugins.slotRacks()[0].toList().size() == 1);
 
+  // A slot moved in the settings takes its plug-ins along; moving it back undoes that.
+  const int aliveBefore = host->alive;
+  const QString firstName = plugins.slotRacks()[0].toList()[0].toMap()[QStringLiteral("name")].toString();
+  a.moveSlot(0, 1);
+  CHECK(plugins.slotRacks()[0].toList().isEmpty() && plugins.slotRacks()[1].toList().size() == 1);
+  CHECK(plugins.slotRacks()[1].toList()[0].toMap()[QStringLiteral("name")].toString() == firstName);
+  CHECK(host->alive == aliveBefore);  // nothing was loaded again or let go
+  a.moveSlot(1, 0);
+  CHECK(plugins.slotRacks()[0].toList().size() == 1 && plugins.slotRacks()[1].toList().isEmpty());
+
   // What is kept: where each plug-in sits, and its own settings once they were captured.
   host->made.back()->factor = 3.0f;       // the mic plug-in
   host->made.back()->edited = true;       // ...because the operator turned a knob

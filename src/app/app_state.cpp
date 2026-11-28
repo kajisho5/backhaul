@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "core/slot_order.h"
+
 namespace {
 
 // First family from `wanted` that this PC has; otherwise the system default.
@@ -421,6 +423,39 @@ void AppState::setZoomName(int row, const QString& text) {
   const QString value = text.left(kMaxZoomNameLength);
   if (row < 0 || row >= slots_.rows().size() || slots_.rows()[row].zoomName == value) return;
   slots_.update(row, [&value](SlotRow& r) { r.zoomName = value; });
+  emit settingsEdited();
+}
+
+void AppState::moveSlot(int from, int to) {
+  const int count = static_cast<int>(slots_.rows().size());
+  if (from < 0 || from >= count || isShare(slots_.rows()[from])) return;
+  // Only among the people: dropped below the last person, it goes to the end of the people.
+  int lastPerson = 0;
+  for (int i = 0; i < count; ++i) {
+    if (!isShare(slots_.rows()[i])) lastPerson = i;
+  }
+  to = std::clamp(to, 0, lastPerson);
+  if (!backhaul::isRealMove(from, to, count)) return;
+  if (!slots_.moveRow(from, to)) return;
+  // Person slots are numbered 1, 2, ... in the order they stand in.
+  int number = 0;
+  for (int i = 0; i < count; ++i) {
+    if (isShare(slots_.rows()[i])) continue;
+    const QString text = QString::number(++number);
+    if (slots_.rows()[i].number != text) slots_.update(i, [&text](SlotRow& r) { r.number = text; });
+  }
+  participants_.slotMoved(from, to, count, slotNumbers());
+  for (auto it = slotByScreen_.begin(); it != slotByScreen_.end(); ++it) {
+    it.value() = backhaul::positionAfterMove(it.value(), from, to, count);
+  }
+  const int selected = backhaul::positionAfterMove(selected_, from, to, count);
+  refreshDisplays();
+  if (selected != selected_) {
+    selected_ = selected;
+    emit selectedChanged();
+  }
+  emit slotMoved(from, to);
+  emit changed();
   emit settingsEdited();
 }
 

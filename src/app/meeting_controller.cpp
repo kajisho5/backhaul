@@ -11,6 +11,7 @@
 #include "app_state.h"
 #include "licence_controller.h"
 #include "core/audio_mixer.h"
+#include "core/name_match.h"
 #include "core/quality_policy.h"
 #include "core/recovery.h"
 #include "core/yuv.h"
@@ -54,6 +55,11 @@ MeetingController::MeetingController(AppState& app, FrameStore& frames, std::uni
   secondTimer_.setInterval(1000);
   connect(&secondTimer_, &QTimer::timeout, this, [this] { everySecond(); });
   connect(&app_, &AppState::assignmentsChanged, this, [this] { applyParticipants(); });
+  connect(&app_, &AppState::slotMoved, this, [this](int from, int to) {
+    // Pictures and sound go with the slot; who is in which slot is worked out again.
+    frames_.move(from, to, static_cast<int>(app_.slotList()->rows().size()));
+    applyParticipants();
+  });
   audio_ = app_.playsAudio();
   connect(&app_, &AppState::roleChanged, this, [this] {
     audio_ = app_.playsAudio();
@@ -537,16 +543,33 @@ void MeetingController::applyParticipants() {
     }
   }
   // 2) Empty slots take the person whose Zoom name they are set up for (first join and return).
-  for (int i = 0; i < slotRows.size(); ++i) {
-    if (!isPerson(slotRows[i]) || !app_.slotActive(i) || personOfSlot[i] >= 0 ||
-        slotRows[i].zoomName.trimmed().isEmpty()) {
-      continue;
+  //    The name may be written a little differently in Zoom (width, spaces, kana, "さん" ...);
+  //    a person is given only when no one else fits the name just as well.
+  {
+    std::vector<std::string> wanted;
+    std::vector<int> wantedSlot;
+    for (int i = 0; i < slotRows.size(); ++i) {
+      if (!isPerson(slotRows[i]) || !app_.slotActive(i) || personOfSlot[i] >= 0 ||
+          slotRows[i].zoomName.trimmed().isEmpty()) {
+        continue;
+      }
+      wanted.push_back(slotRows[i].zoomName.trimmed().toStdString());
+      wantedSlot.push_back(i);
     }
+    std::vector<std::string> names;
+    std::vector<int> personOf;
     for (int k = 0; k < people.size(); ++k) {
-      if (people[k].slot < 0 && !people[k].isSelf && people[k].name == slotRows[i].zoomName.trimmed()) {
-        people[k].slot = i;
-        personOfSlot[i] = k;
-        break;
+      if (people[k].slot >= 0 || people[k].isSelf) continue;
+      names.push_back(people[k].name.toStdString());
+      personOf.push_back(k);
+    }
+    if (!wanted.empty() && !names.empty()) {
+      const backhaul::NameAssignment found = backhaul::assignNames(wanted, names);
+      for (std::size_t w = 0; w < wanted.size(); ++w) {
+        if (found.candidateOf[w] < 0) continue;
+        const int k = personOf[static_cast<std::size_t>(found.candidateOf[w])];
+        people[k].slot = wantedSlot[w];
+        personOfSlot[wantedSlot[w]] = k;
       }
     }
   }
