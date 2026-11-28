@@ -22,6 +22,7 @@ add_library(backhaul_app_state STATIC
   slot_model.cpp slot_model.h
   check_controller.cpp check_controller.h
   log_controller.cpp log_controller.h
+  diagnostics.cpp diagnostics.h
   system_facts.cpp system_facts.h
   watchdog.cpp watchdog.h
   update_controller.cpp update_controller.h

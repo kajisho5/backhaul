@@ -3,4 +3,5 @@ New: protecting the sound, and a word before the licence ends.
 - Each slot's "Sound to the venue" can be held. Its meter keeps moving while it is held.
 - Level meters show the loudest point of the last moment as a line and a number (dB).
 - Colour bars: from "Video output" in the settings, every picture output can show colour bars with its slot's name.
+- Diagnostic file: under "Software" in the settings, make a file to attach when you ask for help (no names of people, meeting ID or keys in it).
 - From seven days before a licence ends, a strip says so (not for subscriptions that renew by themselves). "Plans and prices" opens the sales site.

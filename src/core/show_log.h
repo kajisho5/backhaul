@@ -50,6 +50,9 @@ class ShowLog {
   std::deque<LogEntry> entries_;
 };
 
+// A short fixed word for each kind ("person-came"), for files read by people helping.
+const char* keyOf(LogKind kind);
+
 // One CSV field. Names come from other people (anyone can call themselves anything in a
 // meeting), so: quotes when needed, no line breaks, and a field that a spreadsheet would
 // take for a formula (= + - @ at the start) gets an apostrophe in front.

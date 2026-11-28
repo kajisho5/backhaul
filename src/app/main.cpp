@@ -24,6 +24,7 @@
 #include "frame_store.h"
 #include "licence_controller.h"
 #include "log_controller.h"
+#include "diagnostics.h"
 #include "meeting_controller.h"
 #include "plugin_controller.h"
 #include "plugins/plugin_host.h"
@@ -191,6 +192,7 @@ int main(int argc, char* argv[]) {
   if (demo) check.showForPicture();
   // The show log watches the meeting, the people in it and the audio device.
   LogController showLog(state, meeting, &audio);
+  DiagnosticsController diagnostics(state, QStringLiteral(BACKHAUL_VERSION), &meeting, &audio, &licence, &update, &showLog);
   if (args.isSet(updateOpt)) {
     update.showForPicture(args.value(updateOpt));
   } else if (!args.isSet(shotOpt)) {
@@ -218,6 +220,7 @@ int main(int argc, char* argv[]) {
   engine.rootContext()->setContextProperty(QStringLiteral("updates"), &update);  // not "update": every QML item has a function of that name
   engine.rootContext()->setContextProperty(QStringLiteral("check"), &check);
   engine.rootContext()->setContextProperty(QStringLiteral("showLog"), &showLog);
+  engine.rootContext()->setContextProperty(QStringLiteral("diagnostics"), &diagnostics);
   engine.rootContext()->setContextProperty(QStringLiteral("app"), &state);
   QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &qtApp,
                    [] { QCoreApplication::exit(2); }, Qt::QueuedConnection);

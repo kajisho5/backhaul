@@ -19,6 +19,8 @@ void testShowLog() {
   CHECK(csvField("@otter") == "'@otter");
   CHECK(csvField("=HYPERLINK(\"x\",\"y\")") == "\"'=HYPERLINK(\"\"x\"\",\"\"y\"\")\"");
 
+  CHECK(std::string(keyOf(LogKind::PersonCame)) == "person-came" && std::string(keyOf(LogKind::Restarted)) == "restarted");
+
   ShowLog log;
   CHECK(log.empty());
   log.add(1000, LogKind::MeetingJoined, "Sample Conference");
