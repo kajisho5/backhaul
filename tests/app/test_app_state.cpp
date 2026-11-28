@@ -209,6 +209,22 @@ int main(int argc, char* argv[]) {
       CHECK(!off.applySettings(old));
     }
     a.setLimitOutputs(true);
+    // The recording folder: not chosen at first, kept over a restart, never a wrong type.
+    CHECK(a.recordFolder().isEmpty());
+    CHECK(!a.settingsJson().value(QStringLiteral("audio")).toObject().contains(QStringLiteral("recordFolder")));
+    a.setRecordFolder(QStringLiteral("D:/recordings-otter"));
+    {
+      AppState again;
+      CHECK(again.applySettings(a.settingsJson()) && again.recordFolder() == QStringLiteral("D:/recordings-otter"));
+      QJsonObject wrong = a.settingsJson();
+      QJsonObject audio = wrong.value(QStringLiteral("audio")).toObject();
+      audio[QStringLiteral("recordFolder")] = 7;
+      wrong[QStringLiteral("audio")] = audio;
+      CHECK(!again.applySettings(wrong));
+      again.loadDefaults();
+      CHECK(again.recordFolder().isEmpty());
+    }
+    a.setRecordFolder(QString());
     // A slot held by the operator stays held over a restart; older files have no such field.
     a.setHeld(0, true);
     {

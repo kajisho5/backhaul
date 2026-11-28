@@ -36,6 +36,9 @@ class AppState : public QObject {
   Q_PROPERTY(bool sendStereo READ sendStereo WRITE setSendStereo NOTIFY changed)
   // The protection of the outputs (see core/output_limiter.h). On unless switched off.
   Q_PROPERTY(bool limitOutputs READ limitOutputs WRITE setLimitOutputs NOTIFY changed)
+  // Where the recordings of single slots are written (see AudioController). Empty until the
+  // operator chooses a folder; nothing is recorded before that.
+  Q_PROPERTY(QString recordFolder READ recordFolder WRITE setRecordFolder NOTIFY changed)
   Q_PROPERTY(bool sendsAudio READ sendsAudio NOTIFY roleChanged)
   Q_PROPERTY(bool playsAudio READ playsAudio NOTIFY roleChanged)
   // Picture sent into the meeting (the return role): the capture device by name, and
@@ -127,6 +130,8 @@ class AppState : public QObject {
   bool testPicture() const { return testPicture_; }
   void setTestPicture(bool on);
   void setLimitOutputs(bool on);
+  QString recordFolder() const { return recordFolder_; }
+  void setRecordFolder(const QString& folder);
   void setSendStereo(bool stereo);
   bool sendsAudio() const { return backhaul::sendsAudio(role_, returnInAll_); }
   bool playsAudio() const { return backhaul::playsAudio(role_); }
@@ -244,6 +249,7 @@ class AppState : public QObject {
   static constexpr int kMaxPersonSlots = 16;
   static constexpr int kMaxLabelLength = 40;
   static constexpr int kMaxZoomNameLength = 100;
+  static constexpr int kMaxPathLength = 520;
 
   // Filled by whoever supplies the data (Zoom later, the demo for now).
   QString meetingName_, elapsed_, audioDeviceName_, notice_;
@@ -275,6 +281,7 @@ class AppState : public QObject {
   int sendQuality_ = 0;
   bool sendStereo_ = false;
   bool limitOutputs_ = true;
+  QString recordFolder_;
   bool testPicture_ = false;
   QString videoDeviceName_;
   bool returnAsShare_ = false;

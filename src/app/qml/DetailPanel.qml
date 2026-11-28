@@ -92,6 +92,30 @@ Item {
                     }
                 }
                 Rectangle { visible: app.playsAudio; Layout.fillWidth: true; Layout.preferredHeight: 1; Layout.topMargin: 4; color: Theme.line }
+                // Recording of this slot's sound to a file. Off unless switched on here.
+                RowLayout {
+                    visible: app.playsAudio
+                    Layout.fillWidth: true
+                    Layout.topMargin: 8
+                    Text { Layout.fillWidth: true; text: qsTr("録音"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13 }
+                    Segmented {
+                        Accessible.name: qsTr("録音")
+                        firstText: qsTr("切")
+                        secondText: qsTr("入")
+                        first: audio.recordOn[one.index] !== true
+                        onChosen: (first) => audio.setRecording(one.index, !first)
+                    }
+                }
+                Text {
+                    visible: app.playsAudio && text.length > 0
+                    Layout.fillWidth: true
+                    Layout.topMargin: 4
+                    wrapMode: Text.WordWrap
+                    text: audio.recordTexts[one.index] || ""
+                    color: audio.recordFailed[one.index] === true ? Theme.lost : Theme.mute
+                    font.family: app.sansFamily; font.pixelSize: 12
+                }
+                Rectangle { visible: app.playsAudio; Layout.fillWidth: true; Layout.preferredHeight: 1; Layout.topMargin: 4; color: Theme.line }
                 Stepper {
                     Layout.fillWidth: true
                     Layout.topMargin: 8

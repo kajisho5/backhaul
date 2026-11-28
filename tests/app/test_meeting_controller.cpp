@@ -1,7 +1,9 @@
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <thread>
 #include <vector>
 #ifdef _WIN32
 #include <windows.h>
@@ -12,6 +14,7 @@
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QTemporaryDir>
 
 #include "app_state.h"
 #include "audio_controller.h"
@@ -1373,6 +1376,89 @@ static void testReturnRole() {
 }
 
 // sound check: a test signal on chosen outputs, which never reaches the meeting and never lingers
+static void testRecording() {
+  struct SilentOutput final : backhaul::AudioOutput {
+    bool alive = false;
+    std::vector<backhaul::AudioDevice> devices() override { return {{"desk-a", "サンプル卓出力A"}}; }
+    bool start(const std::string&, backhaul::AudioMixer*, std::string*) override { return alive = true; }
+    void stop() override { alive = false; }
+    bool running() const override { return alive; }
+    int channels() const override { return alive ? 4 : 0; }
+  };
+  auto waitUntil = [](auto done) {
+    for (int i = 0; i < 400 && !done(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    return done();
+  };
+
+  QTemporaryDir folder;
+  CHECK(folder.isValid());
+  AppState a;
+  a.loadDefaults();
+  a.setRole(QStringLiteral("audio"));
+  AudioController audio(a, std::unique_ptr<backhaul::AudioOutput>(new SilentOutput));
+  CHECK(audio.recordOn().size() == AudioController::kSources);
+
+  // Off at first; without a folder nothing starts and the screen is told why.
+  CHECK(audio.recordOn()[0].toBool() == false);
+  audio.setRecording(0, true);
+  CHECK(!audio.recordOn()[0].toBool() && audio.recordFailed()[0].toBool() && !audio.recordTexts()[0].isEmpty());
+  a.setRecordFolder(folder.path() + QStringLiteral("/missing-otter"));
+  audio.setRecording(0, true);
+  CHECK(!audio.recordOn()[0].toBool() && audio.recordFailed()[0].toBool());  // a folder that is not there
+  audio.setRecording(0, false);  // switching off clears the message
+  CHECK(audio.recordTexts()[0].isEmpty() && !audio.recordFailed()[0].toBool());
+
+  a.setRecordFolder(folder.path());
+  audio.setRecording(0, true);
+  CHECK(audio.recordOn()[0].toBool() && !audio.recordFailed()[0].toBool());
+  CHECK(audio.recordTexts()[0] == QStringLiteral("録音中　00:00:00"));
+  CHECK(audio.anyRecording());
+  std::vector<std::int16_t> speech(480);
+  for (std::size_t i = 0; i < speech.size(); ++i) speech[i] = static_cast<std::int16_t>(static_cast<int>(i) * 10 - 2000);
+  for (int k = 0; k < 20; ++k) audio.mixer()->push(0, speech.data(), speech.size(), 48000);
+  CHECK(waitUntil([&] { return audio.recorder()->status(0).seconds >= 0.2 - 1e-9; }));
+  audio.setRecording(0, false);
+  CHECK(!audio.recordOn()[0].toBool() && audio.recordTexts()[0].isEmpty() && !audio.anyRecording());
+
+  const QStringList files = QDir(folder.path()).entryList({QStringLiteral("*.wav")});
+  CHECK(files.size() == 1);
+  if (files.size() == 1) {
+    CHECK(files[0].contains(QStringLiteral("_1_")));  // the slot's number and its name are in the file name
+    QFile wav(QDir(folder.path()).filePath(files[0]));
+    CHECK(wav.open(QIODevice::ReadOnly));
+    const QByteArray bytes = wav.readAll();
+    CHECK(bytes.size() == 44 + 20 * 480 * 2);
+    CHECK(bytes.left(4) == "RIFF" && bytes.mid(8, 4) == "WAVE");
+    const auto at = [&](int i) { return static_cast<std::int16_t>(static_cast<std::uint8_t>(bytes[44 + i * 2]) | (static_cast<std::uint8_t>(bytes[45 + i * 2]) << 8)); };
+    CHECK(at(0) == speech[0] && at(479) == speech[479] && at(480) == speech[0]);  // as it arrived
+  }
+
+  // A second recording the same second does not replace the first file.
+  audio.setRecording(0, true);
+  audio.setRecording(0, false);
+  CHECK(QDir(folder.path()).entryList({QStringLiteral("*.wav")}).size() == 2);
+
+  // A recording ends when this PC stops handling sound, and when the project's slots are replaced.
+  audio.setRecording(1, true);
+  CHECK(audio.recordOn()[1].toBool());
+  a.setRole(QStringLiteral("camera"));
+  CHECK(!audio.recordOn()[1].toBool() && !audio.anyRecording());
+  a.setRole(QStringLiteral("audio"));
+  audio.setRecording(2, true);
+  CHECK(audio.recordOn()[2].toBool());
+  a.loadDefaults();
+  CHECK(!audio.recordOn()[2].toBool() && !audio.anyRecording());
+
+  // The sound's output is the same with or without a recording (nothing is taken from it).
+  audio.setRecording(0, true);
+  const std::vector<std::int16_t> half(4800, 16384);
+  std::vector<float> block(480 * 4);
+  audio.mixer()->push(0, half.data(), half.size(), 48000);
+  audio.mixer()->render(block.data(), 480, 4);
+  CHECK_NEAR(block[100 * 4 + 0], 0.5, 1e-3);
+  audio.setRecording(0, false);
+}
+
 static void testSoundCheck() {
   struct CheckOutput final : backhaul::AudioOutput {
     bool alive = false;
@@ -1871,6 +1957,7 @@ int main(int argc, char* argv[]) {
   testSlides();
   testReturnRole();
   testSoundCheck();
+  testRecording();
 
   if (testing::failures() == 0) {
     std::printf("all meeting controller tests passed\n");

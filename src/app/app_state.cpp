@@ -408,6 +408,7 @@ QJsonObject AppState::settingsJson() const {
       sendQuality_ == 2 ? QStringLiteral("music") : sendQuality_ == 1 ? QStringLiteral("original") : QStringLiteral("speech");
   audio[QStringLiteral("sendStereo")] = sendStereo_;
   audio[QStringLiteral("limit")] = limitOutputs_;
+  if (!recordFolder_.isEmpty()) audio[QStringLiteral("recordFolder")] = recordFolder_;
 
   QJsonObject root;
   root[QStringLiteral("format")] = 1;
@@ -470,6 +471,13 @@ bool AppState::applySettings(const QJsonObject& settings) {
   if (!limitValue.isUndefined()) {
     if (!limitValue.isBool()) return false;
     limit = limitValue.toBool();
+  }
+  // Where recordings go: absent in files written before recording existed (then not chosen).
+  QString recordFolder;
+  const QJsonValue recordValue = audio.value(QStringLiteral("recordFolder"));
+  if (!recordValue.isUndefined()) {
+    if (!recordValue.isString()) return false;
+    recordFolder = recordValue.toString().left(kMaxPathLength);
   }
   // Sending side: absent in files written before the sound role existed.
   QString micDevice;
@@ -689,6 +697,7 @@ bool AppState::applySettings(const QJsonObject& settings) {
   sendQuality_ = sendQuality;
   sendStereo_ = sendStereo;
   limitOutputs_ = limit;
+  recordFolder_ = recordFolder;
   selected_ = 0;
   emit selectedChanged();
   emit changed();
@@ -734,6 +743,7 @@ void AppState::loadDefaults() {
   sendQuality_ = 0;
   sendStereo_ = false;
   limitOutputs_ = true;
+  recordFolder_.clear();
   selected_ = 0;
   emit selectedChanged();
   emit changed();
@@ -966,6 +976,14 @@ void AppState::setTestPicture(bool on) {
 void AppState::setLimitOutputs(bool on) {
   if (on == limitOutputs_) return;
   limitOutputs_ = on;
+  emit changed();
+  emit settingsEdited();
+}
+
+void AppState::setRecordFolder(const QString& folder) {
+  const QString value = folder.left(kMaxPathLength);
+  if (value == recordFolder_) return;
+  recordFolder_ = value;
   emit changed();
   emit settingsEdited();
 }

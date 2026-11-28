@@ -31,7 +31,7 @@ target_include_directories(backhaul_app_state PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
 target_link_libraries(backhaul_app_state PUBLIC backhaul_core backhaul_audio backhaul_video backhaul_plugins backhaul_update Qt6::Gui Qt6::Network)
 target_include_directories(backhaul_app_state PUBLIC ${CMAKE_SOURCE_DIR}/src)
 if(WIN32)
-  target_link_libraries(backhaul_app_state PRIVATE advapi32 comdlg32 shell32)
+  target_link_libraries(backhaul_app_state PRIVATE advapi32 comdlg32 shell32 ole32 uuid)
 endif()
 backhaul_warnings(backhaul_app_state app)
 set(BACKHAUL_SITE_URL "https://backhaul.seventh-well.com" CACHE STRING "The sales site (plans and prices)")
