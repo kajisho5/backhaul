@@ -9,6 +9,7 @@ namespace {
 
 const wchar_t kProjectFilter[] = L"backhaul project (*.backhaul)\0*.backhaul\0All files (*.*)\0*.*\0";
 const wchar_t kCsvFilter[] = L"CSV (*.csv)\0*.csv\0All files (*.*)\0*.*\0";
+const wchar_t kTextFilter[] = L"Text (*.txt)\0*.txt\0All files (*.*)\0*.*\0";
 
 QString pick(const QString& title, const QString& suggestedName, bool save, FileKind kind) {
   wchar_t path[4096] = {};
@@ -18,11 +19,11 @@ QString pick(const QString& title, const QString& suggestedName, bool save, File
   OPENFILENAMEW ask{};
   ask.lStructSize = sizeof(ask);
   ask.hwndOwner = GetActiveWindow();
-  ask.lpstrFilter = kind == FileKind::Csv ? kCsvFilter : kProjectFilter;
+  ask.lpstrFilter = kind == FileKind::Csv ? kCsvFilter : kind == FileKind::Text ? kTextFilter : kProjectFilter;
   ask.lpstrFile = path;
   ask.nMaxFile = static_cast<DWORD>(sizeof(path) / sizeof(path[0]));
   ask.lpstrTitle = caption.c_str();
-  ask.lpstrDefExt = kind == FileKind::Csv ? L"csv" : L"backhaul";
+  ask.lpstrDefExt = kind == FileKind::Csv ? L"csv" : kind == FileKind::Text ? L"txt" : L"backhaul";
   ask.Flags = OFN_NOCHANGEDIR | OFN_HIDEREADONLY | (save ? OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST : OFN_FILEMUSTEXIST);
   const BOOL chosen = save ? GetSaveFileNameW(&ask) : GetOpenFileNameW(&ask);
   return chosen ? QString::fromWCharArray(path) : QString();

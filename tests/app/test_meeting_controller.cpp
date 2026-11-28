@@ -17,6 +17,7 @@
 #include "audio_controller.h"
 #include "check.h"
 #include "frame_store.h"
+#include "diagnostics.h"
 #include "log_controller.h"
 #include "meeting_controller.h"
 #include "return_controller.h"
@@ -326,6 +327,42 @@ static void testShowLog() {
   written.close();
   QFile::remove(path);
   CHECK(!log.saveTo(QDir::temp().filePath(QStringLiteral("no-such-folder-otter/x.csv"))) && log.failed());
+}
+
+// The diagnostic file: the state of things, without names, the meeting ID or keys.
+static void testDiagnostics() {
+  ZoomCredentials saved{QStringLiteral("SampleClientId_01"), QStringLiteral("sample-secret")};
+  AppState a;
+  a.loadDefaults();
+  a.setRole(QStringLiteral("all"));
+  a.setMeetingId(QStringLiteral("123 4567 8901"));
+  a.setZoomName(0, QStringLiteral("Kakuu Ichiro"));
+  a.setStandbyText(QStringLiteral("Otter Symposium"));
+  FrameStore frames;
+  auto* client = new ScriptedClient;
+  MeetingController m(a, frames, std::unique_ptr<backhaul::MeetingClient>(client), std::make_unique<MemoryCredentials>(&saved));
+  m.setProperty("passcode", QStringLiteral("sample-pass"));
+  LogController log(a, m, nullptr, [] { return qint64{1'800'000'000'000}; });
+  m.join();
+  client->events->onMeetingState(MeetingState::Receiving, {});
+  Participant self = person(1, "backhaul");
+  self.isSelf = true;
+  client->events->onParticipants({self, person(10, "Mihon Hanako")});
+  DiagnosticsController d(a, QStringLiteral("0.0.0-test"), &m, nullptr, nullptr, nullptr, &log, [] { return qint64{1'800'000'000'000}; });
+  const QString text = d.text();
+  CHECK(text.contains(QStringLiteral("version: 0.0.0-test")) && text.contains(QStringLiteral("role: all")));
+  CHECK(text.contains(QStringLiteral("meeting-joined")) && text.contains(QStringLiteral("person-here")));
+  CHECK(text.contains(QStringLiteral("\"gainDb\"")));  // the settings are there...
+  for (const char* secret : {"Kakuu", "Mihon", "4567", "Otter", "sample-pass", "sample-secret", "SampleClientId"}) {
+    CHECK(!text.contains(QString::fromLatin1(secret)));  // ...without names, the meeting or keys
+  }
+  const QString path = QDir::temp().filePath(QStringLiteral("backhaul-diag-test-%1.txt").arg(QCoreApplication::applicationPid()));
+  CHECK(d.saveTo(path) && !d.failed());
+  QFile written(path);
+  CHECK(written.open(QIODevice::ReadOnly) && written.readAll() == text.toUtf8());
+  written.close();
+  QFile::remove(path);
+  m.leave();
 }
 
 static void testResume() {
@@ -1823,6 +1860,7 @@ int main(int argc, char* argv[]) {
 
   testRejoin();
   testShowLog();
+  testDiagnostics();
   testResume();
   testLine();
   testDevicesComeBack();

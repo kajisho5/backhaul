@@ -95,6 +95,7 @@ Flickable {
                                     Layout.fillWidth: true
                                     label: channel.index + 1
                                     level: channel.modelData
+                                    limited: audio.outputLimited[channel.index] === true
                                 }
                                 PlainButton {
                                     text: channel.sounding ? qsTr("停止") : qsTr("鳴らす")
@@ -341,6 +342,7 @@ Flickable {
                         required property double level
                         required property double gainDb
                         required property string channelText
+                        required property bool held
                         readonly property bool chosen: app.selected === index
                         // Pictures do not matter here: only gone, muted or fine.
                         readonly property string soundState: state === "unassigned" ? "" : state === "lost" ? "lost"
@@ -377,7 +379,7 @@ Flickable {
                                     x: 1; y: 1
                                     height: parent.height - 2
                                     width: (parent.width - 2) * Math.max(0, Math.min(1, line.level))
-                                    color: Theme.ok
+                                    color: line.held ? Theme.mute : Theme.ok
                                 }
                             }
                             Text {
@@ -388,9 +390,9 @@ Flickable {
                             Text {
                                 Layout.preferredWidth: 76
                                 elide: Text.ElideRight
-                                text: line.channelText.length > 0 ? line.channelText : qsTr("出さない")
-                                color: line.channelText.length > 0 ? Theme.ink : Theme.mute
-                                font.family: app.monoFamily; font.pixelSize: 13
+                                text: line.held ? qsTr("音止め") : line.channelText.length > 0 ? line.channelText : qsTr("出さない")
+                                color: line.held || line.channelText.length > 0 ? Theme.ink : Theme.mute
+                                font.family: line.held ? app.sansFamily : app.monoFamily; font.pixelSize: 13; font.bold: line.held
                             }
                             Item {
                                 Layout.preferredWidth: 72

@@ -6,7 +6,7 @@
 
 // What kind of file the window is for: it shows files of that kind and adds the ending
 // when the operator types a name without one.
-enum class FileKind { Project, Csv };
+enum class FileKind { Project, Csv, Text };
 
 bool canPickFiles();
 // Empty when the operator closed the window without choosing.

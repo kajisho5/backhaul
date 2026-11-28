@@ -12,6 +12,7 @@
 
 #include "core/delay_line.h"
 #include "core/effect_chain.h"
+#include "core/output_limiter.h"
 #include "core/resampler.h"
 #include "core/test_tone.h"
 
@@ -38,6 +39,8 @@ class AudioMixer {
   void setGainDb(int source, float db);
   void setDelayMs(int source, int ms);
   void setChannels(int source, std::uint32_t mask);  // bit 0 = output channel 1
+  // Held by the operator: the source still arrives (and its meter moves) but is not sent out.
+  void setHeld(int source, bool held);
   // Loudest sample since the last call, 0..1, before gain.
   float takePeak(int source);
   // Loudest sample sent to one output channel (0-based) since the last call, 0..1.
@@ -51,6 +54,9 @@ class AudioMixer {
   // meters show it). Its own comments say which thread may call what.
   TestTone& tone() { return tone_; }
 
+  // The protection of the outputs, last before the device (after the test signal too).
+  OutputLimiter& limiter() { return limiter_; }
+
   // Device thread. Writes frames * channels samples, channel-interleaved.
   void render(float* out, std::size_t frames, int channels);
 
@@ -59,6 +65,7 @@ class AudioMixer {
   std::vector<std::unique_ptr<Source>> sources_;
   std::vector<float> scratch_;
   TestTone tone_;
+  OutputLimiter limiter_{kRate};
   std::atomic<float> outputPeak_[kMaxChannels];
 };
 

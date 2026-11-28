@@ -17,6 +17,7 @@ void testRole();
 void testRouteMatrix();
 void testSdkToken();
 void testShowLog();
+void testOutputLimiter();
 void testSlotOutput();
 void testTestTone();
 void testUpdatePolicy();
@@ -39,6 +40,7 @@ int main() {
   testRouteMatrix();
   testSdkToken();
   testShowLog();
+  testOutputLimiter();
   testSlotOutput();
   testTestTone();
   testUpdatePolicy();

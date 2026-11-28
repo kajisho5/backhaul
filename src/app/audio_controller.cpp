@@ -17,10 +17,15 @@ AudioController::AudioController(AppState& app, std::unique_ptr<backhaul::AudioO
   micLevels_ = {0.0, 0.0};
   if (app_.demo_) {  // made-up levels for the demo picture
     outputLevels_ = {0.62, 0.38, 0.0, 0.47, 0.0, 0.0, 0.0, 0.0};
+    outputLimited_ = {true, false, false, false, false, false, false, false};  // to show the sign
     micLevels_ = {0.6, 0.55};
   }
   stereo_ = app_.sendStereo();
-  connect(&app_, &AppState::changed, this, [this] { stereo_ = app_.sendStereo(); });
+  mixer_.limiter().setEnabled(app_.limitOutputs());
+  connect(&app_, &AppState::changed, this, [this] {
+    stereo_ = app_.sendStereo();
+    mixer_.limiter().setEnabled(app_.limitOutputs());
+  });
   SlotModel* list = app_.slotList();
   connect(list, &QAbstractItemModel::dataChanged, this, [this] { syncSlots(); });
   connect(list, &QAbstractItemModel::modelReset, this, [this] { syncSlots(); });
@@ -419,6 +424,7 @@ void AudioController::syncSlots() {
       mixer_.setGainDb(i, static_cast<float>(rows[i].gainDb));
       mixer_.setDelayMs(i, rows[i].delayMs);
       mixer_.setChannels(i, rows[i].channels);
+      mixer_.setHeld(i, rows[i].held);
     } else {
       mixer_.setChannels(i, 0);
     }
@@ -441,13 +447,19 @@ void AudioController::tick() {
     return std::max(std::clamp((db + 60.0) / 60.0, 0.0, 1.0), before - 0.08);
   };
   const int outputs = deviceIndex_ > 0 ? std::min(app_.audioChannels_, backhaul::AudioMixer::kMaxChannels) : 0;
-  QVariantList out;
+  QVariantList out, limited;
   bool moved = outputs != outputLevels_.size();
   for (int c = 0; c < outputs; ++c) {
     const double before = c < outputLevels_.size() ? outputLevels_[c].toDouble() : 0.0;
     const double level = shownLevel(mixer_.takeOutputPeak(c), before);
     moved = moved || std::fabs(level - before) > 0.004;
     out.push_back(level);
+    // The sign stays for a second after the last time, so that a short peak is seen.
+    if (mixer_.limiter().takeActed(c)) limitedTicks_[c] = 10;
+    else if (limitedTicks_[c] > 0) --limitedTicks_[c];
+    const bool on = limitedTicks_[c] > 0;
+    moved = moved || c >= outputLimited_.size() || outputLimited_[c].toBool() != on;
+    limited.push_back(on);
   }
   QVariantList mic;
   for (int side = 0; side < 2; ++side) {
@@ -458,6 +470,7 @@ void AudioController::tick() {
   }
   if (moved) {
     outputLevels_ = out;
+    outputLimited_ = limited;
     micLevels_ = mic;
     emit levelsChanged();
   }

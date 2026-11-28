@@ -129,4 +129,36 @@ ColumnLayout {
         text: qsTr("backhaul が自分で更新を始めることはありません。会議に入っている間は、確かめることも更新することもしません。")
         color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
     }
+
+    // When something goes wrong: one file to send along with a question.
+    Text {
+        Layout.topMargin: 36; Layout.bottomMargin: 8
+        text: qsTr("困ったとき")
+        color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 16; font.bold: true
+    }
+    Text {
+        Layout.fillWidth: true
+        Layout.maximumWidth: Math.min(root.width, 640)
+        Layout.bottomMargin: 14
+        wrapMode: Text.WordWrap
+        text: qsTr("診断ファイルには、バージョン、Windowsとモニター、音声の機器、会議とライセンスの状態、設定、本番ログの時刻が入ります。人の名前・会議ID・ライセンスキー・パスコードは入りません。お問い合わせのときにメールに添えてください。backhaul から自動で送ることはありません。")
+        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+    }
+    RowLayout {
+        spacing: 12
+        PlainButton {
+            text: qsTr("診断ファイルを作る")
+            textSize: 13
+            implicitHeight: 40
+            color: Theme.control
+            enabled: diagnostics.canSave
+            onClicked: diagnostics.save()
+        }
+        Text {
+            text: diagnostics.message.length > 0 ? diagnostics.message
+                  : !diagnostics.canSave ? (app.demo ? qsTr("デモ表示では書き出せません。") : qsTr("このPCではファイルを選ぶ窓を出せません。")) : ""
+            color: diagnostics.message.length > 0 ? (diagnostics.failed ? Theme.lost : Theme.ok) : Theme.mute
+            font.family: app.sansFamily; font.pixelSize: 13
+        }
+    }
 }

@@ -193,6 +193,45 @@ int main(int argc, char* argv[]) {
       CHECK(!refuses.applySettings(wrong) && refuses.rejoins());
     }
     a.setRejoins(true);
+    // The protection of the outputs: on unless switched off; older files without it mean on.
+    CHECK(a.limitOutputs());
+    a.setLimitOutputs(false);
+    {
+      AppState off;
+      CHECK(off.applySettings(a.settingsJson()) && !off.limitOutputs());
+      QJsonObject old = a.settingsJson();
+      QJsonObject audio = old.value(QStringLiteral("audio")).toObject();
+      audio.remove(QStringLiteral("limit"));
+      old[QStringLiteral("audio")] = audio;
+      CHECK(off.applySettings(old) && off.limitOutputs());
+      audio[QStringLiteral("limit")] = 1;
+      old[QStringLiteral("audio")] = audio;
+      CHECK(!off.applySettings(old));
+    }
+    a.setLimitOutputs(true);
+    // A slot held by the operator stays held over a restart; older files have no such field.
+    a.setHeld(0, true);
+    {
+      AppState again;
+      CHECK(again.applySettings(a.settingsJson()) && again.slotList()->rows()[0].held && !again.slotList()->rows()[1].held);
+      QJsonObject wrong = a.settingsJson();
+      QJsonArray slotArray = wrong.value(QStringLiteral("slots")).toArray();
+      QJsonObject first = slotArray[0].toObject();
+      first[QStringLiteral("held")] = QStringLiteral("yes");
+      slotArray[0] = first;
+      wrong[QStringLiteral("slots")] = slotArray;
+      CHECK(!again.applySettings(wrong));
+    }
+    a.setHeld(0, false);
+    // Colour bars are never kept: a restart always comes back with the pictures.
+    a.setTestPicture(true);
+    {
+      AppState again;
+      CHECK(a.testPicture() && again.applySettings(a.settingsJson()) && !again.testPicture());
+      CHECK(!QJsonDocument(a.settingsJson()).toJson().contains("testPicture"));
+    }
+    a.setTestPicture(false);
+    CHECK(!a.settingsJson().value(QStringLiteral("slots")).toArray()[0].toObject().contains(QStringLiteral("held")));
 
     AppState b;
     CHECK(b.applySettings(a.settingsJson()));

@@ -1,5 +1,6 @@
 #include "licence_controller.h"
 #include "dictionary_translator.h"
+#include "core/preshow_check.h"
 
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -244,6 +245,24 @@ void LicenceController::probe(std::function<void(bool reachable, int ms)> done) 
 bool LicenceController::stopped() const {
   return active() && (stoppedByOwner_ || (expiresAt_ > 0 && now() >= expiresAt_));
 }
+
+int LicenceController::endsInDays() const {
+  const qint64 days = daysLeft();
+  if (!active() || stopped() || days < 0 || days > backhaul::kLicenceSoonDays) return -1;
+  return static_cast<int>(days);
+}
+
+void LicenceController::hideEndNotice() {
+  if (endNoticeHidden_) return;
+  endNoticeHidden_ = true;
+  emit changed();
+}
+
+QUrl LicenceController::plansUrl(const QString& language) {
+  return QUrl(QStringLiteral(BACKHAUL_SITE_URL) + (language == QStringLiteral("ja") ? QStringLiteral("/ja/#pricing") : QStringLiteral("/#pricing")));
+}
+
+bool LicenceController::openPlans(const QString& language) { return openUrl_ && openUrl_(plansUrl(language)); }
 
 qint64 LicenceController::daysLeft() const {
   // A subscription that renews by itself moves its end on with every payment: the date

@@ -114,6 +114,13 @@ Window {
             onDeviceRequested: (page) => openSettings(page)
         }
 
+        // The licence ends within a week (never shown during a meeting).
+        LicenceStrip {
+            visible: !app.demo && licence.endNoticeVisible && !meeting.busy
+            Layout.fillWidth: true
+            Layout.preferredHeight: visible ? implicitHeight : 0
+        }
+
         // A newer version is available (never shown during a meeting).
         UpdateStrip {
             visible: updates.noticeVisible
@@ -145,6 +152,33 @@ Window {
                     implicitHeight: 26
                     Accessible.name: qsTr("テスト音を止める")
                     onClicked: audio.stopTest()
+                }
+            }
+        }
+
+        // Colour bars instead of the pictures: said on every screen, with the way to stop it.
+        Rectangle {
+            visible: app.testPicture
+            Layout.fillWidth: true
+            Layout.preferredHeight: visible ? 36 : 0
+            color: Theme.muted
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                spacing: 12
+                Text {
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    text: qsTr("すべての映像出力にカラーバーを出しています（映像の代わり）")
+                    color: Theme.bg; font.family: app.sansFamily; font.pixelSize: 13; font.bold: true
+                }
+                PlainButton {
+                    text: qsTr("止める")
+                    tint: Theme.bg
+                    implicitHeight: 26
+                    Accessible.name: qsTr("カラーバーを止める")
+                    onClicked: app.testPicture = false
                 }
             }
         }

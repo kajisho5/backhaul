@@ -22,6 +22,7 @@ add_library(backhaul_app_state STATIC
   slot_model.cpp slot_model.h
   check_controller.cpp check_controller.h
   log_controller.cpp log_controller.h
+  diagnostics.cpp diagnostics.h
   system_facts.cpp system_facts.h
   watchdog.cpp watchdog.h
   update_controller.cpp update_controller.h
@@ -33,6 +34,8 @@ if(WIN32)
   target_link_libraries(backhaul_app_state PRIVATE advapi32 comdlg32 shell32)
 endif()
 backhaul_warnings(backhaul_app_state app)
+set(BACKHAUL_SITE_URL "https://backhaul.seventh-well.com" CACHE STRING "The sales site (plans and prices)")
+target_compile_definitions(backhaul_app_state PRIVATE BACKHAUL_SITE_URL="${BACKHAUL_SITE_URL}")
 
 set(BACKHAUL_GATE_URL "https://backhaul-gate.seventh-well.com" CACHE STRING "The licence server this build talks to")
 qt_add_executable(backhaul main.cpp frame_item.cpp frame_item.h)
@@ -88,6 +91,7 @@ qt_add_qml_module(backhaul
     qml/RecoverStrip.qml
     qml/SettingsCheck.qml
     qml/UpdateStrip.qml
+    qml/LicenceStrip.qml
 )
 
 target_link_libraries(backhaul PRIVATE backhaul_app_state Qt6::Qml Qt6::Quick)

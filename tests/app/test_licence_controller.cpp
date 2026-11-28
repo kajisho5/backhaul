@@ -251,6 +251,33 @@ void testDaysLeft() {
   licence[QStringLiteral("expiresAt")] = QJsonValue();  // no end at all
   activateWith(licence);
   CHECK(rig.licence->daysLeft() == -1);
+
+  // The strip: only for a licence that really ends within a week; "later" hides it until the next start.
+  licence[QStringLiteral("expiresAt")] = static_cast<double>(rig.now + 9 * 86400);
+  activateWith(licence);
+  CHECK(rig.licence->endsInDays() == -1 && !rig.licence->endNoticeVisible());
+  licence[QStringLiteral("expiresAt")] = static_cast<double>(rig.now + 3 * 86400 + 100);
+  activateWith(licence);
+  CHECK(rig.licence->endsInDays() == 3 && rig.licence->endNoticeVisible());
+  rig.licence->hideEndNotice();
+  CHECK(rig.licence->endsInDays() == 3 && !rig.licence->endNoticeVisible());
+  rig.make();
+  CHECK(rig.licence->endNoticeVisible());
+  licence[QStringLiteral("renews")] = true;
+  activateWith(licence);
+  CHECK(!rig.licence->endNoticeVisible());
+  rig.now += 4 * 86400;  // ended: the server's refusal says so, not this strip
+  licence[QStringLiteral("renews")] = false;
+  rig.make();
+  CHECK(rig.licence->stopped() && rig.licence->endsInDays() == -1);
+
+  // The plans page, in the language of the screen; only that page is opened.
+  CHECK(LicenceController::plansUrl(QStringLiteral("ja")).toString() == QStringLiteral("https://backhaul.seventh-well.com/ja/#pricing"));
+  CHECK(LicenceController::plansUrl(QStringLiteral("en")).toString() == QStringLiteral("https://backhaul.seventh-well.com/#pricing"));
+  rig.opened.clear();
+  CHECK(rig.licence->openPlans(QStringLiteral("ja")) && rig.opened.size() == 1 && rig.opened[0].host() == QStringLiteral("backhaul.seventh-well.com"));
+  rig.browserWorks = false;
+  CHECK(!rig.licence->openPlans(QStringLiteral("en")));
 }
 
 void testJoinTokens() {

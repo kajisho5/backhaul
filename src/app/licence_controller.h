@@ -27,6 +27,11 @@ class LicenceController : public QObject {
   Q_PROPERTY(QString message READ message NOTIFY changed)
   Q_PROPERTY(bool messageBad READ messageBad NOTIFY changed)
   // Zoom sign-in.
+  // Days until a licence that really ends stops working, when that is a week or less (a
+  // subscription that renews by itself never counts); -1 otherwise.
+  Q_PROPERTY(int endsInDays READ endsInDays NOTIFY changed)
+  // The strip that says so: not after "later" (until the next start).
+  Q_PROPERTY(bool endNoticeVisible READ endNoticeVisible NOTIFY changed)
   Q_PROPERTY(bool zoomSignedIn READ zoomSignedIn NOTIFY changed)
   Q_PROPERTY(bool zoomWaiting READ zoomWaiting NOTIFY changed)  // the browser is open, the answer is awaited
   Q_PROPERTY(QString zoomMessage READ zoomMessage NOTIFY changed)
@@ -68,6 +73,13 @@ class LicenceController : public QObject {
   bool stopped() const;
   // Whole days until the licence ends; -1 when it has no end or renews by itself.
   qint64 daysLeft() const;
+  int endsInDays() const;
+  bool endNoticeVisible() const { return endsInDays() >= 0 && !endNoticeHidden_; }
+  Q_INVOKABLE void hideEndNotice();
+  // Opens the plans and prices on the sales site, in the language given ("ja" or "en").
+  // False when no browser could be opened.
+  Q_INVOKABLE bool openPlans(const QString& language);
+  static QUrl plansUrl(const QString& language);
   Q_INVOKABLE void signIn();
   Q_INVOKABLE void cancelSignIn();
   Q_INVOKABLE void signOut();
@@ -108,7 +120,8 @@ class LicenceController : public QObject {
   bool stoppedByOwner_ = false;  // as the server last said
   int seats_ = 0, used_ = 0;
   qint64 expiresAt_ = 0;  // 0 = no end
-  bool renews_ = false;   // paid by a subscription that renews by itself (as the server last said)
+  bool renews_ = false;
+  bool endNoticeHidden_ = false;   // paid by a subscription that renews by itself (as the server last said)
   QString message_, zoomMessage_;
   bool messageBad_ = false, zoomMessageBad_ = false;
   int pending_ = 0;

@@ -19,6 +19,7 @@ Rectangle {
         delegate: Item {
             id: one
             required property int index
+            required property string number
             required property string label
             required property string videoOut
             required property bool crop
@@ -108,6 +109,58 @@ Rectangle {
                         font.family: app.sansFamily
                         font.pixelSize: Math.max(12, root.height * 0.1)
                         font.bold: true
+                    }
+                }
+            }
+
+            // Colour bars at 75 % with the slot's number and name below, over everything else.
+            Item {
+                id: bars
+                anchors.fill: parent
+                visible: app.testPicture
+                readonly property var colours: ["#bfbfbf", "#bfbf00", "#00bfbf", "#00bf00", "#bf00bf", "#bf0000", "#0000bf"]
+                Row {
+                    width: parent.width
+                    height: Math.round(parent.height * 0.67)
+                    Repeater {
+                        model: bars.colours
+                        Rectangle {
+                            required property int index
+                            required property string modelData
+                            // The last bar takes what rounding leaves, so the row ends at the edge.
+                            width: index < bars.colours.length - 1 ? Math.floor(bars.width / bars.colours.length)
+                                   : bars.width - Math.floor(bars.width / bars.colours.length) * (bars.colours.length - 1)
+                            height: parent.height
+                            color: modelData
+                        }
+                    }
+                }
+                Rectangle {
+                    y: Math.round(parent.height * 0.67)
+                    width: parent.width
+                    height: parent.height - y
+                    color: "black"
+                    Rectangle {  // full white, for checking the top of the range
+                        width: Math.floor(bars.width / bars.colours.length)
+                        height: parent.height
+                        color: "white"
+                    }
+                    Column {
+                        x: Math.floor(bars.width / bars.colours.length) + Math.round(bars.height * 0.05)
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: Math.round(bars.height * 0.015)
+                        Text {
+                            width: bars.width - parent.x - Math.round(bars.height * 0.05)
+                            elide: Text.ElideRight
+                            text: (one.isShare ? qsTr("スライド") : qsTr("枠 ") + one.number) + "　" + one.label
+                            color: "white"
+                            font.family: app.sansFamily; font.pixelSize: Math.max(12, Math.round(bars.height * 0.085)); font.bold: true
+                        }
+                        Text {
+                            text: qsTr("backhaul　テスト映像")
+                            color: "#9a9fa6"
+                            font.family: app.sansFamily; font.pixelSize: Math.max(9, Math.round(bars.height * 0.035))
+                        }
                     }
                 }
             }

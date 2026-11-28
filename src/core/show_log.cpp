@@ -9,6 +9,22 @@ void ShowLog::add(std::int64_t atMs, LogKind kind, std::string who) {
   while (entries_.size() > kMost) entries_.pop_front();
 }
 
+const char* keyOf(LogKind kind) {
+  switch (kind) {
+    case LogKind::MeetingJoined: return "meeting-joined";
+    case LogKind::MeetingLeft: return "meeting-left";
+    case LogKind::MeetingDropped: return "meeting-dropped";
+    case LogKind::PersonHere: return "person-here";
+    case LogKind::PersonCame: return "person-came";
+    case LogKind::PersonLeft: return "person-left";
+    case LogKind::AudioLost: return "audio-lost";
+    case LogKind::AudioBack: return "audio-back";
+    case LogKind::AudioOnSpare: return "audio-on-spare";
+    case LogKind::Restarted: return "restarted";
+  }
+  return "?";
+}
+
 std::string csvField(const std::string& text) {
   std::string clean;
   clean.reserve(text.size() + 3);

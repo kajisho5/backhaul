@@ -28,6 +28,7 @@ Item {
                 required property int delayMs
                 required property bool freezeOnLoss
                 required property bool isShare
+                required property bool held
 
                 visible: app.selected === index
                 width: stack.width
@@ -77,6 +78,20 @@ Item {
                     onStep: (direction) => app.nudgeGain(one.index, direction)
                 }
                 Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; Layout.topMargin: 4; color: Theme.line }
+                RowLayout {
+                    visible: app.playsAudio
+                    Layout.fillWidth: true
+                    Layout.topMargin: 8
+                    Text { Layout.fillWidth: true; text: qsTr("会場へ出す音"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13 }
+                    Segmented {
+                        Accessible.name: qsTr("会場へ出す音")
+                        firstText: qsTr("出す")
+                        secondText: qsTr("止める")
+                        first: !one.held
+                        onChosen: (first) => app.setHeld(one.index, !first)
+                    }
+                }
+                Rectangle { visible: app.playsAudio; Layout.fillWidth: true; Layout.preferredHeight: 1; Layout.topMargin: 4; color: Theme.line }
                 Stepper {
                     Layout.fillWidth: true
                     Layout.topMargin: 8
