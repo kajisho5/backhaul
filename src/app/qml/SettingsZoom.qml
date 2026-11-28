@@ -231,6 +231,19 @@ ColumnLayout {
                     color: licence.messageBad ? Theme.lost : Theme.mute
                     font.family: app.sansFamily; font.pixelSize: 13
                 }
+                // Buying, or more PCs: the sales site. Changing an existing plan is done on the
+                // subscriber page linked in the e-mail that brought the key.
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 12
+                    PlainButton { text: qsTr("料金とプラン"); textSize: 13; implicitHeight: 32; onClicked: licence.openPlans(app.language) }
+                    Text {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: qsTr("新しく買うときは、販売ページを開きます。台数やプランの変更・解約は、キーのメールにある「ご契約者ページ」からです。")
+                        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12
+                    }
+                }
                 Text {
                     text: qsTr("自分で作ったZoomアプリの鍵（Client ID・Secret）を使う　") + (root.ownKeysOpen ? "▾" : "▸")
                     color: ownKeysArea.containsMouse || activeFocus ? Theme.ink : Theme.mute

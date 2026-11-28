@@ -114,6 +114,13 @@ Window {
             onDeviceRequested: (page) => openSettings(page)
         }
 
+        // The licence ends within a week (never shown during a meeting).
+        LicenceStrip {
+            visible: !app.demo && licence.endNoticeVisible && !meeting.busy
+            Layout.fillWidth: true
+            Layout.preferredHeight: visible ? implicitHeight : 0
+        }
+
         // A newer version is available (never shown during a meeting).
         UpdateStrip {
             visible: updates.noticeVisible
