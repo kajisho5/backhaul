@@ -1,0 +1,4 @@
+- Output channels can now be named (routing table on the audio output page, up to 16 characters).
+- Channel names and assignments are remembered per output device (switch between Dante or USB devices and they come back), and are part of the project file.
+- When a project cannot be opened, the reason is shown: empty, damaged, made by a newer version, missing items, and so on.
+- Fixed a case where opening a damaged project could leave the settings half changed.

@@ -8,6 +8,7 @@
 #include <QObject>
 #include <QString>
 
+#include "core/channel_profile.h"
 #include "core/role.h"
 #include "display_model.h"
 #include "participant_model.h"
@@ -57,6 +58,8 @@ class AppState : public QObject {
   Q_PROPERTY(bool sendsVideo READ sendsVideo NOTIFY roleChanged)
   Q_PROPERTY(bool receivesVideo READ receivesVideo NOTIFY roleChanged)
   Q_PROPERTY(int audioChannels MEMBER audioChannels_ NOTIFY changed)
+  // One entry per output channel up to the device's count; empty = no name.
+  Q_PROPERTY(QStringList channelNames READ channelNames NOTIFY changed)
   Q_PROPERTY(int audioSampleRate MEMBER audioSampleRate_ NOTIFY changed)
   Q_PROPERTY(QString meetingId READ meetingId WRITE setMeetingId NOTIFY changed)
   Q_PROPERTY(QString joinName READ joinName WRITE setJoinName NOTIFY changed)
@@ -124,6 +127,7 @@ class AppState : public QObject {
   // Stereo needs "original" or "music": with speech processing the meeting sends one side only.
   bool sendStereo() const { return sendStereo_ && sendQuality_ != 0; }
   bool limitOutputs() const { return limitOutputs_; }
+  QStringList channelNames() const;
   bool testPicture() const { return testPicture_; }
   void setTestPicture(bool on);
   void setLimitOutputs(bool on);
@@ -215,6 +219,10 @@ class AppState : public QObject {
   Q_INVOKABLE void assignToSelected(int participantRow);
   // Settings screen. Channels are 1-based and limited to the device's channel count.
   Q_INVOKABLE void toggleRoute(int row, int channel);
+  // Names for the output channels (1-based). Kept with the output device: another device
+  // brings back its own names and assignments, or none when it was never set up here.
+  Q_INVOKABLE void setChannelName(int channel, const QString& name);
+  Q_INVOKABLE QString channelName(int channel) const;
   Q_INVOKABLE void setLabel(int row, const QString& text);
   Q_INVOKABLE void setZoomName(int row, const QString& text);
   Q_INVOKABLE void addPersonSlot();
@@ -275,6 +283,8 @@ class AppState : public QObject {
   int sendQuality_ = 0;
   bool sendStereo_ = false;
   bool limitOutputs_ = true;
+  QStringList channelNames_;                  // of the current output device; index 0 = ch 1
+  backhaul::ChannelProfileBook profiles_;     // the other devices used before
   bool testPicture_ = false;
   QString videoDeviceName_;
   bool returnAsShare_ = false;

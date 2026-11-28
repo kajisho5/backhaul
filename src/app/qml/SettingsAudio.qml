@@ -193,7 +193,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.bottomMargin: 16
         wrapMode: Text.WordWrap
-        text: qsTr("マスを押すと、その枠の音がそのchから出ます。同じchに複数の枠を入れると、まとめて出ます。")
+        text: qsTr("マスを押すと、その枠の音がそのchから出ます。同じchに複数の枠を入れると、まとめて出ます。chの名前と割り当ては、出力の機器ごとに覚えます。別の機器に切り替えると、その機器の分に変わります（初めての機器は、名前なし・割り当てはそのままです）。")
         color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
     }
 
@@ -216,6 +216,58 @@ ColumnLayout {
         }
         Text { Layout.preferredWidth: root.numberWidth; horizontalAlignment: Text.AlignHCenter; text: qsTr("音量"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 11 }
         Text { Layout.preferredWidth: root.numberWidth; horizontalAlignment: Text.AlignHCenter; text: qsTr("遅延"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 11 }
+    }
+
+    // Names of the output channels (kept with the device: a Dante card or a mixer's USB has its own).
+    RowLayout {
+        Layout.fillWidth: true
+        Layout.bottomMargin: 12
+        spacing: root.gap
+        Text { Layout.preferredWidth: root.nameWidth; text: qsTr("chの名前"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 11 }
+        Repeater {
+            model: app.audioChannels
+            delegate: Rectangle {
+                id: nameBox
+                required property int index
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                implicitHeight: 32
+                radius: 2
+                color: "#0f1113"
+                border.width: 1
+                border.color: nameInput.activeFocus ? Theme.ink : Theme.line
+                TextInput {
+                    id: nameInput
+                    anchors.fill: parent
+                    anchors.leftMargin: 6
+                    anchors.rightMargin: 6
+                    verticalAlignment: TextInput.AlignVCenter
+                    horizontalAlignment: TextInput.AlignHCenter
+                    clip: true
+                    selectByMouse: true
+                    maximumLength: 16
+                    color: Theme.ink
+                    selectionColor: Theme.ink
+                    selectedTextColor: Theme.bg
+                    font.family: app.sansFamily
+                    font.pixelSize: 12
+                    text: app.channelNames[nameBox.index] === undefined ? "" : app.channelNames[nameBox.index]
+                    Accessible.name: qsTr("chの名前") + " " + (nameBox.index + 1)
+                    onTextEdited: app.setChannelName(nameBox.index + 1, text)
+                    onEditingFinished: text = app.channelNames[nameBox.index]
+                }
+                Text {
+                    anchors.fill: nameInput
+                    verticalAlignment: Text.AlignVCenter
+                    horizontalAlignment: Text.AlignHCenter
+                    visible: nameInput.text.length === 0 && nameInput.preeditText.length === 0
+                    text: qsTr("名前")
+                    color: Theme.mute
+                    font: nameInput.font
+                }
+            }
+        }
+        Item { Layout.preferredWidth: root.numberWidth * 2 + root.gap }
     }
 
     Repeater {
@@ -258,7 +310,7 @@ ColumnLayout {
                     border.color: activeFocus ? Theme.ink : (on ? Theme.ok : Theme.line)
                     activeFocusOnTab: true
                     Accessible.role: Accessible.CheckBox
-                    Accessible.name: qsTr("枠") + line.number + qsTr("をch ") + (index + 1) + qsTr("へ")
+                    Accessible.name: qsTr("枠") + line.number + qsTr("をch ") + (index + 1) + (app.channelNames[index] ? " " + app.channelNames[index] : "") + qsTr("へ")
                     Accessible.checkable: true
                     Accessible.checked: on
                     Keys.onReturnPressed: app.toggleRoute(line.index, index + 1)

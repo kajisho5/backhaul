@@ -4,6 +4,7 @@
 
 void testAspectFit();
 void testAudioMixer();
+void testChannelProfile();
 void testDelayLine();
 void testEffectChain();
 void testLineQuality();
@@ -27,6 +28,7 @@ void testYuv();
 int main() {
   testAspectFit();
   testAudioMixer();
+  testChannelProfile();
   testDelayLine();
   testEffectChain();
   testLineQuality();

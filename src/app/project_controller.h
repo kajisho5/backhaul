@@ -3,6 +3,7 @@
 // Zoom keys, passcodes and the like are never part of it (they are not in the settings either).
 #pragma once
 
+#include <QJsonObject>
 #include <QObject>
 #include <QString>
 #include <functional>
@@ -33,6 +34,10 @@ class ProjectController : public QObject {
   bool saveTo(const QString& path);
   // On failure nothing is changed: the running set-up stays as it is.
   bool openFrom(const QString& path);
+
+  // The reason, in words, why `file` is not a project this program can open ("" when no
+  // obvious reason). Used for the message after a failed open.
+  static QString explain(const QJsonObject& file);
 
  signals:
   void changed();

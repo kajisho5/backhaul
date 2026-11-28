@@ -425,6 +425,26 @@ void testProject() {
     j.close();
     CHECK(!project.openFrom(junk) && project.failed());
     CHECK(!project.openFrom(dir.filePath(QStringLiteral("missing.backhaul"))) && project.failed());
+    // Each kind of damage says what is wrong, in words.
+    auto opensWith = [&](const QByteArray& content, const char* wanted) {
+      QFile f(junk);
+      f.open(QIODevice::WriteOnly | QIODevice::Truncate);
+      f.write(content);
+      f.close();
+      return !project.openFrom(junk) && project.failed() && project.message().contains(QString::fromUtf8(wanted));
+    };
+    CHECK(opensWith("", "空です"));
+    CHECK(opensWith("  \n", "空です"));
+    CHECK(opensWith("{ \"format\": 1, \"slots\": [", "壊れています"));
+    CHECK(opensWith("[1, 2]", "プロジェクトではありません"));
+    CHECK(opensWith("{ \"hello\": 1 }", "「format」がありません"));
+    CHECK(opensWith("{ \"format\": \"1\" }", "数字ではありません"));
+    CHECK(opensWith("{ \"format\": 2, \"slots\": [] }", "新しいバージョン"));
+    CHECK(opensWith("{ \"format\": 1, \"audio\": {} }", "「slots」がありません"));
+    CHECK(opensWith("{ \"format\": 1, \"slots\": [] }", "「audio」がありません"));
+    CHECK(opensWith("{ \"format\": 1, \"slots\": [], \"audio\": {} }", "枠が1つもありません"));
+    CHECK(opensWith("{ \"format\": 1, \"slots\": [ {\"kind\": \"person\"} ], \"audio\": {\"method\": \"wasapi\", \"device\": \"\"} }", "読めないものがあります"));
+    CHECK(opensWith(QByteArray(1000, '\xff'), "壊れています"));
     CHECK(a.role() == QStringLiteral("camera") && reloads == 0 && edits == 0 && host->alive == 0);
 
     CHECK(project.openFrom(file) && !project.failed());

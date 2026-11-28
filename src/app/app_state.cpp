@@ -26,6 +26,58 @@ constexpr int kMaxRememberedScreens = 64;
 
 bool isShare(const SlotRow& r) { return r.situation.kind == backhaul::SlotKind::Share; }
 
+QString cleanName(const QString& raw) {
+  return QString::fromStdString(backhaul::cleanChannelName(raw.toStdString()));
+}
+
+// The names as a list that stops at the last name (nothing is written when there is none).
+QJsonArray namesJson(const QStringList& names) {
+  int last = -1;
+  for (int i = 0; i < names.size(); ++i) {
+    if (!names[i].isEmpty()) last = i;
+  }
+  QJsonArray out;
+  for (int i = 0; i <= last; ++i) out.push_back(names[i]);
+  return out;
+}
+
+QJsonArray channelsJson(quint32 mask) {
+  QJsonArray channels;
+  for (int ch = 1; ch <= kMaxChannels; ++ch) {
+    if ((mask & (quint32{1} << (ch - 1))) != 0) channels.push_back(ch);
+  }
+  return channels;
+}
+
+// An array of at most kMaxChannels strings, cleaned and padded to kMaxChannels. False when it is anything else.
+bool parseNames(const QJsonValue& value, QStringList* out) {
+  if (!value.isArray()) return false;
+  const QJsonArray array = value.toArray();
+  if (array.size() > kMaxChannels) return false;
+  QStringList names;
+  for (const QJsonValue& v : array) {
+    if (!v.isString()) return false;
+    names.push_back(cleanName(v.toString()));
+  }
+  while (names.size() < kMaxChannels) names.push_back(QString());
+  *out = names;
+  return true;
+}
+
+bool parseChannelMask(const QJsonValue& value, quint32* out) {
+  if (!value.isArray()) return false;
+  quint32 mask = 0;
+  for (const QJsonValue& ch : value.toArray()) {
+    const int n = ch.toInt(0);
+    if (!ch.isDouble() || n < 1 || n > kMaxChannels) return false;
+    mask |= quint32{1} << (n - 1);
+  }
+  *out = mask;
+  return true;
+}
+
+constexpr int kMaxProfileRows = 20;  // person slots and slide slots together
+
 }  // namespace
 
 AppState::AppState(QObject* parent) : QObject(parent) {
@@ -332,6 +384,27 @@ void AppState::toggleRoute(int row, int channel) {
   if (slots_.update(row, [bit](SlotRow& r) { r.channels ^= bit; })) emit settingsEdited();
 }
 
+QStringList AppState::channelNames() const {
+  if (channelNames_.size() == kMaxChannels) return channelNames_;
+  QStringList padded = channelNames_;
+  while (padded.size() < kMaxChannels) padded.push_back(QString());
+  return padded;
+}
+
+QString AppState::channelName(int channel) const {
+  return channel >= 1 && channel <= channelNames_.size() ? channelNames_[channel - 1] : QString();
+}
+
+void AppState::setChannelName(int channel, const QString& name) {
+  if (channel < 1 || channel > kMaxChannels) return;
+  const QString value = cleanName(name);
+  if (channelNames_.size() < kMaxChannels) channelNames_ = channelNames();
+  if (channelNames_[channel - 1] == value) return;
+  channelNames_[channel - 1] = value;
+  emit changed();
+  emit settingsEdited();
+}
+
 void AppState::setLabel(int row, const QString& text) {
   const QString value = text.left(kMaxLabelLength);
   if (row < 0 || row >= slots_.rows().size() || slots_.rows()[row].label == value) return;
@@ -382,10 +455,7 @@ void AppState::addPersonSlot() {
 QJsonObject AppState::settingsJson() const {
   QJsonArray slotArray;
   for (const SlotRow& r : slots_.rows()) {
-    QJsonArray channels;
-    for (int ch = 1; ch <= kMaxChannels; ++ch) {
-      if ((r.channels & (quint32{1} << (ch - 1))) != 0) channels.push_back(ch);
-    }
+    const QJsonArray channels = channelsJson(r.channels);
     QJsonObject slot;
     slot[QStringLiteral("kind")] = isShare(r) ? QStringLiteral("share") : QStringLiteral("person");
     slot[QStringLiteral("label")] = r.label;
@@ -408,6 +478,23 @@ QJsonObject AppState::settingsJson() const {
       sendQuality_ == 2 ? QStringLiteral("music") : sendQuality_ == 1 ? QStringLiteral("original") : QStringLiteral("speech");
   audio[QStringLiteral("sendStereo")] = sendStereo_;
   audio[QStringLiteral("limit")] = limitOutputs_;
+  const QJsonArray names = namesJson(channelNames_);
+  if (!names.isEmpty()) audio[QStringLiteral("channelNames")] = names;
+  QJsonArray profiles;  // the other devices used before; the current one is written above and in the slots
+  for (const auto& e : profiles_.entries()) {
+    const QString device = QString::fromStdString(e.device);
+    if (device == audioDeviceName_) continue;
+    QJsonObject p;
+    p[QStringLiteral("device")] = device;
+    QStringList profileNames;
+    for (const std::string& n : e.profile.names) profileNames.push_back(QString::fromStdString(n));
+    p[QStringLiteral("channelNames")] = namesJson(profileNames);
+    QJsonArray routes;
+    for (const std::uint32_t mask : e.profile.routes) routes.push_back(channelsJson(mask));
+    p[QStringLiteral("routes")] = routes;
+    profiles.push_back(p);
+  }
+  if (!profiles.isEmpty()) audio[QStringLiteral("profiles")] = profiles;
 
   QJsonObject root;
   root[QStringLiteral("format")] = 1;
@@ -470,6 +557,34 @@ bool AppState::applySettings(const QJsonObject& settings) {
   if (!limitValue.isUndefined()) {
     if (!limitValue.isBool()) return false;
     limit = limitValue.toBool();
+  }
+  // Names of the output channels and what other devices had: absent in files written before there were any.
+  QStringList channelNames;
+  for (int i = 0; i < kMaxChannels; ++i) channelNames.push_back(QString());
+  const QJsonValue namesValue = audio.value(QStringLiteral("channelNames"));
+  if (!namesValue.isUndefined() && !parseNames(namesValue, &channelNames)) return false;
+  backhaul::ChannelProfileBook profiles;
+  const QJsonValue profilesValue = audio.value(QStringLiteral("profiles"));
+  if (!profilesValue.isUndefined()) {
+    if (!profilesValue.isArray() || profilesValue.toArray().size() > static_cast<int>(backhaul::kMaxChannelProfiles)) return false;
+    for (const QJsonValue& v : profilesValue.toArray()) {
+      const QJsonObject o = v.toObject();
+      const QJsonValue routesValue = o.value(QStringLiteral("routes"));
+      QStringList names;
+      if (!v.isObject() || !o.value(QStringLiteral("device")).isString() || o.value(QStringLiteral("device")).toString().isEmpty() ||
+          !parseNames(o.value(QStringLiteral("channelNames")), &names) || !routesValue.isArray() ||
+          routesValue.toArray().size() > kMaxProfileRows) {
+        return false;
+      }
+      backhaul::ChannelProfile profile;
+      for (const QString& n : names) profile.names.push_back(n.toStdString());
+      for (const QJsonValue& r : routesValue.toArray()) {
+        quint32 mask = 0;
+        if (!parseChannelMask(r, &mask)) return false;
+        profile.routes.push_back(mask);
+      }
+      profiles.store(o.value(QStringLiteral("device")).toString().left(kMaxZoomNameLength).toStdString(), std::move(profile));
+    }
   }
   // Sending side: absent in files written before the sound role existed.
   QString micDevice;
@@ -642,6 +757,10 @@ bool AppState::applySettings(const QJsonObject& settings) {
     returnInAll = inAll.toBool();
   }
 
+  // Plug-ins: absent in older files. What is inside is checked by the plug-in part itself.
+  const QJsonValue pluginsValue = settings.value(QStringLiteral("plugins"));
+  if (!pluginsValue.isUndefined() && !pluginsValue.isObject()) return false;
+
   // People first, then slides, numbered in order.
   QVector<SlotRow> rows;
   for (int i = 0; i < people.size(); ++i) {
@@ -654,10 +773,6 @@ bool AppState::applySettings(const QJsonObject& settings) {
   }
   slots_.setRows(rows);
   participants_.setRows({}, slotNumbers());
-  // Plug-ins: absent in older files. What is inside is checked by the plug-in part itself.
-  const QJsonValue pluginsValue = settings.value(QStringLiteral("plugins"));
-  if (!pluginsValue.isUndefined() && !pluginsValue.isObject()) return false;
-
   slotByScreen_ = slotByScreen;
   pluginSettings_ = pluginsValue.toObject();
   gridScreen_ = gridValue.toString().left(kMaxZoomNameLength);
@@ -689,6 +804,8 @@ bool AppState::applySettings(const QJsonObject& settings) {
   sendQuality_ = sendQuality;
   sendStereo_ = sendStereo;
   limitOutputs_ = limit;
+  channelNames_ = channelNames;
+  profiles_ = profiles;
   selected_ = 0;
   emit selectedChanged();
   emit changed();
@@ -734,6 +851,9 @@ void AppState::loadDefaults() {
   sendQuality_ = 0;
   sendStereo_ = false;
   limitOutputs_ = true;
+  channelNames_.clear();
+  for (int i = 0; i < kMaxChannels; ++i) channelNames_.push_back(QString());
+  profiles_.clear();
   selected_ = 0;
   emit selectedChanged();
   emit changed();
@@ -980,6 +1100,29 @@ void AppState::setSendStereo(bool stereo) {
 void AppState::setAudioDeviceName(const QString& name) {
   const QString value = name.left(kMaxZoomNameLength);
   if (value == audioDeviceName_) return;
+  // What was set up for the device being left is kept under its name, and the new device
+  // gets back what it had. A device never used here starts without names and keeps the
+  // assignments as they are (the names described the other device's channels).
+  if (!value.isEmpty()) {
+    if (!audioDeviceName_.isEmpty()) {
+      backhaul::ChannelProfile mine;
+      for (const QString& n : channelNames()) mine.names.push_back(n.toStdString());
+      for (const SlotRow& r : slots_.rows()) mine.routes.push_back(r.channels);
+      profiles_.store(audioDeviceName_.toStdString(), std::move(mine));
+    }
+    if (const backhaul::ChannelProfile* back = profiles_.find(value.toStdString())) {
+      channelNames_.clear();
+      for (const std::string& n : back->names) channelNames_.push_back(QString::fromStdString(n));
+      while (channelNames_.size() < kMaxChannels) channelNames_.push_back(QString());
+      for (int row = 0; row < slots_.rows().size() && row < static_cast<int>(back->routes.size()); ++row) {
+        const quint32 mask = back->routes[static_cast<std::size_t>(row)];
+        slots_.update(row, [mask](SlotRow& r) { r.channels = mask; });
+      }
+    } else {
+      channelNames_.clear();
+      for (int i = 0; i < kMaxChannels; ++i) channelNames_.push_back(QString());
+    }
+  }
   audioDeviceName_ = value;
   if (value.isEmpty() || value == spareDeviceName_) spareDeviceName_.clear();  // no spare without a main device, and none of itself
   emit changed();

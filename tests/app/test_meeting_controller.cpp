@@ -11,7 +11,9 @@
 #include <QFile>
 #include <QImage>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QJsonObject>
+#include <QTemporaryDir>
 
 #include "app_state.h"
 #include "audio_controller.h"
@@ -20,6 +22,8 @@
 #include "diagnostics.h"
 #include "log_controller.h"
 #include "meeting_controller.h"
+#include "plugin_controller.h"
+#include "project_controller.h"
 #include "return_controller.h"
 
 namespace {
@@ -327,6 +331,47 @@ static void testShowLog() {
   written.close();
   QFile::remove(path);
   CHECK(!log.saveTo(QDir::temp().filePath(QStringLiteral("no-such-folder-otter/x.csv"))) && log.failed());
+}
+
+// The project file (what is saved and opened as one file): never the Zoom keys, the passcode, the ZAK or a licence.
+static void testProjectKeepsSecrets() {
+  ZoomCredentials saved{QStringLiteral("SampleClientId_01"), QStringLiteral("sample-client-secret")};
+  AppState a;
+  a.loadDefaults();
+  a.setRole(QStringLiteral("all"));
+  a.setMeetingId(QStringLiteral("123 4567 8901"));
+  a.setAudioDeviceName(QStringLiteral("Sample Dante Card"));
+  a.setChannelName(1, QStringLiteral("FOH L"));
+  FrameStore frames;
+  auto* client = new ScriptedClient;
+  MeetingController m(a, frames, std::unique_ptr<backhaul::MeetingClient>(client), std::make_unique<MemoryCredentials>(&saved));
+  m.setProperty("passcode", QStringLiteral("sample-pass-0000"));
+  m.setProperty("zak", QStringLiteral("sample-zak-token"));
+  CHECK(m.saveCredentials(QStringLiteral("SampleClientId_02"), QStringLiteral("sample-client-secret-2")));
+  m.join();
+  client->events->onMeetingState(MeetingState::Receiving, {});
+
+  AudioController audio(a, nullptr);
+  PluginController plugins(a, audio.mixer(), audio.micEffects(), nullptr);
+  ProjectController project(a, plugins, nullptr);
+  QTemporaryDir dir;
+  const QString path = dir.filePath(QStringLiteral("sample-event.backhaul"));
+  CHECK(project.saveTo(path) && !project.failed());
+  QFile file(path);
+  CHECK(file.open(QIODevice::ReadOnly));
+  const QByteArray bytes = file.readAll();
+  CHECK(bytes.contains("FOH L") && bytes.contains("4567"));  // the set-up itself is in it
+  for (const char* secret : {"sample-pass-0000", "sample-zak-token", "sample-client-secret", "SampleClientId", "sample-client-secret-2"}) {
+    CHECK(!bytes.contains(secret));
+  }
+  // Nothing in it is even named like a key (the plug-ins' own saved settings are theirs and not looked into).
+  QJsonObject root = QJsonDocument::fromJson(bytes).object();
+  root.remove(QStringLiteral("plugins"));
+  const QByteArray rest = QJsonDocument(root).toJson().toLower();
+  for (const char* word : {"passcode", "password", "secret", "zak", "licence", "license", "token", "clientid", "apikey", "signin"}) {
+    CHECK(!rest.contains(word));
+  }
+  m.leave();
 }
 
 // The diagnostic file: the state of things, without names, the meeting ID or keys.
@@ -1861,6 +1906,7 @@ int main(int argc, char* argv[]) {
   testRejoin();
   testShowLog();
   testDiagnostics();
+  testProjectKeepsSecrets();
   testResume();
   testLine();
   testDevicesComeBack();
