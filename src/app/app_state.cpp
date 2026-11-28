@@ -495,6 +495,7 @@ QJsonObject AppState::settingsJson() const {
     profiles.push_back(p);
   }
   if (!profiles.isEmpty()) audio[QStringLiteral("profiles")] = profiles;
+  if (!recordFolder_.isEmpty()) audio[QStringLiteral("recordFolder")] = recordFolder_;
 
   QJsonObject root;
   root[QStringLiteral("format")] = 1;
@@ -591,6 +592,13 @@ bool AppState::applySettings(const QJsonObject& settings) {
       }
       profiles.store(o.value(QStringLiteral("device")).toString().left(kMaxZoomNameLength).toStdString(), std::move(profile));
     }
+  }
+  // Where recordings go: absent in files written before recording existed (then not chosen).
+  QString recordFolder;
+  const QJsonValue recordValue = audio.value(QStringLiteral("recordFolder"));
+  if (!recordValue.isUndefined()) {
+    if (!recordValue.isString()) return false;
+    recordFolder = recordValue.toString().left(kMaxPathLength);
   }
   // Sending side: absent in files written before the sound role existed.
   QString micDevice;
@@ -826,6 +834,7 @@ bool AppState::applySettings(const QJsonObject& settings) {
   limitOutputs_ = limit;
   channelNames_ = channelNames;
   profiles_ = profiles;
+  recordFolder_ = recordFolder;
   selected_ = 0;
   emit selectedChanged();
   emit changed();
@@ -876,6 +885,7 @@ void AppState::loadDefaults() {
   channelNames_.clear();
   for (int i = 0; i < kMaxChannels; ++i) channelNames_.push_back(QString());
   profiles_.clear();
+  recordFolder_.clear();
   selected_ = 0;
   emit selectedChanged();
   emit changed();
@@ -1123,6 +1133,14 @@ void AppState::setTestPicture(bool on) {
 void AppState::setLimitOutputs(bool on) {
   if (on == limitOutputs_) return;
   limitOutputs_ = on;
+  emit changed();
+  emit settingsEdited();
+}
+
+void AppState::setRecordFolder(const QString& folder) {
+  const QString value = folder.left(kMaxPathLength);
+  if (value == recordFolder_) return;
+  recordFolder_ = value;
   emit changed();
   emit settingsEdited();
 }

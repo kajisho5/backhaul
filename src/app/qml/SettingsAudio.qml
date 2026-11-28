@@ -188,6 +188,37 @@ ColumnLayout {
         color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
     }
 
+    // Where the recordings of single slots go.
+    Text { text: qsTr("録音の保存先"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 15; font.bold: true; Layout.bottomMargin: 6 }
+    RowLayout {
+        Layout.fillWidth: true
+        Layout.maximumWidth: 860
+        Layout.bottomMargin: 6
+        spacing: 16
+        Text {
+            Layout.fillWidth: true
+            elide: Text.ElideLeft
+            text: app.recordFolder.length > 0 ? app.recordFolder : qsTr("選ばれていません")
+            color: app.recordFolder.length > 0 ? Theme.ink : Theme.mute
+            font.family: app.recordFolder.length > 0 ? app.monoFamily : app.sansFamily; font.pixelSize: 13
+        }
+        PlainButton {
+            text: qsTr("フォルダを選ぶ")
+            textSize: 13
+            implicitHeight: 40
+            enabled: audio.canPickRecordFolder && !audio.recordOn.some(on => on === true)
+            onClicked: audio.chooseRecordFolder()
+        }
+    }
+    Text {
+        Layout.fillWidth: true
+        Layout.maximumWidth: 860
+        Layout.bottomMargin: 28
+        wrapMode: Text.WordWrap
+        text: qsTr("枠の詳細で「録音」を入にすると、その枠に届いた声を、音量・遅延・音止めを掛ける前のまま、ここへWAV（48kHz・16ビット・モノラル）で書きます。標準では切です。保存先の空きがなくなると、その枠の録音だけを止めて知らせます。")
+        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+    }
+
     Text { text: qsTr("割り当て表"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 15; font.bold: true; Layout.bottomMargin: 6 }
     Text {
         Layout.fillWidth: true

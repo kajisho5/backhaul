@@ -138,6 +138,15 @@ Item {
                         implicitWidth: onAirText.implicitWidth + 12; implicitHeight: 22
                         Text { id: onAirText; anchors.centerIn: parent; text: qsTr("オンエア"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 12; font.bold: true }
                     }
+                    Rectangle {  // this slot's sound is being recorded to a file
+                        readonly property bool on: audio.recordOn[root.index] === true
+                        visible: on
+                        color: "transparent"
+                        border.width: 1
+                        border.color: root.selected ? Theme.bg : Theme.lost
+                        implicitWidth: recText.implicitWidth + 16; implicitHeight: 22
+                        Text { id: recText; anchors.centerIn: parent; text: qsTr("録音"); color: root.selected ? Theme.bg : Theme.lost; font.family: app.sansFamily; font.pixelSize: 12; font.bold: true }
+                    }
                     Rectangle {
                         visible: root.alsoMuted
                         color: Theme.muted

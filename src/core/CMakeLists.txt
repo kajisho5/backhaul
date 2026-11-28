@@ -11,6 +11,7 @@ add_library(backhaul_core STATIC
   output_limiter.cpp
   preshow_check.cpp
   quality_policy.cpp
+  record_ring.cpp
   recovery.cpp
   resampler.cpp
   role.cpp
@@ -19,10 +20,14 @@ add_library(backhaul_core STATIC
   sha256.cpp
   show_log.cpp
   slot_output.cpp
+  slot_recorder.cpp
   test_tone.cpp
   update_policy.cpp
   watcher.cpp
+  wav_writer.cpp
   yuv.cpp
 )
+find_package(Threads REQUIRED)
+target_link_libraries(backhaul_core PUBLIC Threads::Threads)
 target_include_directories(backhaul_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 backhaul_warnings(backhaul_core strict)

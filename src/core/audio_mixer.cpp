@@ -26,6 +26,7 @@ struct AudioMixer::Source {
   std::atomic<bool> held{false};
   std::atomic<float> peak{0.0f};
   EffectChain effects;
+  RecordRing record;
 
   // Delivery thread only.
   Resampler from32k{3, 2};
@@ -69,6 +70,7 @@ bool AudioMixer::push(int source, const std::int16_t* samples, std::size_t frame
     data = s.convert.data();
     count = s.convert.size();
   }
+  s.record.write(data, count);  // nothing happens unless a recording runs for this source
   // If the device is not taking audio (or far behind), drop the newest rather than block.
   const std::size_t w = s.write.load(std::memory_order_relaxed);
   const std::size_t r = s.read.load(std::memory_order_acquire);
@@ -108,6 +110,11 @@ void AudioMixer::setHeld(int source, bool held) {
 EffectChain* AudioMixer::effects(int source) {
   if (source < 0 || source >= sources()) return nullptr;
   return &sources_[static_cast<std::size_t>(source)]->effects;
+}
+
+RecordRing* AudioMixer::recordRing(int source) {
+  if (source < 0 || source >= sources()) return nullptr;
+  return &sources_[static_cast<std::size_t>(source)]->record;
 }
 
 float AudioMixer::takePeak(int source) {

@@ -21,9 +21,11 @@ void testShowLog();
 void testOsc();
 void testOutputLimiter();
 void testSlotOutput();
+void testSlotRecorder();
 void testTestTone();
 void testUpdatePolicy();
 void testWatcher();
+void testWavWriter();
 void testYuv();
 
 int main() {
@@ -46,9 +48,11 @@ int main() {
   testOsc();
   testOutputLimiter();
   testSlotOutput();
+  testSlotRecorder();
   testTestTone();
   testUpdatePolicy();
   testWatcher();
+  testWavWriter();
   testYuv();
   if (testing::failures() == 0) {
     std::printf("all tests passed\n");

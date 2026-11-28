@@ -2,12 +2,15 @@
 #include "dictionary_translator.h"
 
 #include <QDateTime>
+#include <QDir>
+#include <QFileInfo>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 
 #include "app_state.h"
 #include "core/recovery.h"
+#include "file_pick.h"
 
 AudioController::AudioController(AppState& app, std::unique_ptr<backhaul::AudioOutput> output,
                                  std::unique_ptr<backhaul::AudioOutput> asio,
@@ -20,6 +23,15 @@ AudioController::AudioController(AppState& app, std::unique_ptr<backhaul::AudioO
     outputLimited_ = {true, false, false, false, false, false, false, false};  // to show the sign
     micLevels_ = {0.6, 0.55};
   }
+  for (int i = 0; i < kSources; ++i) {
+    recordOn_.push_back(false);
+    recordFailed_.push_back(false);
+    recordTexts_.push_back(QString());
+  }
+  if (app_.demo_) {  // for the demo picture: the second slot is being recorded
+    recordOn_[1] = true;
+    recordTexts_[1] = T("録音中　%1").arg(QStringLiteral("00:12:34"));
+  }
   stereo_ = app_.sendStereo();
   mixer_.limiter().setEnabled(app_.limitOutputs());
   connect(&app_, &AppState::changed, this, [this] {
@@ -28,7 +40,10 @@ AudioController::AudioController(AppState& app, std::unique_ptr<backhaul::AudioO
   });
   SlotModel* list = app_.slotList();
   connect(list, &QAbstractItemModel::dataChanged, this, [this] { syncSlots(); });
-  connect(list, &QAbstractItemModel::modelReset, this, [this] { syncSlots(); });
+  connect(list, &QAbstractItemModel::modelReset, this, [this] {
+    stopRecordings();  // the rows may mean other slots now (a project was opened)
+    syncSlots();
+  });
   connect(list, &QAbstractItemModel::rowsInserted, this, [this] { syncSlots(); });
   syncSlots();
   timer_.setInterval(100);
@@ -40,6 +55,7 @@ AudioController::AudioController(AppState& app, std::unique_ptr<backhaul::AudioO
   refreshMics();
   connect(&app_, &AppState::roleChanged, this, [this] {
     stopTest();  // a test signal never outlives the screen it was started from
+    if (!app_.playsAudio()) stopRecordings();  // no slot's sound arrives here any more
     if (!app_.sendsAudio()) stopMic();
     if (wantsOutput()) {
       if (deviceIndex_ == 0) startSaved();
@@ -62,6 +78,7 @@ AudioController::AudioController(AppState& app, std::unique_ptr<backhaul::AudioO
 }
 
 AudioController::~AudioController() {
+  recorder_.stopAll();  // before the devices go: what is waiting is written and the files are closed
   pumpStop_ = true;
   if (pumpThread_.joinable()) pumpThread_.join();
   if (asio_ != nullptr) asio_->setInputSink(nullptr);
@@ -431,8 +448,112 @@ void AudioController::syncSlots() {
   }
 }
 
+bool AudioController::canPickRecordFolder() const { return canPickFiles(); }
+
+bool AudioController::anyRecording() const {
+  for (int i = 0; i < kSources; ++i) {
+    if (recorder_.recording(i)) return true;
+  }
+  return false;
+}
+
+void AudioController::setRecordLine(int row, bool on, const QString& text, bool failed) {
+  if (row < 0 || row >= recordOn_.size()) return;
+  if (recordOn_[row].toBool() == on && recordTexts_[row] == text && recordFailed_[row].toBool() == failed) return;
+  recordOn_[row] = on;
+  recordTexts_[row] = text;
+  recordFailed_[row] = failed;
+  emit recordChanged();
+}
+
+QString AudioController::recordProblemText(const backhaul::RecordProblem& p) const {
+  const QString detail = QString::fromStdString(p.detail);
+  switch (p.kind) {
+    case backhaul::RecordProblem::Kind::DiskFull:
+      return T("録音を止めました：保存先の空きがありません。ここまでの録音は残っています");
+    case backhaul::RecordProblem::Kind::WriteFailed:
+      return T("録音を止めました：書き込めませんでした（%1）。ここまでの録音は残っています").arg(detail);
+    case backhaul::RecordProblem::Kind::CannotOpen:
+      break;
+  }
+  return T("録音を始められません：ファイルを作れませんでした（%1）").arg(detail);
+}
+
+void AudioController::setRecording(int row, bool on) {
+  const auto& rows = app_.slotList()->rows();
+  if (row < 0 || row >= rows.size() || row >= kSources) return;
+  if (!on) {
+    recorder_.stop(row);
+    setRecordLine(row, false, QString(), false);
+    pollRecording();  // a problem while closing the file is shown at once
+    return;
+  }
+  if (recorder_.recording(row)) return;
+  const QString folder = app_.recordFolder();
+  if (folder.isEmpty() || !QFileInfo(folder).isDir()) {
+    setRecordLine(row, false,
+                  folder.isEmpty() ? T("保存先のフォルダが選ばれていません（設定の「音」で選びます）")
+                                   : T("保存先のフォルダが見つかりません（設定の「音」で選び直します）"),
+                  true);
+    return;
+  }
+  const QString stamp = QDateTime::fromMSecsSinceEpoch(nowMs()).toString(QStringLiteral("yyyyMMdd-HHmmss"));
+  // A file of that name is never replaced: asking again within the same second gets "-2", "-3"...
+  QString path;
+  for (int attempt = 1; attempt < 100; ++attempt) {
+    const QString name = QString::fromStdString(backhaul::recordingFileName(
+        (attempt == 1 ? stamp : stamp + QStringLiteral("-") + QString::number(attempt)).toStdString(), rows[row].number.toStdString(),
+        rows[row].label.toStdString()));
+    path = QDir(folder).filePath(name);
+    if (!QFileInfo::exists(path)) break;
+  }
+  backhaul::RecordProblem problem;
+  if (!recorder_.start(row, QDir::toNativeSeparators(path).toUtf8().toStdString(), &problem)) {
+    setRecordLine(row, false, recordProblemText(problem), true);
+    return;
+  }
+  setRecordLine(row, true, T("録音中　%1").arg(QStringLiteral("00:00:00")), false);
+}
+
+void AudioController::stopRecordings() {
+  recorder_.stopAll();
+  pollRecording();
+  for (int i = 0; i < kSources; ++i) {
+    if (recordOn_[i].toBool()) setRecordLine(i, false, QString(), false);
+  }
+}
+
+void AudioController::chooseRecordFolder() {
+  if (anyRecording()) return;  // files are being written there
+  const QString folder = pickFolder(T("録音の保存先を選ぶ"));
+  if (!folder.isEmpty()) app_.setRecordFolder(QDir::toNativeSeparators(folder));
+}
+
+void AudioController::pollRecording() {
+  for (const backhaul::RecordProblem& p : recorder_.takeProblems()) {
+    setRecordLine(p.source, false, recordProblemText(p), true);
+  }
+  for (int i = 0; i < kSources; ++i) {
+    if (!recorder_.recording(i)) {
+      if (recordOn_[i].toBool()) setRecordLine(i, false, QString(), false);  // ended without a report
+      continue;
+    }
+    const backhaul::RecordStatus st = recorder_.status(i);
+    const int total = static_cast<int>(st.seconds);
+    QString time = QStringLiteral("%1:%2:%3")
+                       .arg(total / 3600, 2, 10, QLatin1Char('0'))
+                       .arg(total / 60 % 60, 2, 10, QLatin1Char('0'))
+                       .arg(total % 60, 2, 10, QLatin1Char('0'));
+    QString text = T("録音中　%1").arg(time);
+    // Writing fell behind and some sound was lost: said, never hidden.
+    if (st.droppedFrames > 0) text += T("　音が欠けた所があります");
+    setRecordLine(i, true, text, st.droppedFrames > 0);
+  }
+}
+
 void AudioController::tick() {
   if (app_.demo_) return;  // made-up levels stay as they are
+  pollRecording();
   // Meters: a quick rise and a slower fall, on a scale where 1.0 is full level and 0 is -60 dB.
   const auto& rows = app_.slotList()->rows();
   for (int i = 0; i < rows.size() && i < kSources; ++i) {

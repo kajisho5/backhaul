@@ -19,6 +19,7 @@
 #include "core/audio_mixer.h"
 #include "core/effect_chain.h"
 #include "core/mic_feed.h"
+#include "core/slot_recorder.h"
 
 class AppState;
 
@@ -55,6 +56,14 @@ class AudioController : public QObject {
   Q_PROPERTY(bool mainBack READ mainBack NOTIFY changed)
   Q_PROPERTY(bool micSeeking READ micSeeking NOTIFY changed)
   Q_PROPERTY(int micSeekSeconds READ micSeekSeconds NOTIFY seekChanged)
+  // Recording of single slots (WAV, one file per slot, in the folder the operator chose).
+  // Off for every slot until the operator switches it on, and never kept over a restart.
+  // Per slot row: whether it is recording, and a line for the screen (how long it has been
+  // going, or why it stopped or could not start; empty when there is nothing to say).
+  Q_PROPERTY(QVariantList recordOn READ recordOn NOTIFY recordChanged)
+  Q_PROPERTY(QStringList recordTexts READ recordTexts NOTIFY recordChanged)
+  Q_PROPERTY(QVariantList recordFailed READ recordFailed NOTIFY recordChanged)
+  Q_PROPERTY(bool canPickRecordFolder READ canPickRecordFolder CONSTANT)
   // Sound check: a test signal on chosen output channels. Never part of what goes to the meeting.
   Q_PROPERTY(QVariantList testOn READ testOn NOTIFY testChanged)  // one true/false per output channel
   Q_PROPERTY(bool testing READ testing NOTIFY testChanged)        // at least one channel sounds
@@ -88,6 +97,10 @@ class AudioController : public QObject {
   int micIndex() const { return micIndex_; }
   QString micProblem() const { return micProblem_; }
   QVariantList micLevels() const { return micLevels_; }
+  QVariantList recordOn() const { return recordOn_; }
+  QStringList recordTexts() const { return recordTexts_; }
+  QVariantList recordFailed() const { return recordFailed_; }
+  bool canPickRecordFolder() const;
   QVariantList testOn() const;
   bool testing() const { return testMask_ != 0; }
   bool testSweeping() const { return sweepChannel_ >= 0; }
@@ -112,6 +125,18 @@ class AudioController : public QObject {
   // The effects the recorded sound goes through before it is sent (two channels).
   // It lives here so that it outlasts whoever fills it, for as long as the sending thread runs.
   backhaul::EffectChain* micEffects() { return &micEffects_; }
+
+  // Switches the recording of one slot row. Starting needs a chosen folder; if the file cannot
+  // be made the reason is shown (recordTexts) and the slot stays off.
+  Q_INVOKABLE void setRecording(int row, bool on);
+  // Opens the window for choosing the folder (Windows). Does nothing while a recording runs.
+  Q_INVOKABLE void chooseRecordFolder();
+  bool anyRecording() const;
+  // For tests: how files are made, and how large one may grow.
+  backhaul::SlotRecorder* recorder() { return &recorder_; }
+  // Looks at what the recording thread reported and brings the lines up to date. Called by the
+  // meter clock; also callable from a test.
+  void pollRecording();
 
   Q_INVOKABLE void refreshDevices();
   Q_INVOKABLE void chooseDevice(int index);
@@ -161,6 +186,7 @@ class AudioController : public QObject {
   void changed();
   void seekChanged();
   void levelsChanged();
+  void recordChanged();
   void testChanged();
 
  private:
@@ -174,6 +200,9 @@ class AudioController : public QObject {
   void pump();
   int testChannels() const;  // how many output channels can be checked right now
   void applyTest(std::uint32_t mask);
+  void stopRecordings();
+  void setRecordLine(int row, bool on, const QString& text, bool failed);
+  QString recordProblemText(const backhaul::RecordProblem& problem) const;
 
   // Recorded sound arrives here on a device thread.
   struct Sink final : backhaul::AudioSink {
@@ -186,6 +215,14 @@ class AudioController : public QObject {
 
   AppState& app_;
   backhaul::AudioMixer mixer_{kSources};
+  // After the mixer: stops first when this object goes, while the mixer's rings still exist.
+  backhaul::SlotRecorder recorder_{[this] {
+    std::vector<backhaul::RecordRing*> rings;
+    for (int i = 0; i < kSources; ++i) rings.push_back(mixer_.recordRing(i));
+    return rings;
+  }()};
+  QVariantList recordOn_, recordFailed_;
+  QStringList recordTexts_;
   std::unique_ptr<backhaul::AudioOutput> output_;
   std::unique_ptr<backhaul::AudioOutput> asio_;
   backhaul::AudioOutput* active() const;

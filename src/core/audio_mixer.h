@@ -13,6 +13,7 @@
 #include "core/delay_line.h"
 #include "core/effect_chain.h"
 #include "core/output_limiter.h"
+#include "core/record_ring.h"
 #include "core/resampler.h"
 #include "core/test_tone.h"
 
@@ -49,6 +50,12 @@ class AudioMixer {
   // The effects one source goes through (after its delay, before its level). Null for an
   // unknown source. See EffectChain for which thread may call what.
   EffectChain* effects(int source);
+
+  // Where a copy of what arrives for this source is left for recording (null for an
+  // unknown source). It is taken on the delivery thread right after conversion to 48 kHz:
+  // before level, delay, effects and holding, so a recording has what the person said, not
+  // what the room heard. Off unless a recorder turns it on; render() never touches it.
+  RecordRing* recordRing(int source);
 
   // The sound-check signal, added to the output channels after the slots (so the output
   // meters show it). Its own comments say which thread may call what.

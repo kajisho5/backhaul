@@ -12,3 +12,5 @@ bool canPickFiles();
 // Empty when the operator closed the window without choosing.
 QString pickSaveFile(const QString& title, const QString& suggestedName, FileKind kind = FileKind::Project);
 QString pickOpenFile(const QString& title);
+// The system's window for choosing a folder. Empty when the operator closed it without choosing.
+QString pickFolder(const QString& title);
