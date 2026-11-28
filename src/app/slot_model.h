@@ -50,6 +50,7 @@ class SlotModel : public QAbstractListModel {
     GridColumnRole,  // slides stack in the right column
     CropRole,        // slide only: cut to 16:9
     HeldRole,        // the operator keeps its sound from going out
+    OnAirRole,       // its picture is on a monitor that is an output (the tally)
   };
 
   explicit SlotModel(QObject* parent = nullptr);

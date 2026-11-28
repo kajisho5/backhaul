@@ -524,6 +524,12 @@ QJsonObject AppState::settingsJson() const {
   if (!pluginSettings_.isEmpty()) root[QStringLiteral("plugins")] = pluginSettings_;
   root[QStringLiteral("language")] = language_;
   if (!checksUpdates_) root[QStringLiteral("checksUpdates")] = false;
+  if (oscPort_ != kDefaultOscPort || !oscAllow_.isEmpty()) {
+    QJsonObject osc;
+    osc[QStringLiteral("port")] = oscPort_;
+    osc[QStringLiteral("allow")] = oscAllow_;
+    root[QStringLiteral("osc")] = osc;
+  }
   root[QStringLiteral("role")] = role();
   root[QStringLiteral("roleScreen")] = roleScreen_;
   QJsonObject twoShot;
@@ -739,6 +745,18 @@ bool AppState::applySettings(const QJsonObject& settings) {
     if (!checksValue.isBool()) return false;
     checksUpdates = checksValue.toBool();
   }
+  // Remote control by OSC: absent in files written before it existed.
+  int oscPort = kDefaultOscPort;
+  QString oscAllow;
+  const QJsonValue oscValue = settings.value(QStringLiteral("osc"));
+  if (!oscValue.isUndefined()) {
+    if (!oscValue.isObject()) return false;
+    const QJsonObject osc = oscValue.toObject();
+    const int port = osc.value(QStringLiteral("port")).toInt(-1);
+    if (port < 1024 || port > 65535 || !osc.value(QStringLiteral("allow")).isString()) return false;
+    oscPort = port;
+    oscAllow = osc.value(QStringLiteral("allow")).toString().left(kMaxOscAllowLength);
+  }
   bool returnAsShare = false;
   bool returnInAll = false;
   const QJsonValue returnValue = settings.value(QStringLiteral("return"));
@@ -784,6 +802,8 @@ bool AppState::applySettings(const QJsonObject& settings) {
   returnAsShare_ = returnAsShare;
   returnInAll_ = returnInAll;
   checksUpdates_ = checksUpdates;
+  oscPort_ = oscPort;
+  oscAllow_ = oscAllow;
   rejoins_ = rejoins;
   if (language != language_) {
     language_ = language;
@@ -838,6 +858,8 @@ void AppState::loadDefaults() {
   videoDeviceName_.clear();
   returnAsShare_ = false;
   returnInAll_ = false;
+  oscPort_ = kDefaultOscPort;
+  oscAllow_.clear();
   role_ = backhaul::Role::Unset;
   roleScreen_.clear();
   twoShotFill_ = true;
@@ -1010,6 +1032,21 @@ void AppState::setLanguage(const QString& language) {
 void AppState::setChecksUpdates(bool on) {
   if (on == checksUpdates_) return;
   checksUpdates_ = on;
+  emit changed();
+  emit settingsEdited();
+}
+
+void AppState::setOscPort(int port) {
+  if (port < 1024 || port > 65535 || port == oscPort_) return;
+  oscPort_ = port;
+  emit changed();
+  emit settingsEdited();
+}
+
+void AppState::setOscAllow(const QString& text) {
+  const QString kept = text.left(kMaxOscAllowLength);
+  if (kept == oscAllow_) return;
+  oscAllow_ = kept;
   emit changed();
   emit settingsEdited();
 }

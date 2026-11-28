@@ -18,6 +18,7 @@ Rectangle {
         { key: "audio", title: qsTr("音声出力"), ready: true },
         { key: "return", title: qsTr("返し"), ready: true },
         { key: "project", title: qsTr("プロジェクト"), ready: true },
+        { key: "osc", title: qsTr("外部操作（OSC）"), ready: true },
         { key: "software", title: qsTr("ソフトウェア"), ready: true }
     ]
 
@@ -134,7 +135,7 @@ Rectangle {
                 clip: true
                 readonly property real pageWidth: Math.max(width, 760)
                 contentWidth: pageWidth
-                contentHeight: (root.tab === "audio" ? audioPage.implicitHeight : root.tab === "video" ? videoPage.implicitHeight : root.tab === "zoom" ? zoomPage.implicitHeight : root.tab === "project" ? projectPage.implicitHeight : root.tab === "return" ? returnPage.implicitHeight : root.tab === "software" ? softwarePage.implicitHeight : root.tab === "check" ? checkPage.implicitHeight : slotsPage.implicitHeight) + 56
+                contentHeight: (root.tab === "audio" ? audioPage.implicitHeight : root.tab === "video" ? videoPage.implicitHeight : root.tab === "zoom" ? zoomPage.implicitHeight : root.tab === "project" ? projectPage.implicitHeight : root.tab === "return" ? returnPage.implicitHeight : root.tab === "software" ? softwarePage.implicitHeight : root.tab === "osc" ? oscPage.implicitHeight : root.tab === "check" ? checkPage.implicitHeight : slotsPage.implicitHeight) + 56
                 boundsBehavior: Flickable.StopAtBounds
 
                 SettingsCheck {
@@ -171,6 +172,12 @@ Rectangle {
                 SettingsProject {
                     id: projectPage
                     visible: root.tab === "project"
+                    x: 32; y: 28
+                    width: scroller.pageWidth - 64
+                }
+                SettingsOsc {
+                    id: oscPage
+                    visible: root.tab === "osc"
                     x: 32; y: 28
                     width: scroller.pageWidth - 64
                 }

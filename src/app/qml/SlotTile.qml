@@ -16,6 +16,7 @@ Item {
     required property string sizeText
     required property double level
     required property bool held
+    required property bool onAir
 
     property bool quiet: false
     signal picked()
@@ -25,7 +26,7 @@ Item {
     implicitHeight: body.implicitHeight
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
-    Accessible.name: qsTr("枠") + number + " " + label + " " + stateText
+    Accessible.name: qsTr("枠") + number + " " + label + " " + stateText + (onAir ? " " + qsTr("オンエア") : "")
     Accessible.onPressAction: { app.selected = index; root.picked() }
     Keys.onReturnPressed: { app.selected = index; root.picked() }
     Keys.onSpacePressed: { app.selected = index; root.picked() }
@@ -78,6 +79,13 @@ Item {
                     Text { text: root.label; color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 20; font.bold: true }
                 }
 
+                Rectangle {  // the tally: a red frame round the picture while it is on an output
+                    visible: root.onAir
+                    anchors.fill: parent
+                    color: "transparent"
+                    border.width: 4
+                    border.color: Theme.tally
+                }
                 Rectangle {
                     x: 8; y: 8
                     color: "#b3000000"
@@ -123,6 +131,12 @@ Item {
                         border.color: root.selected ? Theme.bg : Theme.ink
                         implicitWidth: heldText.implicitWidth + 16; implicitHeight: 22
                         Text { id: heldText; anchors.centerIn: parent; text: qsTr("音止め"); color: root.selected ? Theme.bg : Theme.ink; font.family: app.sansFamily; font.pixelSize: 12; font.bold: true }
+                    }
+                    Rectangle {  // the tally in words, so it does not rest on colour alone
+                        visible: root.onAir
+                        color: Theme.tally
+                        implicitWidth: onAirText.implicitWidth + 12; implicitHeight: 22
+                        Text { id: onAirText; anchors.centerIn: parent; text: qsTr("オンエア"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 12; font.bold: true }
                     }
                     Rectangle {
                         visible: root.alsoMuted

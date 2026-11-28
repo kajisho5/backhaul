@@ -149,6 +149,14 @@ class AppState : public QObject {
   bool returnInAll() const { return returnInAll_; }
   void setReturnInAll(bool on);
   bool checksUpdates() const { return checksUpdates_; }
+  // Remote control by OSC (see osc_controller.h): the port and the PCs allowed to send.
+  // Whether it is switched on is never kept; the password is kept apart, not here.
+  static constexpr int kDefaultOscPort = 9000;
+  static constexpr int kMaxOscAllowLength = 400;
+  int oscPort() const { return oscPort_; }
+  void setOscPort(int port);  // 1024..65535; anything else is ignored
+  QString oscAllow() const { return oscAllow_; }
+  void setOscAllow(const QString& text);
   bool locked() const { return locked_; }
   void setLocked(bool on);
   // The monitors chosen as outputs for this PC's role: how many, and how many of them
@@ -291,6 +299,8 @@ class AppState : public QObject {
   QString language_ = QStringLiteral("en");
   bool returnInAll_ = false;
   bool checksUpdates_ = true;
+  int oscPort_ = kDefaultOscPort;
+  QString oscAllow_;
   bool rejoins_ = true;
   bool locked_ = false;
   QString roleScreen_;
