@@ -18,6 +18,7 @@ Rectangle {
         { key: "audio", title: qsTr("音声出力"), ready: true },
         { key: "return", title: qsTr("返し"), ready: true },
         { key: "project", title: qsTr("プロジェクト"), ready: true },
+        { key: "look", title: qsTr("表示"), ready: true },
         { key: "software", title: qsTr("ソフトウェア"), ready: true }
     ]
 
@@ -34,8 +35,8 @@ Rectangle {
                 anchors.leftMargin: 16
                 anchors.rightMargin: 16
                 spacing: 18
-                Text { text: "backhaul"; color: Theme.ink; font.family: app.monoFamily; font.pixelSize: 13; font.bold: true; font.letterSpacing: 1 }
-                Text { text: qsTr("設定"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 13; font.bold: true }
+                Text { text: "backhaul"; color: Theme.ink; font.family: app.monoFamily; font.pixelSize: Theme.px(13); font.bold: true; font.letterSpacing: 1 }
+                Text { text: qsTr("設定"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true }
                 Text {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
@@ -43,7 +44,7 @@ Rectangle {
                         : app.savesSettings ? qsTr("変更はすぐ反映され、自動で保存されます")
                         : qsTr("デモ表示のため、変更は保存されません")
                     color: app.notice.length > 0 ? Theme.lost : (app.savesSettings ? Theme.mute : Theme.muted)
-                    font.family: app.sansFamily; font.pixelSize: 13
+                    font.family: app.sansFamily; font.pixelSize: Theme.px(13)
                 }
                 Segmented {
                     implicitHeight: 32
@@ -64,7 +65,7 @@ Rectangle {
 
             ColumnLayout {
                 Layout.fillWidth: false
-                Layout.preferredWidth: 180
+                Layout.preferredWidth: Math.round(180 * Theme.textScale)
                 Layout.fillHeight: true
                 Layout.margins: 16
                 spacing: 4
@@ -75,12 +76,12 @@ Rectangle {
                         required property var modelData
                         readonly property bool on: root.tab === modelData.key
                         Layout.fillWidth: true
-                        implicitHeight: 44
+                        implicitHeight: Theme.press(44)
                         radius: 2
                         color: on ? Theme.ink : "transparent"
                         border.width: activeFocus && !on ? 1 : 0
                         border.color: Theme.ink
-                        opacity: modelData.ready ? 1.0 : 0.4
+                        opacity: modelData.ready ? 1.0 : Theme.dimOpacity
                         activeFocusOnTab: modelData.ready
                         Accessible.role: Accessible.PageTab
                         Accessible.name: modelData.title + (modelData.ready ? "" : qsTr("（準備中）"))
@@ -94,7 +95,7 @@ Rectangle {
                                 Layout.fillWidth: true
                                 text: navItem.modelData.title
                                 color: navItem.on ? Theme.bg : Theme.ink
-                                font.family: app.sansFamily; font.pixelSize: 14; font.bold: navItem.on
+                                font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: navItem.on
                             }
                             // The last check found something that will stop the show.
                             Rectangle {
@@ -112,7 +113,7 @@ Rectangle {
                                 visible: !navItem.modelData.ready
                                 text: qsTr("準備中")
                                 color: Theme.ink
-                                font.family: app.sansFamily; font.pixelSize: 11
+                                font.family: app.sansFamily; font.pixelSize: Theme.px(11)
                             }
                         }
                         MouseArea {
@@ -134,7 +135,7 @@ Rectangle {
                 clip: true
                 readonly property real pageWidth: Math.max(width, 760)
                 contentWidth: pageWidth
-                contentHeight: (root.tab === "audio" ? audioPage.implicitHeight : root.tab === "video" ? videoPage.implicitHeight : root.tab === "zoom" ? zoomPage.implicitHeight : root.tab === "project" ? projectPage.implicitHeight : root.tab === "return" ? returnPage.implicitHeight : root.tab === "software" ? softwarePage.implicitHeight : root.tab === "check" ? checkPage.implicitHeight : slotsPage.implicitHeight) + 56
+                contentHeight: (root.tab === "audio" ? audioPage.implicitHeight : root.tab === "video" ? videoPage.implicitHeight : root.tab === "zoom" ? zoomPage.implicitHeight : root.tab === "project" ? projectPage.implicitHeight : root.tab === "return" ? returnPage.implicitHeight : root.tab === "software" ? softwarePage.implicitHeight : root.tab === "look" ? lookPage.implicitHeight : root.tab === "check" ? checkPage.implicitHeight : slotsPage.implicitHeight) + 56
                 boundsBehavior: Flickable.StopAtBounds
 
                 SettingsCheck {
@@ -177,6 +178,12 @@ Rectangle {
                 SettingsSoftware {
                     id: softwarePage
                     visible: root.tab === "software"
+                    x: 32; y: 28
+                    width: scroller.pageWidth - 64
+                }
+                SettingsLook {
+                    id: lookPage
+                    visible: root.tab === "look"
                     x: 32; y: 28
                     width: scroller.pageWidth - 64
                 }

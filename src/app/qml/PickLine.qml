@@ -21,7 +21,7 @@ Rectangle {
         width: parent.width - 20
         elide: Text.ElideRight
         text: root.text
-        color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 13
+        color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
     }
     MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: root.chosen() }
 }

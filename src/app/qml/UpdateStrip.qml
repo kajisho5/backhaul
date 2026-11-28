@@ -23,7 +23,7 @@ Rectangle {
         Rectangle { implicitWidth: 8; implicitHeight: 8; color: Theme.ok }
         Text {
             text: qsTr("バージョン %1 があります").arg(updates.latestVersion)
-            color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 14; font.bold: true
+            color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: true
         }
         Text {
             Layout.fillWidth: true
@@ -31,7 +31,7 @@ Rectangle {
             text: updates.selfUpdating
                   ? qsTr("今は %1 です。更新すると backhaul が再起動します（1分ほど）。").arg(updates.currentVersion)
                   : qsTr("今は %1 です。このビルドは自分では更新できません。").arg(updates.currentVersion)
-            color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+            color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
         }
         PlainButton { text: qsTr("変更点"); textSize: 13; onClicked: root.notesRequested() }
         PlainButton { text: qsTr("あとで"); textSize: 13; onClicked: updates.later() }

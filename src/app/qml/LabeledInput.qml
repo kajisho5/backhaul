@@ -15,12 +15,12 @@ ColumnLayout {
     signal edited(string text)
     spacing: 6
 
-    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: root.label; color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
+    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: root.label; color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
     Rectangle {
         Layout.fillWidth: true
-        implicitHeight: 40
+        implicitHeight: Theme.press(Math.max(40, input.implicitHeight + 16))
         radius: 2
-        color: "#0f1113"
+        color: Theme.field
         border.width: 1
         border.color: input.activeFocus ? Theme.ink : Theme.line
 
@@ -40,7 +40,7 @@ ColumnLayout {
             selectionColor: Theme.ink
             selectedTextColor: Theme.bg
             font.family: app.sansFamily
-            font.pixelSize: 14
+            font.pixelSize: Theme.px(14)
             text: root.value
             Accessible.name: root.label
             onTextEdited: root.edited(text)

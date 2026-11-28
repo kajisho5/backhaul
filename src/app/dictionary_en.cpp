@@ -6,6 +6,24 @@
 #include "dictionary_translator.h"
 
 const DictionaryEntry kEnglish[] = {
+    // Display page: text size, colours, big buttons, the number over the outputs
+    {"表示", "Display"},
+    {"文字の大きさ", "Text size"},
+    {"色", "Colours"},
+    {"ボタンの大きさ", "Button size"},
+    {"標準", "Standard"},
+    {"大", "Large"},
+    {"特大", "Extra large"},
+    {"見やすい配色", "High contrast"},
+    {"大きく", "Big"},
+    {"操作画面の文字だけが変わります", "Only the text on the operator screen changes"},
+    {"白と黒をはっきりさせ、枠線と文字を見やすくします", "Sharper black and white, with clearer lines and text"},
+    {"押す所を高さ48ピクセル以上にします（タッチ操作向け）", "Everything you press is at least 48 pixels high (for touch screens)"},
+    {"出力の画面に枠の番号と名前を出す", "Show the slot number and name over the outputs"},
+    {"F2キーを押すと、各出力の画面の左上に、枠の番号と名前が4秒だけ出ます。どのモニターがどの枠かを見分けるためのものです。ふだんは出ません。ロック中は、本番の映像に出てしまわないように、キーを押しても出ません。", "Press F2 to show each output's slot number and name in its top-left corner for 4 seconds, to tell which monitor is which. It is never shown otherwise. While the show lock is on, the key does nothing, so that it cannot end up in the programme picture."},
+    {"いま出してみる", "Show them now"},
+    {"出しています", "Showing"},
+    {"モニターに出る映像、Zoomへ送る映像、録画は、ここでの設定に左右されません。", "The pictures on the monitors, the picture sent to Zoom and recordings do not depend on these settings."},
     {"前回は異常終了しました。入っていた会議に入り直しています", "The program ended unexpectedly last time. Rejoining the meeting it was in"},
     // The spare sound device
     {"サンプル予備機器", "Sample spare device"},

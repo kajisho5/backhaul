@@ -37,26 +37,26 @@ RowLayout {
                 spacing: 24
                 Row {
                     spacing: 8
-                    Text { text: qsTr("出力先"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13 }
+                    Text { text: qsTr("出力先"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
                     Text {
                         text: app.roleOutputChoice > 0 ? app.roleOutputChoices[app.roleOutputChoice] : qsTr("未設定")
-                        color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 13; font.bold: true
+                        color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
                     }
                     Text {
                         text: app.roleOutputChoice > 0 ? qsTr("出力中") : qsTr("出していません")
                         color: app.roleOutputChoice > 0 ? Theme.ok : Theme.muted
-                        font.family: app.sansFamily; font.pixelSize: 13; font.bold: true
+                        font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
                     }
                 }
                 Row {
                     spacing: 8
-                    Text { text: qsTr("受け取り"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13 }
+                    Text { text: qsTr("受け取り"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
                     Text {
                         text: root.slide ? qsTr("共有画面") : root.twoShot ? qsTr("2人・各720pまで") : (app.qualityAuto ? qsTr("1人・1080pまで") : qsTr("1人・720pまで"))
-                        color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 13
+                        color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
                     }
                 }
-                Text { text: qsTr("音声：このPCでは扱いません"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13 }
+                Text { text: qsTr("音声：このPCでは扱いません"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
             }
         }
         Item { Layout.fillHeight: true }
@@ -84,12 +84,12 @@ RowLayout {
                 visible: root.slide
                 Layout.fillWidth: true
                 spacing: 8
-                Text { text: qsTr("スライド"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 14; font.bold: true }
+                Text { text: qsTr("スライド"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: true }
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     text: qsTr("だれかが画面共有を始めると、その画面を出します。共有する人が替わると、自動で新しい共有に切り替わります。")
-                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12
+                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                 }
             }
 
@@ -101,8 +101,8 @@ RowLayout {
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.bottomMargin: 4
-                    Text { Layout.fillWidth: true; text: qsTr("出す人"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 14; font.bold: true }
-                    Text { text: app.participantCount + qsTr("人"); color: Theme.mute; font.family: app.monoFamily; font.pixelSize: 12 }
+                    Text { Layout.fillWidth: true; text: qsTr("出す人"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: true }
+                    Text { text: app.participantCount + qsTr("人"); color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(12) }
                 }
                 Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.line }
                 Text {
@@ -111,7 +111,7 @@ RowLayout {
                     Layout.topMargin: 12
                     wrapMode: Text.WordWrap
                     text: app.connected ? qsTr("まだだれもいません。") : qsTr("会議に参加すると、ここに参加者が並びます（設定 → Zoom接続）。")
-                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
                 }
                 Repeater {
                     model: app.participants
@@ -131,7 +131,7 @@ RowLayout {
                             width: parent.width - 116 - (roleTag.visible ? roleTag.width + 8 : 0)
                             text: person.name
                             elide: Text.ElideRight
-                            color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 13
+                            color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
                         }
                         Text {
                             visible: !person.canShow
@@ -139,7 +139,7 @@ RowLayout {
                             anchors.right: parent.right
                             text: person.inSlot ? qsTr("出力中") : person.tag
                             color: person.inSlot ? Theme.ok : Theme.mute
-                            font.family: app.sansFamily; font.pixelSize: 12; font.bold: person.inSlot
+                            font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: person.inSlot
                         }
                         Text {
                             id: roleTag
@@ -148,7 +148,7 @@ RowLayout {
                             anchors.right: showButton.left
                             anchors.rightMargin: 8
                             text: person.tag
-                            color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 11
+                            color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(11)
                         }
                         PlainButton {
                             id: showButton
@@ -172,8 +172,8 @@ RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
                 z: 3
-                Text { text: qsTr("並べる2人"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 14; font.bold: true }
-                Text { text: qsTr("左"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
+                Text { text: qsTr("並べる2人"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: true }
+                Text { text: qsTr("左"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
                 Dropdown {
                     Layout.fillWidth: true
                     z: open ? 20 : 0
@@ -190,7 +190,7 @@ RowLayout {
                     implicitHeight: 32
                     onClicked: app.swapTwoShot()
                 }
-                Text { text: qsTr("右"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
+                Text { text: qsTr("右"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
                 Dropdown {
                     Layout.fillWidth: true
                     z: open ? 20 : 0
@@ -209,13 +209,13 @@ RowLayout {
                 Layout.fillWidth: true
                 spacing: 14
                 z: 2
-                Text { text: qsTr("この出力"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 14; font.bold: true }
+                Text { text: qsTr("この出力"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: true }
 
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 6
                     z: 5
-                    Text { text: qsTr("出力先のモニター"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
+                    Text { text: qsTr("出力先のモニター"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
                     Dropdown {
                         Layout.fillWidth: true
                         name: qsTr("出力先のモニター")
@@ -229,7 +229,7 @@ RowLayout {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         text: qsTr("出力に使えるモニターがつながっていません。")
-                        color: Theme.muted; font.family: app.sansFamily; font.pixelSize: 12
+                        color: Theme.muted; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                     }
                 }
 
@@ -255,7 +255,7 @@ RowLayout {
                         }
                         RowLayout {
                             Layout.fillWidth: true
-                            Text { Layout.fillWidth: true; text: root.slide ? qsTr("共有が止まったとき") : one.side + qsTr("回線切れ時"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
+                            Text { Layout.fillWidth: true; text: root.slide ? qsTr("共有が止まったとき") : one.side + qsTr("回線切れ時"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
                             Segmented {
                                 firstText: root.slide ? qsTr("最後の画面で静止") : qsTr("静止")
                                 secondText: root.slide ? qsTr("黒") : qsTr("名前カード")
@@ -278,7 +278,7 @@ RowLayout {
                     visible: root.slide
                     Layout.fillWidth: true
                     spacing: 6
-                    Text { text: qsTr("画面の形が16:9でないとき"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
+                    Text { text: qsTr("画面の形が16:9でないとき"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
                     Segmented {
                         firstText: qsTr("全体を見せる（黒帯）")
                         secondText: qsTr("16:9に切る")
@@ -290,7 +290,7 @@ RowLayout {
                     visible: root.twoShot
                     Layout.fillWidth: true
                     spacing: 6
-                    Text { text: qsTr("並べ方"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
+                    Text { text: qsTr("並べ方"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
                     Segmented {
                         firstText: qsTr("縦長に切って大きく")
                         secondText: qsTr("16:9のまま並べる")
@@ -302,7 +302,7 @@ RowLayout {
                     visible: root.twoShot
                     Layout.fillWidth: true
                     spacing: 6
-                    Text { text: qsTr("片方がカメラオフのとき"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
+                    Text { text: qsTr("片方がカメラオフのとき"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
                     Segmented {
                         firstText: qsTr("名前カード")
                         secondText: qsTr("もう1人を全画面")

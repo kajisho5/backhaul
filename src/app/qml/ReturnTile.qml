@@ -56,7 +56,7 @@ Item {
                     anchors.centerIn: parent
                     text: !root.on ? qsTr("返しは送らない設定です")
                           : returning.deviceIndex === 0 && !app.demo ? qsTr("映像の入力を選んでいません") : qsTr("会場の映像")
-                    color: "#6f757d"; font.family: app.sansFamily; font.pixelSize: 12; font.letterSpacing: 1.5
+                    color: Theme.dim; font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.letterSpacing: 1.5
                 }
                 FrameItem { anchors.fill: parent; slot: 1000; visible: root.on }
                 Rectangle {
@@ -64,14 +64,14 @@ Item {
                     x: 8; y: 8
                     color: "#b3000000"
                     width: sizeLabel.implicitWidth + 12; height: sizeLabel.implicitHeight + 4
-                    Text { id: sizeLabel; anchors.centerIn: parent; text: returning.inputText; color: Theme.ink; font.family: app.monoFamily; font.pixelSize: 11 }
+                    Text { id: sizeLabel; anchors.centerIn: parent; text: returning.inputText; color: Theme.ink; font.family: app.monoFamily; font.pixelSize: Theme.px(11) }
                 }
                 Rectangle {
                     visible: root.on
                     x: 8; y: parent.height - height - 8
                     color: "#b3000000"
                     width: wayLabel.implicitWidth + 12; height: wayLabel.implicitHeight + 4
-                    Text { id: wayLabel; anchors.centerIn: parent; text: app.returnAsShare ? qsTr("画面共有として") : qsTr("カメラとして"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 11 }
+                    Text { id: wayLabel; anchors.centerIn: parent; text: app.returnAsShare ? qsTr("画面共有として") : qsTr("カメラとして"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(11) }
                 }
                 Rectangle {
                     visible: root.on
@@ -97,14 +97,14 @@ Item {
                     anchors.leftMargin: 12
                     anchors.rightMargin: 12
                     spacing: 10
-                    Text { text: qsTr("返"); color: root.picked ? "#3a3d42" : Theme.mute; font.family: app.sansFamily; font.pixelSize: 13 }
-                    Text { Layout.fillWidth: true; text: qsTr("Zoomへの返し"); elide: Text.ElideRight; color: root.picked ? Theme.bg : Theme.ink; font.family: app.sansFamily; font.pixelSize: 15; font.bold: true }
+                    Text { text: qsTr("返"); color: root.picked ? Theme.onInkMute : Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
+                    Text { Layout.fillWidth: true; text: qsTr("Zoomへの返し"); elide: Text.ElideRight; color: root.picked ? Theme.bg : Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(15); font.bold: true }
                     Rectangle {
                         color: root.on ? root.tint : "transparent"
                         border.width: root.on ? 0 : 1
-                        border.color: root.picked ? "#3a3d42" : Theme.mute
+                        border.color: root.picked ? Theme.onInkMute : Theme.mute
                         implicitWidth: chip.implicitWidth + 16; implicitHeight: 22
-                        Text { id: chip; anchors.centerIn: parent; text: root.stateText; color: root.on ? Theme.bg : (root.picked ? "#3a3d42" : Theme.mute); font.family: app.sansFamily; font.pixelSize: 12; font.bold: true }
+                        Text { id: chip; anchors.centerIn: parent; text: root.stateText; color: root.on ? Theme.bg : (root.picked ? Theme.onInkMute : Theme.mute); font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true }
                     }
                 }
             }

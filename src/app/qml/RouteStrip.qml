@@ -14,7 +14,7 @@ Rectangle {
         id: column
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14; leftMargin: 16; rightMargin: 16 }
         spacing: 12
-        Text { text: qsTr("音声の割り当て"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13 }
+        Text { text: qsTr("音声の割り当て"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
         RowLayout {
             Layout.fillWidth: true
             spacing: 20
@@ -33,8 +33,8 @@ Rectangle {
                     spacing: 6
                     RowLayout {
                         Layout.fillWidth: true
-                        Text { Layout.fillWidth: true; text: number + "　" + label; elide: Text.ElideRight; color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 12 }
-                        Text { text: held ? qsTr("音止め") : channelText.length > 0 ? channelText : "—"; color: held ? Theme.ink : Theme.mute; font.family: held ? app.sansFamily : app.monoFamily; font.pixelSize: 12; font.bold: held }
+                        Text { Layout.fillWidth: true; text: number + "　" + label; elide: Text.ElideRight; color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
+                        Text { text: held ? qsTr("音止め") : channelText.length > 0 ? channelText : "—"; color: held ? Theme.ink : Theme.mute; font.family: held ? app.sansFamily : app.monoFamily; font.pixelSize: Theme.px(12); font.bold: held }
                     }
                     Rectangle {
                         Layout.fillWidth: true
@@ -45,7 +45,7 @@ Rectangle {
                     }
                     Text {
                         text: (gainDb > 0 ? "+" : "") + gainDb.toFixed(1) + " dB・" + delayMs + " ms"
-                        color: Theme.mute; font.family: app.monoFamily; font.pixelSize: 11
+                        color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(11)
                     }
                 }
             }

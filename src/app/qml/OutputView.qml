@@ -32,7 +32,7 @@ Rectangle {
                 visible: root.placeholder.length > 0 && (one.videoOut === "live" || one.videoOut === "freeze")
                 anchors.centerIn: parent
                 text: one.videoOut === "freeze" ? qsTr("静止") : root.placeholder
-                color: "#6f757d"
+                color: Theme.dim
                 font.family: app.sansFamily; font.pixelSize: 13; font.letterSpacing: 1.5
             }
             FrameItem {
@@ -161,6 +161,48 @@ Rectangle {
                             color: "#9a9fa6"
                             font.family: app.sansFamily; font.pixelSize: Math.max(9, Math.round(bars.height * 0.035))
                         }
+                    }
+                }
+            }
+
+            // The slot's number and name, for a few seconds after the operator asked (F2).
+            // Drawn in the window only: nothing here reaches the Zoom return or a recording,
+            // and it is not there unless asked for. The colour bars say the same already.
+            Rectangle {
+                id: tag
+                readonly property int unit: Math.max(8, Math.round(one.height * 0.034))
+                visible: app.tagsVisible && !app.testPicture
+                x: Math.round(one.height * 0.04)
+                y: x
+                width: Math.min(tagRow.implicitWidth + unit * 1.6, one.width - x * 2)
+                height: tagRow.implicitHeight + unit
+                color: "#d9000000"
+                border.width: Math.max(1, Math.round(one.height / 540))
+                border.color: "#ffffff"
+                Row {
+                    id: tagRow
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: tag.unit * 0.8
+                    spacing: tag.unit * 0.7
+                    Rectangle {
+                        width: Math.max(numberText.implicitWidth + tag.unit, numberText.implicitHeight)
+                        height: numberText.implicitHeight
+                        color: "#ffffff"
+                        Text {
+                            id: numberText
+                            anchors.centerIn: parent
+                            text: one.number
+                            color: "#000000"
+                            font.family: app.monoFamily; font.pixelSize: tag.unit * 2.4; font.bold: true
+                        }
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(implicitWidth, Math.max(0, one.width - tag.x * 2 - tag.unit * 3 - numberText.implicitWidth * 1.5))
+                        elide: Text.ElideRight
+                        text: one.label
+                        color: "#ffffff"
+                        font.family: app.sansFamily; font.pixelSize: tag.unit * 2; font.bold: true
                     }
                 }
             }

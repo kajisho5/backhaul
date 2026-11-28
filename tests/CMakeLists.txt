@@ -6,6 +6,7 @@ add_executable(core_tests
   test_delay_line.cpp
   test_effect_chain.cpp
   test_line_quality.cpp
+  test_look.cpp
   test_mic_feed.cpp
   test_nv12.cpp
   test_output_limiter.cpp

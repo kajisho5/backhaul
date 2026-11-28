@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import Backhaul
 
 // One choice out of a short list. The list opens below the field.
@@ -12,8 +13,10 @@ Rectangle {
     signal picked(int index)
 
     implicitHeight: 40
+    height: Theme.press(Math.max(implicitHeight, currentText.implicitHeight + 16))
+    Layout.minimumHeight: height
     radius: 2
-    color: "#0f1113"
+    color: Theme.field
     border.width: 1
     border.color: activeFocus || open ? Theme.ink : Theme.line
     opacity: enabled ? 1.0 : 0.5
@@ -29,6 +32,7 @@ Rectangle {
     onActiveFocusChanged: if (!activeFocus) list.visible = false
 
     Text {
+        id: currentText
         anchors.verticalCenter: parent.verticalCenter
         anchors.left: parent.left
         anchors.right: arrow.left
@@ -38,7 +42,7 @@ Rectangle {
         text: root.options[root.current] || ""
         color: root.dimmed ? Theme.mute : Theme.ink
         font.family: app.sansFamily
-        font.pixelSize: 14
+        font.pixelSize: Theme.px(14)
     }
     Text {
         id: arrow
@@ -47,7 +51,7 @@ Rectangle {
         anchors.rightMargin: 12
         text: "▼"
         color: Theme.mute
-        font.pixelSize: 10
+        font.pixelSize: Theme.px(10)
     }
     MouseArea {
         anchors.fill: parent
@@ -78,9 +82,10 @@ Rectangle {
                     required property int index
                     required property string modelData
                     width: column.width
-                    height: 38
+                    height: Theme.press(Math.max(38, optionText.implicitHeight + 14))
                     color: optionArea.containsMouse || index === root.current ? Theme.control : "transparent"
                     Text {
+                        id: optionText
                         anchors.verticalCenter: parent.verticalCenter
                         x: 12
                         width: parent.width - 24
@@ -88,7 +93,7 @@ Rectangle {
                         text: option.modelData
                         color: Theme.ink
                         font.family: app.sansFamily
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.px(14)
                         font.bold: option.index === root.current
                     }
                     MouseArea {
