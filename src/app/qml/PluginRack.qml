@@ -15,14 +15,14 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        Text { text: qsTr("プラグイン"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13 }
+        Text { text: qsTr("プラグイン"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
         Text {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignRight
             visible: root.rack.length > 0
             text: root.delayMs > 0.05 ? qsTr("遅れ ＋") + root.delayMs.toFixed(1) + " ms" : qsTr("遅れなし")
             color: root.delayMs > 0.05 ? Theme.muted : Theme.mute
-            font.family: app.monoFamily; font.pixelSize: 12
+            font.family: app.monoFamily; font.pixelSize: Theme.px(12)
         }
     }
 
@@ -39,7 +39,7 @@ ColumnLayout {
                 spacing: 6
                 Text {
                     text: row.index + 1
-                    color: Theme.mute; font.family: app.monoFamily; font.pixelSize: 12
+                    color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(12)
                     Layout.preferredWidth: 12
                 }
                 Text {
@@ -47,7 +47,7 @@ ColumnLayout {
                     elide: Text.ElideRight
                     text: row.modelData.name
                     color: row.modelData.loaded && !row.modelData.bypassed ? Theme.ink : Theme.mute
-                    font.family: app.sansFamily; font.pixelSize: 13; font.bold: row.modelData.loaded && !row.modelData.bypassed
+                    font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: row.modelData.loaded && !row.modelData.bypassed
                 }
                 PlainButton {
                     visible: row.modelData.hasEditor
@@ -83,7 +83,7 @@ ColumnLayout {
                 Layout.leftMargin: 18
                 wrapMode: Text.WordWrap
                 text: row.modelData.note
-                color: Theme.muted; font.family: app.sansFamily; font.pixelSize: 11
+                color: Theme.muted; font.family: app.sansFamily; font.pixelSize: Theme.px(11)
             }
         }
     }
@@ -93,7 +93,7 @@ ColumnLayout {
         visible: plugins.choiceTarget === root.target && plugins.choices.length > 0
         Layout.fillWidth: true
         spacing: 4
-        Text { text: qsTr("このファイルには複数入っています。どれを使いますか"); color: Theme.muted; font.family: app.sansFamily; font.pixelSize: 12 }
+        Text { text: qsTr("このファイルには複数入っています。どれを使いますか"); color: Theme.muted; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: Math.min(choiceColumn.height, 190) + 2
@@ -159,13 +159,13 @@ ColumnLayout {
               : root.picking && plugins.moduleNames.length === 0 ? qsTr("VST3プラグインが見つかりません（置き場所：C:\\Program Files\\Common Files\\VST3）")
               : root.full ? qsTr("1か所に入れられるのは") + plugins.maxPerRack + qsTr("個までです。")
               : ""
-        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 11
+        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(11)
     }
     Text {
         visible: plugins.problem.length > 0
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         text: plugins.problem
-        color: Theme.lost; font.family: app.sansFamily; font.pixelSize: 11
+        color: Theme.lost; font.family: app.sansFamily; font.pixelSize: Theme.px(11)
     }
 }

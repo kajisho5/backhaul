@@ -68,6 +68,8 @@ qt_add_qml_module(backhaul
     qml/DetailPanel.qml
     qml/ParticipantList.qml
     qml/Segmented.qml
+    qml/ChoiceBar.qml
+    qml/SettingsLook.qml
     qml/Stepper.qml
     qml/PlainButton.qml
     qml/SettingsScreen.qml

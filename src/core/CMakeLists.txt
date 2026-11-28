@@ -5,6 +5,7 @@ add_library(backhaul_core STATIC
   delay_line.cpp
   effect_chain.cpp
   line_quality.cpp
+  look.cpp
   mic_feed.cpp
   nv12.cpp
   osc.cpp

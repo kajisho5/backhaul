@@ -34,7 +34,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: 22
         text: root.label
-        color: Theme.mute; font.family: app.monoFamily; font.pixelSize: 11
+        color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(11)
     }
     Rectangle {
         id: track
@@ -72,6 +72,6 @@ Item {
         // 0 on the scale is -60 dB or quieter: shown as a dash rather than a made-up number.
         text: root.held <= 0.001 ? "—" : Math.round(root.held * 60 - 60).toString()
         color: root.limited ? Theme.lost : Theme.mute
-        font.family: app.monoFamily; font.pixelSize: 11
+        font.family: app.monoFamily; font.pixelSize: Theme.px(11)
     }
 }

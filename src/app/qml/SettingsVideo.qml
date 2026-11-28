@@ -9,7 +9,7 @@ ColumnLayout {
     spacing: 0
     readonly property int tableWidth: Math.min(width, 860)
 
-    Text { text: qsTr("映像出力"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 22; font.bold: true; Layout.bottomMargin: 20 }
+    Text { text: qsTr("映像出力"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(22); font.bold: true; Layout.bottomMargin: 20 }
 
     RowLayout {
         Layout.fillWidth: true
@@ -19,12 +19,12 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 6
-            Text { text: qsTr("モニターと枠"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 15; font.bold: true }
+            Text { text: qsTr("モニターと枠"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(15); font.bold: true }
             Text {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 text: qsTr("つながっているモニターごとに、全画面で出す枠を選びます。選んでいないモニターは黒を出します。")
-                color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+                color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
             }
         }
         PlainButton {
@@ -50,7 +50,7 @@ ColumnLayout {
     Text {
         visible: displayRows.count === 0
         text: qsTr("モニターが見つかりません")
-        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 14
+        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(14)
     }
 
     Repeater {
@@ -74,7 +74,7 @@ ColumnLayout {
             Text {
                 Layout.preferredWidth: 32
                 text: line.number
-                color: Theme.mute; font.family: app.monoFamily; font.pixelSize: 20; font.bold: true
+                color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(20); font.bold: true
             }
             ColumnLayout {
                 Layout.fillWidth: true
@@ -84,9 +84,9 @@ ColumnLayout {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: line.title
-                    color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 14; font.bold: true
+                    color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: true
                 }
-                Text { text: line.mode; color: Theme.mute; font.family: app.monoFamily; font.pixelSize: 12 }
+                Text { text: line.mode; color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(12) }
             }
             Item {
                 Layout.preferredWidth: 320
@@ -115,7 +115,7 @@ ColumnLayout {
                         width: parent.width - 24
                         elide: Text.ElideRight
                         text: line.slotText
-                        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 14
+                        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(14)
                     }
                 }
                 Dropdown {
@@ -133,7 +133,7 @@ ColumnLayout {
                 Layout.preferredWidth: 72
                 horizontalAlignment: Text.AlignRight
                 text: line.isOperator ? "—" : (line.slot >= 0 ? (app.demo ? qsTr("割り当て済み") : qsTr("出力中")) : qsTr("黒"))
-                color: line.slot >= 0 && !line.isOperator && !app.demo ? Theme.ok : Theme.mute; font.family: app.sansFamily; font.pixelSize: 12; font.bold: true
+                color: line.slot >= 0 && !line.isOperator && !app.demo ? Theme.ok : Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true
             }
         }
     }
@@ -145,12 +145,12 @@ ColumnLayout {
         Layout.maximumWidth: 420
         spacing: 10
         z: gridChoice.open ? 100 : 0
-        Text { text: qsTr("2×2まとめの出力先"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 15; font.bold: true }
+        Text { text: qsTr("2×2まとめの出力先"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(15); font.bold: true }
         Text {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             text: qsTr("操作画面で「2×2まとめ」にしたとき、4人を1枚にまとめて出すモニターです。")
-            color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+            color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
         }
         Dropdown {
             id: gridChoice

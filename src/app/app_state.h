@@ -7,8 +7,10 @@
 #include <QMap>
 #include <QObject>
 #include <QString>
+#include <QTimer>
 
 #include "core/channel_profile.h"
+#include "core/look.h"
 #include "core/role.h"
 #include "display_model.h"
 #include "participant_model.h"
@@ -99,6 +101,14 @@ class AppState : public QObject {
   Q_PROPERTY(int twoShotLeftPick READ twoShotLeftPick NOTIFY changed)
   Q_PROPERTY(int twoShotRightPick READ twoShotRightPick NOTIFY changed)
   Q_PROPERTY(int twoShotSplit READ twoShotSplit NOTIFY changed)  // 0 both, 1 left only, 2 right only
+  // How the screen looks: text size ("standard", "large" or "xlarge"), the high-contrast
+  // colours, and big buttons. They change the operator screen only, never an output picture.
+  Q_PROPERTY(QString textSize READ textSize WRITE setTextSize NOTIFY changed)
+  Q_PROPERTY(double textScale READ textScale NOTIFY changed)
+  Q_PROPERTY(bool highContrast READ highContrast WRITE setHighContrast NOTIFY changed)
+  Q_PROPERTY(bool touchMode READ touchMode WRITE setTouchMode NOTIFY changed)
+  // The number and name shown over the outputs for a few seconds (see flashTags).
+  Q_PROPERTY(bool tagsVisible READ tagsVisible NOTIFY changed)
   Q_PROPERTY(QString sansFamily READ sansFamily CONSTANT)
   Q_PROPERTY(QString monoFamily READ monoFamily CONSTANT)
 
@@ -131,6 +141,18 @@ class AppState : public QObject {
   bool sendStereo() const { return sendStereo_ && sendQuality_ != 0; }
   bool limitOutputs() const { return limitOutputs_; }
   QStringList channelNames() const;
+  QString textSize() const { return QString::fromLatin1(backhaul::textSizeKey(textSize_)); }
+  void setTextSize(const QString& key);  // an unknown word changes nothing
+  double textScale() const { return backhaul::textScale(textSize_); }
+  bool highContrast() const { return highContrast_; }
+  void setHighContrast(bool on);
+  bool touchMode() const { return touchMode_; }
+  void setTouchMode(bool on);
+  bool tagsVisible() const { return tagTimer_.isActive(); }
+  // Shows each output's number and name for backhaul::kTagFlashMs, then takes them away.
+  // Nothing happens while the show lock is on, so that a stray key never marks the
+  // programme picture during a show.
+  Q_INVOKABLE void flashTags();
   bool testPicture() const { return testPicture_; }
   void setTestPicture(bool on);
   void setLimitOutputs(bool on);
@@ -301,6 +323,10 @@ class AppState : public QObject {
   backhaul::ChannelProfileBook profiles_;     // the other devices used before
   QString recordFolder_;
   bool testPicture_ = false;
+  backhaul::TextSize textSize_ = backhaul::TextSize::Standard;
+  bool highContrast_ = false;
+  bool touchMode_ = false;
+  QTimer tagTimer_;
   QString videoDeviceName_;
   bool returnAsShare_ = false;
   QString language_ = QStringLiteral("en");

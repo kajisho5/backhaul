@@ -15,13 +15,13 @@ ColumnLayout {
         : app.role === "audio" ? qsTr("今の役割「音声」：音声だけ送ります（映像は送りません）")
         : qsTr("今の役割では、返しは送りません。機器は、送る役割にすると選べます")
 
-    Text { text: qsTr("返し"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 22; font.bold: true; Layout.bottomMargin: 6 }
+    Text { text: qsTr("返し"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(22); font.bold: true; Layout.bottomMargin: 6 }
     Text {
         Layout.fillWidth: true
         Layout.bottomMargin: 22
         wrapMode: Text.WordWrap
         text: qsTr("会場の映像と音をZoomへ送る設定です。役割「返し」と「1台でぜんぶ」で使います。")
-        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
     }
 
     // ---- the all-in-one switch ----
@@ -40,12 +40,12 @@ ColumnLayout {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 4
-                Text { text: qsTr("「1台でぜんぶ」のPCから返しを送る"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 14; font.bold: true }
+                Text { text: qsTr("「1台でぜんぶ」のPCから返しを送る"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: true }
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     text: qsTr("「送る」にすると、受けと返しを1台で行います。役割「返し」のPCは、ここに関係なくいつも送ります。")
-                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12
+                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                 }
             }
             Segmented {
@@ -64,7 +64,7 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         text: root.roleLine
         color: root.pictureOn ? Theme.ok : Theme.muted
-        font.family: app.sansFamily; font.pixelSize: 13; font.bold: true
+        font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
     }
 
     RowLayout {
@@ -80,8 +80,8 @@ ColumnLayout {
             spacing: 8
             z: videoPick.open ? 10 : 0
             opacity: root.pictureOn ? 1.0 : 0.45
-            Text { text: qsTr("映像"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 16; font.bold: true; Layout.bottomMargin: 4 }
-            Text { text: qsTr("送り方"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
+            Text { text: qsTr("映像"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(16); font.bold: true; Layout.bottomMargin: 4 }
+            Text { text: qsTr("送り方"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
             Segmented {
                 implicitHeight: 36
                 enabled: root.pictureOn
@@ -95,9 +95,9 @@ ColumnLayout {
                 wrapMode: Text.WordWrap
                 text: app.returnAsShare ? qsTr("共有画面として大きく見えます。毎秒60コマまで送ります。ほかの人が共有している間は送れません（演者がスライドを共有する会では「カメラとして」にしてください）。")
                                         : qsTr("参加者の1人の映像として見えます。毎秒30コマまでです（Zoomのカメラ映像の上限）。")
-                color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12
+                color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
             }
-            Text { Layout.topMargin: 8; text: qsTr("映像の入力（USBキャプチャー）"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
+            Text { Layout.topMargin: 8; text: qsTr("映像の入力（USBキャプチャー）"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
@@ -128,7 +128,7 @@ ColumnLayout {
                 text: returning.problem.length > 0 ? returning.problem
                       : (!returning.available && !app.demo) ? qsTr("このPCには映像を取り込める機器がありません。") : ""
                 color: returning.problem.length > 0 ? Theme.lost : Theme.mute
-                font.family: app.sansFamily; font.pixelSize: 12
+                font.family: app.sansFamily; font.pixelSize: Theme.px(12)
             }
             Rectangle {
                 Layout.topMargin: 8
@@ -141,7 +141,7 @@ ColumnLayout {
                 Text {
                     anchors.centerIn: parent
                     text: returning.deviceIndex > 0 || app.demo ? qsTr("入力の映像（確認用）") : qsTr("映像の入力を選ぶと、ここに映ります")
-                    color: "#6f757d"; font.family: app.sansFamily; font.pixelSize: 12; font.letterSpacing: 1.5
+                    color: Theme.dim; font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.letterSpacing: 1.5
                 }
                 FrameItem { anchors.fill: parent; anchors.margins: 1; slot: 1000; visible: root.pictureOn }
                 Rectangle {
@@ -149,7 +149,7 @@ ColumnLayout {
                     x: 9; y: 9
                     color: "#b3000000"
                     width: inLabel.implicitWidth + 12; height: inLabel.implicitHeight + 4
-                    Text { id: inLabel; anchors.centerIn: parent; text: qsTr("入力 ") + returning.inputText; color: Theme.ink; font.family: app.monoFamily; font.pixelSize: 11 }
+                    Text { id: inLabel; anchors.centerIn: parent; text: qsTr("入力 ") + returning.inputText; color: Theme.ink; font.family: app.monoFamily; font.pixelSize: Theme.px(11) }
                 }
             }
         }
@@ -162,8 +162,8 @@ ColumnLayout {
             spacing: 8
             z: micPick.open || qualityPick.open ? 10 : 0
             opacity: root.soundOn ? 1.0 : 0.45
-            Text { text: qsTr("音声"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 16; font.bold: true; Layout.bottomMargin: 4 }
-            Text { text: qsTr("音声の入力"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
+            Text { text: qsTr("音声"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(16); font.bold: true; Layout.bottomMargin: 4 }
+            Text { text: qsTr("音声の入力"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
@@ -190,7 +190,7 @@ ColumnLayout {
             LevelBar { Layout.fillWidth: true; Layout.topMargin: 4; label: "L"; level: root.soundOn ? audio.micLevels[0] : 0 }
             LevelBar { Layout.fillWidth: true; label: "R"; level: root.soundOn ? audio.micLevels[1] : 0 }
             PluginRack { Layout.fillWidth: true; Layout.topMargin: 6; target: -1; enabled: root.soundOn }
-            Text { Layout.topMargin: 6; text: qsTr("音質"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
+            Text { Layout.topMargin: 6; text: qsTr("音質"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
             Dropdown {
                 id: qualityPick
                 Layout.fillWidth: true
@@ -204,10 +204,10 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 4
-                Text { Layout.fillWidth: true; text: qsTr("チャンネル"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
+                Text { Layout.fillWidth: true; text: qsTr("チャンネル"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
                 Segmented {
                     enabled: root.soundOn && app.sendQuality > 0
-                    opacity: enabled ? 1.0 : 0.4
+                    opacity: enabled ? 1.0 : Theme.dimOpacity
                     firstText: qsTr("モノラル")
                     secondText: qsTr("ステレオ")
                     first: !app.sendStereo
@@ -222,7 +222,7 @@ ColumnLayout {
                       : app.audioAsio && audio.micNames.length < 2 ? qsTr("ASIOの入力は、「音声出力」でASIOの機器を選ぶとここに並びます。")
                       : qsTr("送るのは、演者の声を抜いた会場の音（マイナスワン）にしてください。Zoomの声が混ざった音を送ると、演者に自分の声が遅れて返ります。")
                 color: audio.micProblem.length > 0 ? Theme.lost : Theme.mute
-                font.family: app.sansFamily; font.pixelSize: 12
+                font.family: app.sansFamily; font.pixelSize: Theme.px(12)
             }
         }
     }
@@ -234,6 +234,6 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         text: meeting.busy ? qsTr("会議に入っています。機器・送り方・音質の変更と「送る」は、次に会議へ入るときから効きます（「送らない」はすぐに止まります）。")
                            : qsTr("機器・送り方・音質の変更は、次に会議へ入るときから効きます。")
-        color: meeting.busy ? Theme.muted : Theme.mute; font.family: app.sansFamily; font.pixelSize: 12
+        color: meeting.busy ? Theme.muted : Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
     }
 }

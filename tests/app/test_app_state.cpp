@@ -1,8 +1,10 @@
+#include <QEventLoop>
 #include <QFile>
 #include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QTemporaryDir>
+#include <QTimer>
 
 #include "app_state.h"
 #include "check.h"
@@ -247,6 +249,56 @@ int main(int argc, char* argv[]) {
       CHECK(!QJsonDocument(a.settingsJson()).toJson().contains("testPicture"));
     }
     a.setTestPicture(false);
+
+    // How the screen looks: standard unless chosen, kept in the file only when not standard.
+    {
+      CHECK(a.textSize() == QStringLiteral("standard") && a.textScale() == 1.0 && !a.highContrast() && !a.touchMode());
+      CHECK(!a.settingsJson().contains(QStringLiteral("look")));
+      a.setTextSize(QStringLiteral("huge"));  // not a size: nothing changes
+      CHECK(a.textSize() == QStringLiteral("standard"));
+      a.setTextSize(QStringLiteral("xlarge"));
+      a.setHighContrast(true);
+      a.setTouchMode(true);
+      CHECK(a.textScale() == 1.5);
+      AppState again;
+      CHECK(again.applySettings(a.settingsJson()));
+      CHECK(again.textSize() == QStringLiteral("xlarge") && again.highContrast() && again.touchMode());
+      // A file without the entry (older files) brings back the standard look.
+      QJsonObject old = a.settingsJson();
+      old.remove(QStringLiteral("look"));
+      CHECK(again.applySettings(old) && again.textSize() == QStringLiteral("standard") && !again.highContrast() && !again.touchMode());
+      // Wrong kinds are refused and change nothing.
+      for (const QJsonValue& bad : {QJsonValue(QStringLiteral("large")), QJsonValue(QJsonObject{{QStringLiteral("textSize"), QStringLiteral("huge")}}),
+                                    QJsonValue(QJsonObject{{QStringLiteral("textSize"), 2}}),
+                                    QJsonValue(QJsonObject{{QStringLiteral("highContrast"), QStringLiteral("yes")}}),
+                                    QJsonValue(QJsonObject{{QStringLiteral("touch"), 1}})}) {
+        QJsonObject wrong = a.settingsJson();
+        wrong[QStringLiteral("look")] = bad;
+        AppState other;
+        const QJsonObject keep = other.settingsJson();
+        CHECK(!other.applySettings(wrong) && other.settingsJson() == keep);
+      }
+      a.setTextSize(QStringLiteral("standard"));
+      a.setHighContrast(false);
+      a.setTouchMode(false);
+      CHECK(!a.settingsJson().contains(QStringLiteral("look")));
+    }
+
+    // The number over the outputs: only after the key, gone by itself, never during the show lock.
+    {
+      CHECK(!a.tagsVisible());
+      a.setLocked(true);
+      a.flashTags();
+      CHECK(!a.tagsVisible());
+      a.setLocked(false);
+      a.flashTags();
+      CHECK(a.tagsVisible());
+      QEventLoop wait;
+      QTimer::singleShot(backhaul::kTagFlashMs + 300, &wait, &QEventLoop::quit);
+      wait.exec();
+      CHECK(!a.tagsVisible());
+      CHECK(!a.settingsJson().contains(QStringLiteral("tags")));
+    }
     CHECK(!a.settingsJson().value(QStringLiteral("slots")).toArray()[0].toObject().contains(QStringLiteral("held")));
 
     AppState b;

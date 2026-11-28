@@ -9,7 +9,7 @@ ColumnLayout {
     readonly property int textWidth: Math.min(width, 860)
     readonly property bool found: updates.status === "available"
 
-    Text { text: qsTr("ソフトウェア"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 22; font.bold: true; Layout.bottomMargin: 20 }
+    Text { text: qsTr("ソフトウェア"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(22); font.bold: true; Layout.bottomMargin: 20 }
 
     // A newer version was found.
     Rectangle {
@@ -31,7 +31,7 @@ ColumnLayout {
                 spacing: 4
                 Text {
                     text: qsTr("バージョン %1 があります").arg(updates.latestVersion)
-                    color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 18; font.bold: true
+                    color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(18); font.bold: true
                 }
                 Text {
                     Layout.fillWidth: true
@@ -39,7 +39,7 @@ ColumnLayout {
                     text: !updates.selfUpdating ? qsTr("このビルドは自分では更新できません。新しいバージョンは、販売ページから入れ直してください。")
                           : meeting.busy ? qsTr("会議に入っている間は更新できません。")
                           : qsTr("更新すると backhaul が再起動します（1分ほど）。設定とライセンスはそのまま残ります。")
-                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
                 }
             }
             PlainButton {
@@ -67,12 +67,12 @@ ColumnLayout {
                 Text {
                     Layout.preferredWidth: 220
                     text: [qsTr("このPCのバージョン"), qsTr("最後に確かめた時刻"), qsTr("起動したときに確かめる")][line.index]
-                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 14
+                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(14)
                 }
                 Text {
                     visible: line.index === 0
                     text: updates.currentVersion
-                    color: Theme.ink; font.family: app.monoFamily; font.pixelSize: 14
+                    color: Theme.ink; font.family: app.monoFamily; font.pixelSize: Theme.px(14)
                 }
                 Text {
                     visible: line.index === 1
@@ -82,7 +82,7 @@ ColumnLayout {
                           : updates.status === "available" ? updates.checkedAt
                           : qsTr("まだ確かめていません")
                     color: updates.status === "failed" ? Theme.lost : Theme.ink
-                    font.family: app.sansFamily; font.pixelSize: 14
+                    font.family: app.sansFamily; font.pixelSize: Theme.px(14)
                 }
                 PlainButton {
                     visible: line.index === 1
@@ -109,7 +109,7 @@ ColumnLayout {
         visible: root.found
         Layout.topMargin: 28; Layout.bottomMargin: 8
         text: qsTr("バージョン %1 の変更点").arg(updates.latestVersion)
-        color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 16; font.bold: true
+        color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(16); font.bold: true
     }
     Text {
         visible: root.found
@@ -118,7 +118,7 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         textFormat: Text.PlainText
         text: updates.notes
-        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 14
+        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(14)
     }
 
     Text {
@@ -127,14 +127,14 @@ ColumnLayout {
         Layout.maximumWidth: Math.min(root.width, 640)
         wrapMode: Text.WordWrap
         text: qsTr("backhaul が自分で更新を始めることはありません。会議に入っている間は、確かめることも更新することもしません。")
-        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
     }
 
     // When something goes wrong: one file to send along with a question.
     Text {
         Layout.topMargin: 36; Layout.bottomMargin: 8
         text: qsTr("困ったとき")
-        color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 16; font.bold: true
+        color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(16); font.bold: true
     }
     Text {
         Layout.fillWidth: true
@@ -142,7 +142,7 @@ ColumnLayout {
         Layout.bottomMargin: 14
         wrapMode: Text.WordWrap
         text: qsTr("診断ファイルには、バージョン、Windowsとモニター、音声の機器、会議とライセンスの状態、設定、本番ログの時刻が入ります。人の名前・会議ID・ライセンスキー・パスコードは入りません。お問い合わせのときにメールに添えてください。backhaul から自動で送ることはありません。")
-        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
     }
     RowLayout {
         spacing: 12
@@ -158,7 +158,7 @@ ColumnLayout {
             text: diagnostics.message.length > 0 ? diagnostics.message
                   : !diagnostics.canSave ? (app.demo ? qsTr("デモ表示では書き出せません。") : qsTr("このPCではファイルを選ぶ窓を出せません。")) : ""
             color: diagnostics.message.length > 0 ? (diagnostics.failed ? Theme.lost : Theme.ok) : Theme.mute
-            font.family: app.sansFamily; font.pixelSize: 13
+            font.family: app.sansFamily; font.pixelSize: Theme.px(13)
         }
     }
 }

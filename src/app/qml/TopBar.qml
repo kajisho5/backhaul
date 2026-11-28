@@ -20,7 +20,7 @@ Rectangle {
         anchors.rightMargin: 16
         spacing: 18
 
-        Text { text: "backhaul"; color: Theme.ink; font.family: app.monoFamily; font.pixelSize: 13; font.bold: true; font.letterSpacing: 1 }
+        Text { text: "backhaul"; color: Theme.ink; font.family: app.monoFamily; font.pixelSize: Theme.px(13); font.bold: true; font.letterSpacing: 1 }
         PlainButton {
             visible: app.role.length > 0
             text: qsTr("役割　") + (bar.roleNames[app.role] || "") + "　▼"
@@ -39,43 +39,43 @@ Rectangle {
             Layout.preferredWidth: 0
             spacing: 18
             clip: true
-        Text { text: app.meetingName; color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 13; visible: text.length > 0 }
+        Text { text: app.meetingName; color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(13); visible: text.length > 0 }
         Row {
             spacing: 6
             Text {
                 text: app.connected ? qsTr("接続中") : meeting.rejoining ? qsTr("切断") : qsTr("未接続")
                 color: app.connected ? Theme.ok : meeting.rejoining ? Theme.unstable : Theme.mute
-                font.family: app.sansFamily; font.pixelSize: 13; font.bold: true
+                font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
             }
-            Text { text: app.elapsed; color: Theme.mute; font.family: app.monoFamily; font.pixelSize: 13; visible: app.connected }
+            Text { text: app.elapsed; color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(13); visible: app.connected }
         }
         // This PC's own line, while in the meeting.
         Row {
             spacing: 6
             visible: bar.lineState.length > 0
-            Text { text: qsTr("回線"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13 }
+            Text { text: qsTr("回線"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
             Text {
                 text: bar.lineState === "good" ? qsTr("良好") : bar.lineState === "fair" ? qsTr("注意") : qsTr("不良")
                 color: bar.lineState === "good" ? Theme.ok : bar.lineState === "fair" ? Theme.muted : Theme.lost
-                font.family: app.sansFamily; font.pixelSize: 13; font.bold: true
+                font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
             }
         }
         Row {
             spacing: 6
             visible: app.audioDevice.length > 0 && app.role === "all"
-            Text { text: qsTr("音声"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13 }
-            Text { text: app.audioDevice; color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 13 }
+            Text { text: qsTr("音声"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
+            Text { text: app.audioDevice; color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
             Text {
                 text: audio.onSpare ? qsTr("予備") : app.audioOk ? qsTr("正常") : qsTr("停止")
                 color: audio.onSpare ? Theme.muted : app.audioOk ? Theme.ok : Theme.lost
-                font.family: app.sansFamily; font.pixelSize: 13; font.bold: true
+                font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
             }
         }
         Rectangle {
             visible: app.demo
             color: "transparent"; border.width: 1; border.color: Theme.muted; radius: 2
             implicitWidth: demoText.implicitWidth + 16; implicitHeight: 24
-            Text { id: demoText; anchors.centerIn: parent; text: qsTr("デモ表示（Zoom未接続）"); color: Theme.muted; font.family: app.sansFamily; font.pixelSize: 12; font.bold: true }
+            Text { id: demoText; anchors.centerIn: parent; text: qsTr("デモ表示（Zoom未接続）"); color: Theme.muted; font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true }
         }
 
         Text {
@@ -83,14 +83,14 @@ Rectangle {
             elide: Text.ElideRight
             text: app.notice
             color: Theme.lost
-            font.family: app.sansFamily; font.pixelSize: 13; font.bold: true
+            font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
         }
         }
 
         Segmented {
             visible: app.role === "all"
             enabled: !app.locked
-            opacity: enabled ? 1.0 : 0.4
+            opacity: enabled ? 1.0 : Theme.dimOpacity
             firstText: qsTr("1人1出力")
             secondText: qsTr("2×2まとめ")
             first: !app.gridMode

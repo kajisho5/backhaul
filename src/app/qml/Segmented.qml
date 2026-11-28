@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import Backhaul
 
 // Two choices side by side; `first` says whether the left one is chosen.
@@ -11,6 +12,8 @@ Rectangle {
 
     implicitWidth: row.implicitWidth + 2
     implicitHeight: 32
+    height: Math.max(Theme.press(implicitHeight), row.implicitHeight + 2)
+    Layout.minimumHeight: height
     radius: 2
     color: "transparent"
     border.width: 1

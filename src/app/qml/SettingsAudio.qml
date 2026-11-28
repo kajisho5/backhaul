@@ -10,7 +10,7 @@ ColumnLayout {
     readonly property int numberWidth: 76
     readonly property int gap: 8
 
-    Text { text: qsTr("音声出力"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 22; font.bold: true; Layout.bottomMargin: 20 }
+    Text { text: qsTr("音声出力"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(22); font.bold: true; Layout.bottomMargin: 20 }
 
     RowLayout {
         Layout.fillWidth: true
@@ -22,7 +22,7 @@ ColumnLayout {
             id: methodColumn
             spacing: 6
             Layout.alignment: Qt.AlignBottom
-            Text { text: qsTr("方式"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
+            Text { text: qsTr("方式"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
             Segmented {
                 visible: audio.asioAvailable
                 implicitHeight: 40
@@ -39,7 +39,7 @@ ColumnLayout {
                     id: methodText
                     anchors.verticalCenter: parent.verticalCenter
                     text: "WASAPI"
-                    color: Theme.ink; font.family: app.monoFamily; font.pixelSize: 14; font.bold: true
+                    color: Theme.ink; font.family: app.monoFamily; font.pixelSize: Theme.px(14); font.bold: true
                 }
             }
         }
@@ -62,7 +62,7 @@ ColumnLayout {
             Layout.alignment: Qt.AlignBottom
             spacing: 6
             z: deviceChoice.open ? 100 : 0
-            Text { text: qsTr("機器"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
+            Text { text: qsTr("機器"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
             Dropdown {
                 id: deviceChoice
                 Layout.fillWidth: true
@@ -87,12 +87,12 @@ ColumnLayout {
             spacing: 12
             Text {
                 text: (app.audioSampleRate / 1000) + qsTr("kHz・出力 ") + app.audioChannels + "ch"
-                color: Theme.ink; font.family: app.monoFamily; font.pixelSize: 13
+                color: Theme.ink; font.family: app.monoFamily; font.pixelSize: Theme.px(13)
             }
             Text {
                 text: app.audioOk ? qsTr("正常") : qsTr("停止中")
                 color: app.audioOk ? Theme.ok : Theme.mute
-                font.family: app.sansFamily; font.pixelSize: 13; font.bold: true
+                font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
             }
         }
         Item { Layout.fillWidth: true; Layout.preferredWidth: 0 }
@@ -126,7 +126,7 @@ ColumnLayout {
             Layout.minimumWidth: 160
             Layout.maximumWidth: 320
             spacing: 6
-            Text { text: qsTr("予備の機器"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
+            Text { text: qsTr("予備の機器"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
             Dropdown {
                 id: spareChoice
                 Layout.fillWidth: true
@@ -135,7 +135,7 @@ ColumnLayout {
                 current: audio.spareIndex
                 dimmed: audio.spareIndex === 0
                 enabled: app.audioDeviceName.length > 0
-                opacity: enabled ? 1.0 : 0.4
+                opacity: enabled ? 1.0 : Theme.dimOpacity
                 onPicked: (index) => audio.chooseSpare(index)
             }
         }
@@ -148,7 +148,7 @@ ColumnLayout {
         Layout.bottomMargin: 36
         wrapMode: Text.WordWrap
         text: qsTr("主の機器が3秒戻らないとき、予備へ自動で切り替えます。主の機器が戻っても、「元の機器に戻す」を押すまで予備のままです。")
-        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
     }
 
     Text {
@@ -161,7 +161,7 @@ ColumnLayout {
                 : app.audioAsio ? qsTr("ASIOは機器を48kHzで動かします。出力chの数は機器のドライバーに従います。")
                 : qsTr("Windowsの音声（WASAPI）で出します。機器側の周波数へはWindowsが変換します。")
         color: audio.problem.length > 0 ? Theme.lost : Theme.mute
-        font.family: app.sansFamily; font.pixelSize: 13
+        font.family: app.sansFamily; font.pixelSize: Theme.px(13)
     }
 
     // The protection of the outputs.
@@ -169,7 +169,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.bottomMargin: 6
         spacing: 16
-        Text { text: qsTr("出力の保護"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 15; font.bold: true }
+        Text { text: qsTr("出力の保護"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(15); font.bold: true }
         Segmented {
             Accessible.name: qsTr("出力の保護")
             firstText: qsTr("入")
@@ -185,11 +185,11 @@ ColumnLayout {
         Layout.bottomMargin: 28
         wrapMode: Text.WordWrap
         text: qsTr("どのchも −1 dB（音の最大の手前）を超えないよう、超えそうな瞬間だけ音量を下げます。音は遅れません。働いたchは、音声の役割の画面でメーターが赤くなります。")
-        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
     }
 
     // Where the recordings of single slots go.
-    Text { text: qsTr("録音の保存先"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 15; font.bold: true; Layout.bottomMargin: 6 }
+    Text { text: qsTr("録音の保存先"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(15); font.bold: true; Layout.bottomMargin: 6 }
     RowLayout {
         Layout.fillWidth: true
         Layout.maximumWidth: 860
@@ -200,7 +200,7 @@ ColumnLayout {
             elide: Text.ElideLeft
             text: app.recordFolder.length > 0 ? app.recordFolder : qsTr("選ばれていません")
             color: app.recordFolder.length > 0 ? Theme.ink : Theme.mute
-            font.family: app.recordFolder.length > 0 ? app.monoFamily : app.sansFamily; font.pixelSize: 13
+            font.family: app.recordFolder.length > 0 ? app.monoFamily : app.sansFamily; font.pixelSize: Theme.px(13)
         }
         PlainButton {
             text: qsTr("フォルダを選ぶ")
@@ -216,16 +216,16 @@ ColumnLayout {
         Layout.bottomMargin: 28
         wrapMode: Text.WordWrap
         text: qsTr("枠の詳細で「録音」を入にすると、その枠に届いた声を、音量・遅延・音止めを掛ける前のまま、ここへWAV（48kHz・16ビット・モノラル）で書きます。標準では切です。保存先の空きがなくなると、その枠の録音だけを止めて知らせます。")
-        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
     }
 
-    Text { text: qsTr("割り当て表"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 15; font.bold: true; Layout.bottomMargin: 6 }
+    Text { text: qsTr("割り当て表"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(15); font.bold: true; Layout.bottomMargin: 6 }
     Text {
         Layout.fillWidth: true
         Layout.bottomMargin: 16
         wrapMode: Text.WordWrap
         text: qsTr("マスを押すと、その枠の音がそのchから出ます。同じchに複数の枠を入れると、まとめて出ます。chの名前と割り当ては、出力の機器ごとに覚えます。別の機器に切り替えると、その機器の分に変わります（初めての機器は、名前なし・割り当てはそのままです）。")
-        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
     }
 
     // Column headings
@@ -233,7 +233,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.bottomMargin: 8
         spacing: root.gap
-        Text { Layout.preferredWidth: root.nameWidth; text: qsTr("枠"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 11 }
+        Text { Layout.preferredWidth: root.nameWidth; text: qsTr("枠"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(11) }
         Repeater {
             model: app.audioChannels
             delegate: Text {
@@ -242,11 +242,11 @@ ColumnLayout {
                 Layout.preferredWidth: 1
                 horizontalAlignment: Text.AlignHCenter
                 text: "ch " + (index + 1)
-                color: Theme.mute; font.family: app.monoFamily; font.pixelSize: 12
+                color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(12)
             }
         }
-        Text { Layout.preferredWidth: root.numberWidth; horizontalAlignment: Text.AlignHCenter; text: qsTr("音量"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 11 }
-        Text { Layout.preferredWidth: root.numberWidth; horizontalAlignment: Text.AlignHCenter; text: qsTr("遅延"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 11 }
+        Text { Layout.preferredWidth: root.numberWidth; horizontalAlignment: Text.AlignHCenter; text: qsTr("音量"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(11) }
+        Text { Layout.preferredWidth: root.numberWidth; horizontalAlignment: Text.AlignHCenter; text: qsTr("遅延"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(11) }
     }
 
     // Names of the output channels (kept with the device: a Dante card or a mixer's USB has its own).
@@ -318,12 +318,12 @@ ColumnLayout {
             Row {
                 Layout.preferredWidth: root.nameWidth
                 spacing: 12
-                Text { width: 14; text: line.number; color: Theme.mute; font.family: app.monoFamily; font.pixelSize: 14 }
+                Text { width: 14; text: line.number; color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(14) }
                 Text {
                     width: root.nameWidth - 26
                     elide: Text.ElideRight
                     text: line.label
-                    color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 14; font.bold: true
+                    color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: true
                 }
             }
             Repeater {
@@ -336,7 +336,7 @@ ColumnLayout {
                     Layout.preferredWidth: 1
                     implicitHeight: 44
                     radius: 2
-                    color: on ? Theme.ok : "#0f1113"
+                    color: on ? Theme.ok : Theme.field
                     border.width: activeFocus ? 2 : 1
                     border.color: activeFocus ? Theme.ink : (on ? Theme.ok : Theme.line)
                     activeFocusOnTab: true
@@ -350,7 +350,7 @@ ColumnLayout {
                         anchors.centerIn: parent
                         visible: cell.on
                         text: qsTr("出力")
-                        color: Theme.bg; font.family: app.sansFamily; font.pixelSize: 13; font.bold: true
+                        color: Theme.bg; font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
                     }
                     MouseArea { anchors.fill: parent; onClicked: app.toggleRoute(line.index, cell.index + 1) }
                 }
@@ -361,8 +361,8 @@ ColumnLayout {
                 Row {
                     anchors.centerIn: parent
                     spacing: 6
-                    Text { id: gainText; text: (line.gainDb > 0 ? "+" : "") + line.gainDb.toFixed(1); color: Theme.ink; font.family: app.monoFamily; font.pixelSize: 14 }
-                    Text { anchors.baseline: gainText.baseline; text: "dB"; color: Theme.mute; font.family: app.monoFamily; font.pixelSize: 11 }
+                    Text { id: gainText; text: (line.gainDb > 0 ? "+" : "") + line.gainDb.toFixed(1); color: Theme.ink; font.family: app.monoFamily; font.pixelSize: Theme.px(14) }
+                    Text { anchors.baseline: gainText.baseline; text: "dB"; color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(11) }
                 }
             }
             Item {
@@ -371,8 +371,8 @@ ColumnLayout {
                 Row {
                     anchors.centerIn: parent
                     spacing: 6
-                    Text { id: delayText; text: line.delayMs; color: Theme.ink; font.family: app.monoFamily; font.pixelSize: 14 }
-                    Text { anchors.baseline: delayText.baseline; text: "ms"; color: Theme.mute; font.family: app.monoFamily; font.pixelSize: 11 }
+                    Text { id: delayText; text: line.delayMs; color: Theme.ink; font.family: app.monoFamily; font.pixelSize: Theme.px(14) }
+                    Text { anchors.baseline: delayText.baseline; text: "ms"; color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(11) }
                 }
             }
         }

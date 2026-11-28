@@ -8,7 +8,7 @@ ColumnLayout {
     spacing: 0
     readonly property int textWidth: Math.min(width, 720)
 
-    Text { text: qsTr("プロジェクト"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 22; font.bold: true; Layout.bottomMargin: 20 }
+    Text { text: qsTr("プロジェクト"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(22); font.bold: true; Layout.bottomMargin: 20 }
 
     Text {
         Layout.fillWidth: true
@@ -16,7 +16,7 @@ ColumnLayout {
         Layout.bottomMargin: 18
         wrapMode: Text.WordWrap
         text: qsTr("今の設定をまるごと1つのファイルに保存し、あとで開けます。案件ごと・会場ごとに作っておけます。")
-        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
     }
 
     RowLayout {
@@ -42,7 +42,7 @@ ColumnLayout {
         Text {
             visible: project.fileName.length > 0
             text: project.fileName
-            color: Theme.ink; font.family: app.monoFamily; font.pixelSize: 13
+            color: Theme.ink; font.family: app.monoFamily; font.pixelSize: Theme.px(13)
         }
     }
 
@@ -57,7 +57,7 @@ ColumnLayout {
               : meeting.busy ? qsTr("会議に入っている間は、開くことはできません（保存はできます）。")
               : ""
         color: project.message.length > 0 ? (project.failed ? Theme.lost : Theme.ok) : Theme.mute
-        font.family: app.sansFamily; font.pixelSize: 13
+        font.family: app.sansFamily; font.pixelSize: Theme.px(13)
     }
 
     Rectangle { Layout.fillWidth: true; Layout.maximumWidth: root.textWidth; Layout.preferredHeight: 1; color: Theme.line; Layout.bottomMargin: 16 }
@@ -78,13 +78,13 @@ ColumnLayout {
                 Layout.preferredWidth: 130
                 Layout.alignment: Qt.AlignTop
                 text: modelData.k
-                color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 13; font.bold: true
+                color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
             }
             Text {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 text: modelData.v
-                color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+                color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
             }
         }
     }
@@ -93,7 +93,7 @@ ColumnLayout {
     Text {
         Layout.topMargin: 28; Layout.bottomMargin: 8
         text: qsTr("本番ログ")
-        color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 16; font.bold: true
+        color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(16); font.bold: true
     }
     Text {
         Layout.fillWidth: true
@@ -101,7 +101,7 @@ ColumnLayout {
         Layout.bottomMargin: 14
         wrapMode: Text.WordWrap
         text: qsTr("会議に入った・出た時刻、参加者の出入り、音声の機器が止まった時刻を記録しています。表計算ソフトで開けるCSVファイルに書き出せます。記録はこのPCの中だけにあり、backhaul を閉じると消えます。")
-        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
     }
     RowLayout {
         Layout.bottomMargin: 10
@@ -116,7 +116,7 @@ ColumnLayout {
         }
         Text {
             text: qsTr("%1件").arg(showLog.count)
-            color: Theme.ink; font.family: app.monoFamily; font.pixelSize: 13
+            color: Theme.ink; font.family: app.monoFamily; font.pixelSize: Theme.px(13)
         }
     }
     Text {
@@ -128,6 +128,6 @@ ColumnLayout {
               : !showLog.canSave ? (app.demo ? qsTr("デモ表示では書き出せません。") : qsTr("このPCではファイルを選ぶ窓を出せません。"))
               : ""
         color: showLog.message.length > 0 ? (showLog.failed ? Theme.lost : Theme.ok) : Theme.mute
-        font.family: app.sansFamily; font.pixelSize: 13
+        font.family: app.sansFamily; font.pixelSize: Theme.px(13)
     }
 }

@@ -7,7 +7,7 @@ ColumnLayout {
     id: root
     spacing: 0
 
-    Text { text: qsTr("枠"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 22; font.bold: true; Layout.bottomMargin: 20 }
+    Text { text: qsTr("枠"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(22); font.bold: true; Layout.bottomMargin: 20 }
 
     RowLayout {
         Layout.fillWidth: true
@@ -43,13 +43,13 @@ ColumnLayout {
                         anchors.leftMargin: 12
                         anchors.rightMargin: 12
                         spacing: 12
-                        Text { anchors.verticalCenter: parent.verticalCenter; width: 16; text: item.number; color: Theme.mute; font.family: app.monoFamily; font.pixelSize: 14 }
+                        Text { anchors.verticalCenter: parent.verticalCenter; width: 16; text: item.number; color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(14) }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - 28
                             elide: Text.ElideRight
                             text: item.label
-                            color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 14; font.bold: item.on
+                            color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: item.on
                         }
                     }
                     MouseArea { anchors.fill: parent; onClicked: app.selected = item.index }
@@ -61,7 +61,7 @@ ColumnLayout {
                 implicitHeight: 44
                 radius: 2
                 color: addArea.pressed ? Theme.control : "transparent"
-                opacity: app.canAddSlot ? 1.0 : 0.4
+                opacity: app.canAddSlot ? 1.0 : Theme.dimOpacity
                 activeFocusOnTab: app.canAddSlot
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("枠を追加")
@@ -82,7 +82,7 @@ ColumnLayout {
                         ctx.strokeRect(0.5, 0.5, width - 1, height - 1)
                     }
                 }
-                Text { anchors.centerIn: parent; text: qsTr("＋ 枠を追加"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 14 }
+                Text { anchors.centerIn: parent; text: qsTr("＋ 枠を追加"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(14) }
                 MouseArea { id: addArea; anchors.fill: parent; enabled: app.canAddSlot; onClicked: app.addPersonSlot() }
             }
         }
@@ -136,7 +136,7 @@ ColumnLayout {
                             }
                             ColumnLayout {
                                 spacing: 6
-                                Text { text: qsTr("回線が切れたとき"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
+                                Text { text: qsTr("回線が切れたとき"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
                                 Segmented {
                                     implicitHeight: 38
                                     firstText: qsTr("最後の映像で静止")
@@ -157,7 +157,7 @@ ColumnLayout {
                                 Layout.fillWidth: true
                                 wrapMode: Text.WordWrap
                                 text: qsTr("名前カードの見本（カメラオフのとき出力に出ます）")
-                                color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12
+                                color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                             }
                             Rectangle {
                                 id: card
@@ -199,12 +199,12 @@ ColumnLayout {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 8
-                Text { text: qsTr("スライドの出し方"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 15; font.bold: true }
+                Text { text: qsTr("スライドの出し方"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(15); font.bold: true }
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     text: qsTr("共有が16:9でないとき（16:10など）の出し方です。切り取ると上下あわせて高さの10%が切れます。")
-                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
                 }
                 Segmented {
                     implicitHeight: 38

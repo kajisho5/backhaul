@@ -61,7 +61,7 @@ int main(int argc, char* argv[]) {
   args.addOption(shotOpt);
   args.addOption(sizeOpt);
   const QCommandLineOption pageOpt(QStringLiteral("settings"),
-                                   QStringLiteral("Start on a settings page: zoom, slots, audio, video, return or project."), QStringLiteral("page"));
+                                   QStringLiteral("Start on a settings page: zoom, slots, audio, video, return, project, look or software."), QStringLiteral("page"));
   args.addOption(pageOpt);
   const QCommandLineOption languageOpt(QStringLiteral("language"), QStringLiteral("For pictures: en or ja."), QStringLiteral("en|ja"));
   args.addOption(languageOpt);
@@ -85,6 +85,15 @@ int main(int argc, char* argv[]) {
                                    QStringLiteral("Start in a role: all, camera, twoshot, slide, audio or return; \"ask\" shows the role question."),
                                    QStringLiteral("role"));
   args.addOption(roleOpt);
+  const QCommandLineOption textSizeOpt(QStringLiteral("text-size"), QStringLiteral("For pictures: standard, large or xlarge."),
+                                       QStringLiteral("size"));
+  args.addOption(textSizeOpt);
+  const QCommandLineOption contrastOpt(QStringLiteral("high-contrast"), QStringLiteral("For pictures: the high-contrast colours."));
+  args.addOption(contrastOpt);
+  const QCommandLineOption touchOpt(QStringLiteral("touch"), QStringLiteral("For pictures: big buttons."));
+  args.addOption(touchOpt);
+  const QCommandLineOption tagsOpt(QStringLiteral("show-tags"), QStringLiteral("For pictures: show the number and name over the outputs."));
+  args.addOption(tagsOpt);
   args.process(qtApp);
   if (args.isSet(roleOpt)) {
     const QString role = args.value(roleOpt);
@@ -92,6 +101,14 @@ int main(int argc, char* argv[]) {
         role != QStringLiteral("slide") && role != QStringLiteral("audio") && role != QStringLiteral("return") &&
         role != QStringLiteral("ask")) {
       std::fprintf(stderr, "--role wants all, camera, twoshot, slide, audio, return or ask\n");
+      return 5;
+    }
+  }
+
+  if (args.isSet(textSizeOpt)) {
+    backhaul::TextSize size = backhaul::TextSize::Standard;
+    if (!backhaul::parseTextSize(args.value(textSizeOpt).toStdString(), &size)) {
+      std::fprintf(stderr, "--text-size wants standard, large or xlarge\n");
       return 5;
     }
   }
@@ -286,8 +303,9 @@ int main(int argc, char* argv[]) {
     const QString page = args.value(pageOpt);
     if (page != QStringLiteral("slots") && page != QStringLiteral("audio") && page != QStringLiteral("video") &&
         page != QStringLiteral("zoom") && page != QStringLiteral("project") && page != QStringLiteral("return") &&
-        page != QStringLiteral("software") && page != QStringLiteral("check") && page != QStringLiteral("osc")) {
-      std::fprintf(stderr, "--settings wants check, zoom, slots, audio, video, return, project, osc or software\n");
+        page != QStringLiteral("software") && page != QStringLiteral("check") && page != QStringLiteral("osc") &&
+        page != QStringLiteral("look")) {
+      std::fprintf(stderr, "--settings wants check, zoom, slots, audio, video, return, project, osc, look or software\n");
       return 5;
     }
     window->setProperty("settingsTab", page);
@@ -296,6 +314,10 @@ int main(int argc, char* argv[]) {
 
   if (args.isSet(recoverOpt)) window->setProperty("recoverSample", true);
   if (args.isSet(lockOpt)) state.setLocked(true);
+  if (args.isSet(textSizeOpt)) state.setTextSize(args.value(textSizeOpt));
+  if (args.isSet(contrastOpt)) state.setHighContrast(true);
+  if (args.isSet(touchOpt)) state.setTouchMode(true);
+  if (args.isSet(tagsOpt)) state.flashTags();
 
   if (args.isSet(returnOpt)) {
     const QString send = args.value(returnOpt);

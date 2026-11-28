@@ -8,6 +8,7 @@ void testChannelProfile();
 void testDelayLine();
 void testEffectChain();
 void testLineQuality();
+void testLook();
 void testMicFeed();
 void testNv12();
 void testPreshowCheck();
@@ -35,6 +36,7 @@ int main() {
   testDelayLine();
   testEffectChain();
   testLineQuality();
+  testLook();
   testMicFeed();
   testNv12();
   testPreshowCheck();

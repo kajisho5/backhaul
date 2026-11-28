@@ -12,8 +12,8 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Layout.bottomMargin: 4
-        Text { Layout.fillWidth: true; text: qsTr("参加者"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 14; font.bold: true }
-        Text { text: app.participantCount + qsTr("人"); color: Theme.mute; font.family: app.monoFamily; font.pixelSize: 12 }
+        Text { Layout.fillWidth: true; text: qsTr("参加者"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: true }
+        Text { text: app.participantCount + qsTr("人"); color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(12) }
     }
     Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.line }
 
@@ -34,14 +34,14 @@ ColumnLayout {
                 width: parent.width - 90
                 text: name
                 elide: Text.ElideRight
-                color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 13
+                color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
             }
             Text {
                 visible: !canAssign
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.right: parent.right
                 text: tag
-                color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 11
+                color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(11)
             }
             PlainButton {
                 visible: canAssign && list.slotOnShow

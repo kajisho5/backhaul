@@ -89,6 +89,9 @@ AppState::AppState(QObject* parent) : QObject(parent) {
                      QFontDatabase::FixedFont);
   connect(&slots_, &QAbstractItemModel::dataChanged, this, [this] { refreshTwoShotSplit(); });
   connect(&slots_, &QAbstractItemModel::modelReset, this, [this] { refreshTwoShotSplit(); });
+  tagTimer_.setSingleShot(true);
+  tagTimer_.setInterval(backhaul::kTagFlashMs);
+  connect(&tagTimer_, &QTimer::timeout, this, [this] { emit changed(); });
 }
 
 void AppState::setRole(const QString& key) {
@@ -531,6 +534,13 @@ QJsonObject AppState::settingsJson() const {
     osc[QStringLiteral("allow")] = oscAllow_;
     root[QStringLiteral("osc")] = osc;
   }
+  if (textSize_ != backhaul::TextSize::Standard || highContrast_ || touchMode_) {
+    QJsonObject look;
+    look[QStringLiteral("textSize")] = textSize();
+    if (highContrast_) look[QStringLiteral("highContrast")] = true;
+    if (touchMode_) look[QStringLiteral("touch")] = true;
+    root[QStringLiteral("look")] = look;
+  }
   root[QStringLiteral("role")] = role();
   root[QStringLiteral("roleScreen")] = roleScreen_;
   QJsonObject twoShot;
@@ -765,6 +775,24 @@ bool AppState::applySettings(const QJsonObject& settings) {
     oscPort = port;
     oscAllow = osc.value(QStringLiteral("allow")).toString().left(kMaxOscAllowLength);
   }
+  // How the screen looks: absent in files written before there was a choice, and then standard.
+  backhaul::TextSize textSize = backhaul::TextSize::Standard;
+  bool highContrast = false;
+  bool touchMode = false;
+  const QJsonValue lookValue = settings.value(QStringLiteral("look"));
+  if (!lookValue.isUndefined()) {
+    if (!lookValue.isObject()) return false;
+    const QJsonObject look = lookValue.toObject();
+    const QJsonValue sizeValue = look.value(QStringLiteral("textSize"));
+    if (!sizeValue.isUndefined() && !(sizeValue.isString() && backhaul::parseTextSize(sizeValue.toString().toStdString(), &textSize))) {
+      return false;
+    }
+    const QJsonValue contrastValue = look.value(QStringLiteral("highContrast"));
+    const QJsonValue touchValue = look.value(QStringLiteral("touch"));
+    if ((!contrastValue.isUndefined() && !contrastValue.isBool()) || (!touchValue.isUndefined() && !touchValue.isBool())) return false;
+    highContrast = contrastValue.toBool();
+    touchMode = touchValue.toBool();
+  }
   bool returnAsShare = false;
   bool returnInAll = false;
   const QJsonValue returnValue = settings.value(QStringLiteral("return"));
@@ -812,6 +840,9 @@ bool AppState::applySettings(const QJsonObject& settings) {
   checksUpdates_ = checksUpdates;
   oscPort_ = oscPort;
   oscAllow_ = oscAllow;
+  textSize_ = textSize;
+  highContrast_ = highContrast;
+  touchMode_ = touchMode;
   rejoins_ = rejoins;
   if (language != language_) {
     language_ = language;
@@ -1053,12 +1084,40 @@ void AppState::setOscPort(int port) {
   emit settingsEdited();
 }
 
+void AppState::setTextSize(const QString& key) {
+  backhaul::TextSize size = textSize_;
+  if (!backhaul::parseTextSize(key.toStdString(), &size) || size == textSize_) return;
+  textSize_ = size;
+  emit changed();
+  emit settingsEdited();
+}
+
 void AppState::setOscAllow(const QString& text) {
   const QString kept = text.left(kMaxOscAllowLength);
   if (kept == oscAllow_) return;
   oscAllow_ = kept;
   emit changed();
   emit settingsEdited();
+}
+
+void AppState::setHighContrast(bool on) {
+  if (on == highContrast_) return;
+  highContrast_ = on;
+  emit changed();
+  emit settingsEdited();
+}
+
+void AppState::setTouchMode(bool on) {
+  if (on == touchMode_) return;
+  touchMode_ = on;
+  emit changed();
+  emit settingsEdited();
+}
+
+void AppState::flashTags() {
+  if (locked_) return;
+  tagTimer_.start();  // pressing again within the time starts it over
+  emit changed();
 }
 
 void AppState::setLocked(bool on) {
