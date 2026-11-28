@@ -36,6 +36,15 @@ ColumnLayout {
             enabled: !app.demo
             onClicked: root.identifyRequested()
         }
+        PlainButton {
+            Layout.alignment: Qt.AlignBottom
+            text: app.testPicture ? qsTr("カラーバーを止める") : qsTr("カラーバーを出す")
+            strong: app.testPicture
+            textSize: 13
+            implicitHeight: 40
+            color: app.testPicture ? Theme.ink : Theme.control
+            onClicked: app.testPicture = !app.testPicture
+        }
     }
 
     Text {

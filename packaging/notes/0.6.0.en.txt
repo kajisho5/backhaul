@@ -2,4 +2,5 @@ New: protecting the sound, and a word before the licence ends.
 - Output protection: no output channel goes above -1 dB; the level is turned down only for the moments that would go over (nothing is delayed). It can be switched off under "Audio output" in the settings.
 - Each slot's "Sound to the venue" can be held. Its meter keeps moving while it is held.
 - Level meters show the loudest point of the last moment as a line and a number (dB).
+- Colour bars: from "Video output" in the settings, every picture output can show colour bars with its slot's name.
 - From seven days before a licence ends, a strip says so (not for subscriptions that renew by themselves). "Plans and prices" opens the sales site.

@@ -957,6 +957,12 @@ void AppState::setSendQuality(int quality) {
   emit settingsEdited();
 }
 
+void AppState::setTestPicture(bool on) {
+  if (on == testPicture_) return;
+  testPicture_ = on;
+  emit changed();
+}
+
 void AppState::setLimitOutputs(bool on) {
   if (on == limitOutputs_) return;
   limitOutputs_ = on;

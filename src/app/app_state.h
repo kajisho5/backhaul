@@ -49,6 +49,9 @@ class AppState : public QObject {
   // The show lock: while on, the screen offers nothing that could stop the show by a slip
   // of the hand (settings, role, leaving, devices, assignments). Never saved.
   Q_PROPERTY(bool locked READ locked WRITE setLocked NOTIFY changed)
+  // Colour bars with the slot's name on every picture output, for lining up the switcher.
+  // Never kept: a restart always comes back with the pictures.
+  Q_PROPERTY(bool testPicture READ testPicture WRITE setTestPicture NOTIFY changed)
   // Whether this PC joins the meeting again by itself after the line dropped.
   Q_PROPERTY(bool rejoins READ rejoins WRITE setRejoins NOTIFY changed)
   Q_PROPERTY(bool sendsVideo READ sendsVideo NOTIFY roleChanged)
@@ -121,6 +124,8 @@ class AppState : public QObject {
   // Stereo needs "original" or "music": with speech processing the meeting sends one side only.
   bool sendStereo() const { return sendStereo_ && sendQuality_ != 0; }
   bool limitOutputs() const { return limitOutputs_; }
+  bool testPicture() const { return testPicture_; }
+  void setTestPicture(bool on);
   void setLimitOutputs(bool on);
   void setSendStereo(bool stereo);
   bool sendsAudio() const { return backhaul::sendsAudio(role_, returnInAll_); }
@@ -270,6 +275,7 @@ class AppState : public QObject {
   int sendQuality_ = 0;
   bool sendStereo_ = false;
   bool limitOutputs_ = true;
+  bool testPicture_ = false;
   QString videoDeviceName_;
   bool returnAsShare_ = false;
   QString language_ = QStringLiteral("en");

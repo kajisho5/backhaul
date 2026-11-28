@@ -223,6 +223,14 @@ int main(int argc, char* argv[]) {
       CHECK(!again.applySettings(wrong));
     }
     a.setHeld(0, false);
+    // Colour bars are never kept: a restart always comes back with the pictures.
+    a.setTestPicture(true);
+    {
+      AppState again;
+      CHECK(a.testPicture() && again.applySettings(a.settingsJson()) && !again.testPicture());
+      CHECK(!QJsonDocument(a.settingsJson()).toJson().contains("testPicture"));
+    }
+    a.setTestPicture(false);
     CHECK(!a.settingsJson().value(QStringLiteral("slots")).toArray()[0].toObject().contains(QStringLiteral("held")));
 
     AppState b;
