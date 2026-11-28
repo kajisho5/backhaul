@@ -1,0 +1,2 @@
+- Added remote control by OSC: a control surface or other software can set a slot's level, hold its sound and select it, and nothing else. It is off by default and cannot be switched on without allowed PC addresses or a password (Settings > Remote control (OSC)).
+- Added the tally: a slot whose picture is on an output gets a red frame and the word "ON AIR".

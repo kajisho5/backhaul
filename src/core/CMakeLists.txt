@@ -6,6 +6,7 @@ add_library(backhaul_core STATIC
   line_quality.cpp
   mic_feed.cpp
   nv12.cpp
+  osc.cpp
   output_limiter.cpp
   preshow_check.cpp
   quality_policy.cpp

@@ -10,6 +10,7 @@ add_library(backhaul_app_state STATIC
   gate_client.cpp gate_client.h
   licence_controller.cpp licence_controller.h
   meeting_controller.cpp meeting_controller.h
+  osc_controller.cpp osc_controller.h
   return_controller.cpp return_controller.h
   demo_source.cpp demo_source.h
   dictionary_translator.cpp dictionary_translator.h dictionary_en.cpp
@@ -88,6 +89,7 @@ qt_add_qml_module(backhaul
     qml/PickLine.qml
     qml/SettingsProject.qml
     qml/SettingsSoftware.qml
+    qml/SettingsOsc.qml
     qml/RecoverStrip.qml
     qml/SettingsCheck.qml
     qml/UpdateStrip.qml
@@ -137,6 +139,13 @@ if(BUILD_TESTING)
   backhaul_warnings(meeting_controller_tests app)
   add_test(NAME meeting_controller_tests COMMAND meeting_controller_tests)
   set_tests_properties(meeting_controller_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+  add_executable(osc_controller_tests ${CMAKE_SOURCE_DIR}/tests/app/test_osc_controller.cpp)
+  target_include_directories(osc_controller_tests PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+  target_link_libraries(osc_controller_tests PRIVATE backhaul_app_state)
+  backhaul_warnings(osc_controller_tests app)
+  add_test(NAME osc_controller_tests COMMAND osc_controller_tests)
+  set_tests_properties(osc_controller_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
   add_executable(plugin_controller_tests ${CMAKE_SOURCE_DIR}/tests/app/test_plugin_controller.cpp)
   target_include_directories(plugin_controller_tests PRIVATE ${CMAKE_SOURCE_DIR}/tests)

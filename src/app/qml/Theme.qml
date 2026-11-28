@@ -15,6 +15,8 @@ QtObject {
     readonly property color muted: "#ffc83d"
     readonly property color unstable: "#ff8552"
     readonly property color lost: "#ff4d5e"
+    // The tally: this slot's picture is on an output. Deeper than "lost" so the two are not mixed up.
+    readonly property color tally: "#d8222f"
 
     function stateColor(state) {
         switch (state) {
