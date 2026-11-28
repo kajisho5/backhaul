@@ -95,6 +95,7 @@ Flickable {
                                     Layout.fillWidth: true
                                     label: channel.index + 1
                                     level: channel.modelData
+                                    limited: audio.outputLimited[channel.index] === true
                                 }
                                 PlainButton {
                                     text: channel.sounding ? qsTr("停止") : qsTr("鳴らす")

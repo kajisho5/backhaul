@@ -34,6 +34,8 @@ class AudioController : public QObject {
   Q_PROPERTY(QString problem READ problem NOTIFY changed)
   // Level of each output channel of the running device, 0..1 (same scale as the slot meters).
   Q_PROPERTY(QVariantList outputLevels READ outputLevels NOTIFY levelsChanged)
+  // Per output channel: true while the protection has been turning it down (held a moment).
+  Q_PROPERTY(QVariantList outputLimited READ outputLimited NOTIFY levelsChanged)
   // Recording side (sound sent into the meeting). Entry 0 is "not used". With ASIO the
   // entries are input pairs of the running output device; otherwise Windows recording devices.
   Q_PROPERTY(bool micAvailable READ micAvailable NOTIFY changed)
@@ -80,6 +82,7 @@ class AudioController : public QObject {
   int deviceIndex() const { return deviceIndex_; }
   QString problem() const { return problem_; }
   QVariantList outputLevels() const { return outputLevels_; }
+  QVariantList outputLimited() const { return outputLimited_; }
   bool micAvailable() const;
   QStringList micNames() const;
   int micIndex() const { return micIndex_; }
@@ -198,6 +201,8 @@ class AudioController : public QObject {
   bool mainBack_ = false;  // ...and the main one was seen again
   QTimer timer_;
   QVariantList outputLevels_;
+  QVariantList outputLimited_;
+  int limitedTicks_[backhaul::AudioMixer::kMaxChannels] = {};  // meter ticks the sign stays on
   std::uint32_t testMask_ = 0;
   int testKind_ = 0;
   int testLevelDb_ = static_cast<int>(backhaul::TestTone::kDefaultDb);

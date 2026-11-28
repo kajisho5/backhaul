@@ -232,6 +232,12 @@ void AppState::setFreezeOnLoss(int row, bool freeze) {
   edited(row);
 }
 
+void AppState::setHeld(int row, bool held) {
+  if (row < 0 || row >= slots_.rows().size() || slots_.rows()[row].held == held) return;
+  slots_.update(row, [held](SlotRow& r) { r.held = held; });
+  edited(row);
+}
+
 void AppState::assignToSelected(int participantRow) { assignTo(selected_, participantRow); }
 
 void AppState::assignTo(int slot, int participantRow) {
@@ -388,6 +394,7 @@ QJsonObject AppState::settingsJson() const {
     slot[QStringLiteral("freezeOnLoss")] = r.situation.onDisconnect == backhaul::DisconnectPolicy::Freeze;
     slot[QStringLiteral("gainDb")] = r.gainDb;
     slot[QStringLiteral("delayMs")] = r.delayMs;
+    if (r.held) slot[QStringLiteral("held")] = true;
     slot[QStringLiteral("channels")] = channels;
     if (isShare(r)) slot[QStringLiteral("cropTo169")] = r.cropTo169;
     slotArray.push_back(slot);
@@ -400,6 +407,7 @@ QJsonObject AppState::settingsJson() const {
   audio[QStringLiteral("sendQuality")] =
       sendQuality_ == 2 ? QStringLiteral("music") : sendQuality_ == 1 ? QStringLiteral("original") : QStringLiteral("speech");
   audio[QStringLiteral("sendStereo")] = sendStereo_;
+  audio[QStringLiteral("limit")] = limitOutputs_;
 
   QJsonObject root;
   root[QStringLiteral("format")] = 1;
@@ -456,6 +464,13 @@ bool AppState::applySettings(const QJsonObject& settings) {
     if (!spareValue.isString()) return false;
     spareDevice = spareValue.toString().left(kMaxZoomNameLength);
   }
+  // The protection of the outputs: absent in files written before it existed (then on).
+  bool limit = true;
+  const QJsonValue limitValue = audio.value(QStringLiteral("limit"));
+  if (!limitValue.isUndefined()) {
+    if (!limitValue.isBool()) return false;
+    limit = limitValue.toBool();
+  }
   // Sending side: absent in files written before the sound role existed.
   QString micDevice;
   int sendQuality = 0;
@@ -499,6 +514,9 @@ bool AppState::applySettings(const QJsonObject& settings) {
     if (!(gainDb >= kMinGainDb && gainDb <= kMaxGainDb) || !(delayMs >= 0.0 && delayMs <= kMaxDelayMs)) return false;
     r.gainDb = std::round(gainDb * 2.0) / 2.0;
     r.delayMs = static_cast<int>(std::lround(delayMs));
+    const QJsonValue held = slot.value(QStringLiteral("held"));  // absent in older files and when not held
+    if (!held.isUndefined() && !held.isBool()) return false;
+    r.held = held.toBool(false);
     const QJsonArray channelArray = channels.toArray();
     for (const QJsonValue& ch : channelArray) {
       const int n = ch.toInt(0);
@@ -670,6 +688,7 @@ bool AppState::applySettings(const QJsonObject& settings) {
   micDeviceName_ = micDevice;
   sendQuality_ = sendQuality;
   sendStereo_ = sendStereo;
+  limitOutputs_ = limit;
   selected_ = 0;
   emit selectedChanged();
   emit changed();
@@ -714,6 +733,7 @@ void AppState::loadDefaults() {
   micDeviceName_.clear();
   sendQuality_ = 0;
   sendStereo_ = false;
+  limitOutputs_ = true;
   selected_ = 0;
   emit selectedChanged();
   emit changed();
@@ -933,6 +953,13 @@ void AppState::setMicDeviceName(const QString& name) {
 void AppState::setSendQuality(int quality) {
   if (quality < 0 || quality > 2 || quality == sendQuality_) return;
   sendQuality_ = quality;
+  emit changed();
+  emit settingsEdited();
+}
+
+void AppState::setLimitOutputs(bool on) {
+  if (on == limitOutputs_) return;
+  limitOutputs_ = on;
   emit changed();
   emit settingsEdited();
 }

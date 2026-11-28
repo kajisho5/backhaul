@@ -164,6 +164,30 @@ ColumnLayout {
         font.family: app.sansFamily; font.pixelSize: 13
     }
 
+    // The protection of the outputs.
+    RowLayout {
+        Layout.fillWidth: true
+        Layout.bottomMargin: 6
+        spacing: 16
+        Text { text: qsTr("出力の保護"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 15; font.bold: true }
+        Segmented {
+            Accessible.name: qsTr("出力の保護")
+            firstText: qsTr("入")
+            secondText: qsTr("切")
+            first: app.limitOutputs
+            onChosen: (first) => app.limitOutputs = first
+        }
+        Item { Layout.fillWidth: true }
+    }
+    Text {
+        Layout.fillWidth: true
+        Layout.maximumWidth: 860
+        Layout.bottomMargin: 28
+        wrapMode: Text.WordWrap
+        text: qsTr("どのchも −1 dB（音の最大の手前）を超えないよう、超えそうな瞬間だけ音量を下げます。音は遅れません。働いたchは、音声の役割の画面でメーターが赤くなります。")
+        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+    }
+
     Text { text: qsTr("割り当て表"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 15; font.bold: true; Layout.bottomMargin: 6 }
     Text {
         Layout.fillWidth: true

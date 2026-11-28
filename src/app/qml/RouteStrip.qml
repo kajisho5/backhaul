@@ -27,19 +27,21 @@ Rectangle {
                     required property double level
                     required property double gainDb
                     required property int delayMs
+                    required property bool held
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
                     spacing: 6
                     RowLayout {
                         Layout.fillWidth: true
                         Text { Layout.fillWidth: true; text: number + "　" + label; elide: Text.ElideRight; color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 12 }
-                        Text { text: channelText.length > 0 ? channelText : "—"; color: Theme.mute; font.family: app.monoFamily; font.pixelSize: 12 }
+                        Text { text: held ? qsTr("音止め") : channelText.length > 0 ? channelText : "—"; color: held ? Theme.ink : Theme.mute; font.family: held ? app.sansFamily : app.monoFamily; font.pixelSize: 12; font.bold: held }
                     }
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 8
                         color: "#1d2024"
-                        Rectangle { height: parent.height; width: parent.width * Math.max(0, Math.min(1, level)); color: Theme.ok }
+                        // Held: the meter still shows what arrives, greyed, since none of it goes out.
+                        Rectangle { height: parent.height; width: parent.width * Math.max(0, Math.min(1, level)); color: held ? Theme.mute : Theme.ok }
                     }
                     Text {
                         text: (gainDb > 0 ? "+" : "") + gainDb.toFixed(1) + " dB・" + delayMs + " ms"

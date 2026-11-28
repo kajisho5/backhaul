@@ -521,6 +521,12 @@ const DictionaryEntry kEnglish[] = {
     {"プロジェクトを開く", "Open project"},
     {"保存できませんでした：%1", "Could not save: %1"},
     {"本番ログ", "Show log"},
+    {"会場へ出す音", "Sound to the venue"},
+    {"出す", "Send"},
+    {"（保護が働いています）", " (protection at work)"},
+    {"音止め", "Held"},
+    {"出力の保護", "Output protection"},
+    {"どのchも −1 dB（音の最大の手前）を超えないよう、超えそうな瞬間だけ音量を下げます。音は遅れません。働いたchは、音声の役割の画面でメーターが赤くなります。", "No channel goes above -1 dB (just under full level): the level is turned down only for the moments that would go over. Nothing is delayed. On the sound role's screen, the meter of a channel this happened to turns red."},
     {"会議に入った・出た時刻、参加者の出入り、音声の機器が止まった時刻を記録しています。表計算ソフトで開けるCSVファイルに書き出せます。記録はこのPCの中だけにあり、backhaul を閉じると消えます。", "When this PC went into the meeting and came out, who came and went, and when the audio device stopped are written down here. You can save them as a CSV file that opens in a spreadsheet. The log stays on this PC and is gone when backhaul is closed."},
     {"CSVで書き出す", "Save as CSV"},
     {"%1件", "%1 lines"},
@@ -608,5 +614,6 @@ const DictionaryOverride kEnglishByScreen[] = {
     {"ParticipantList", "参加者", "Participants"},
     {"SettingsScreen", "枠", "Slots"},
     {"RoleAudio", "人", "Person"},
+    {"DetailPanel", "止める", "Hold"},
 };
 const std::size_t kEnglishByScreenCount = sizeof(kEnglishByScreen) / sizeof(kEnglishByScreen[0]);

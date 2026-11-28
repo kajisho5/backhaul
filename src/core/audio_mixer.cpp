@@ -23,6 +23,7 @@ struct AudioMixer::Source {
   std::atomic<float> gain{1.0f};
   std::atomic<int> delaySamples{0};
   std::atomic<std::uint32_t> channels{0};
+  std::atomic<bool> held{false};
   std::atomic<float> peak{0.0f};
   EffectChain effects;
 
@@ -99,6 +100,11 @@ void AudioMixer::setChannels(int source, std::uint32_t mask) {
   sources_[static_cast<std::size_t>(source)]->channels.store(mask, std::memory_order_relaxed);
 }
 
+void AudioMixer::setHeld(int source, bool held) {
+  if (source < 0 || source >= sources()) return;
+  sources_[static_cast<std::size_t>(source)]->held.store(held, std::memory_order_relaxed);
+}
+
 EffectChain* AudioMixer::effects(int source) {
   if (source < 0 || source >= sources()) return nullptr;
   return &sources_[static_cast<std::size_t>(source)]->effects;
@@ -151,7 +157,9 @@ void AudioMixer::render(float* out, std::size_t frames, int channels) {
 
     const std::uint32_t mask = s.channels.load(std::memory_order_relaxed);
     const float gain = s.gain.load(std::memory_order_relaxed);
-    if (mask == 0 || gain == 0.0f) continue;
+    // Held: everything up to here still ran (delay and effects keep their state), so
+    // letting it out again is not a jump.
+    if (mask == 0 || gain == 0.0f || s.held.load(std::memory_order_relaxed)) continue;
     for (std::size_t c = 0; c < ch && c < static_cast<std::size_t>(kMaxChannels); ++c) {
       if ((mask & (std::uint32_t{1} << c)) == 0) continue;
       for (std::size_t i = 0; i < frames; ++i) out[i * ch + c] += scratch_[i] * gain;
@@ -159,6 +167,7 @@ void AudioMixer::render(float* out, std::size_t frames, int channels) {
   }
 
   tone_.addTo(out, frames, channels);
+  limiter_.process(out, frames, channels);
 
   for (std::size_t c = 0; c < ch && c < static_cast<std::size_t>(kMaxChannels); ++c) {
     float peak = 0.0f;

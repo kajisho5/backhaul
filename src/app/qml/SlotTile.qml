@@ -15,6 +15,7 @@ Item {
     required property bool isShare
     required property string sizeText
     required property double level
+    required property bool held
 
     property bool quiet: false
     signal picked()
@@ -114,6 +115,14 @@ Item {
                         elide: Text.ElideRight
                         color: root.selected ? Theme.bg : Theme.ink
                         font.family: app.sansFamily; font.pixelSize: 15; font.bold: true
+                    }
+                    Rectangle {  // the operator keeps this slot's sound from going out
+                        visible: root.held
+                        color: "transparent"
+                        border.width: 1
+                        border.color: root.selected ? Theme.bg : Theme.ink
+                        implicitWidth: heldText.implicitWidth + 16; implicitHeight: 22
+                        Text { id: heldText; anchors.centerIn: parent; text: qsTr("音止め"); color: root.selected ? Theme.bg : Theme.ink; font.family: app.sansFamily; font.pixelSize: 12; font.bold: true }
                     }
                     Rectangle {
                         visible: root.alsoMuted

@@ -141,6 +141,9 @@ void testRows() {
   AppState a;
   a.loadDefaults();
   a.setRole(QStringLiteral("audio"));
+  // The levels below are read at the output and go up to full level (four effects that
+  // double): the protection of the outputs would rightly turn that down. It has tests of its own.
+  a.setLimitOutputs(false);
   AudioController audio(a, std::make_unique<SilentOutput>(), nullptr, std::unique_ptr<backhaul::AudioInput>(new TapMic));
   FakeHost* host = newHost(eq, suite);
   PluginController plugins(a, audio.mixer(), audio.micEffects(), std::unique_ptr<backhaul::PluginHost>(host));

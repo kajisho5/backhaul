@@ -34,6 +34,8 @@ class AppState : public QObject {
   Q_PROPERTY(QString micDeviceName READ micDeviceName NOTIFY changed)
   Q_PROPERTY(int sendQuality READ sendQuality WRITE setSendQuality NOTIFY changed)
   Q_PROPERTY(bool sendStereo READ sendStereo WRITE setSendStereo NOTIFY changed)
+  // The protection of the outputs (see core/output_limiter.h). On unless switched off.
+  Q_PROPERTY(bool limitOutputs READ limitOutputs WRITE setLimitOutputs NOTIFY changed)
   Q_PROPERTY(bool sendsAudio READ sendsAudio NOTIFY roleChanged)
   Q_PROPERTY(bool playsAudio READ playsAudio NOTIFY roleChanged)
   // Picture sent into the meeting (the return role): the capture device by name, and
@@ -118,6 +120,8 @@ class AppState : public QObject {
   void setSendQuality(int quality);
   // Stereo needs "original" or "music": with speech processing the meeting sends one side only.
   bool sendStereo() const { return sendStereo_ && sendQuality_ != 0; }
+  bool limitOutputs() const { return limitOutputs_; }
+  void setLimitOutputs(bool on);
   void setSendStereo(bool stereo);
   bool sendsAudio() const { return backhaul::sendsAudio(role_, returnInAll_); }
   bool playsAudio() const { return backhaul::playsAudio(role_); }
@@ -200,6 +204,8 @@ class AppState : public QObject {
   Q_INVOKABLE void nudgeGain(int row, int steps);
   Q_INVOKABLE void nudgeDelay(int row, int steps);
   Q_INVOKABLE void setFreezeOnLoss(int row, bool freeze);
+  // Keeps a slot's sound from going out, or lets it out again.
+  Q_INVOKABLE void setHeld(int row, bool held);
   // Puts participant `participantRow` into the selected slot (replacing whoever was there).
   Q_INVOKABLE void assignToSelected(int participantRow);
   // Settings screen. Channels are 1-based and limited to the device's channel count.
@@ -263,6 +269,7 @@ class AppState : public QObject {
   QString spareDeviceName_;
   int sendQuality_ = 0;
   bool sendStereo_ = false;
+  bool limitOutputs_ = true;
   QString videoDeviceName_;
   bool returnAsShare_ = false;
   QString language_ = QStringLiteral("en");
