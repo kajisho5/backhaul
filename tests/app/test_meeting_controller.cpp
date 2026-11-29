@@ -421,6 +421,77 @@ static void testShowLog() {
 }
 
 // The project file (what is saved and opened as one file): never the Zoom keys, the passcode, the ZAK or a licence.
+// The slot lines and the level measurements of the show log, and the report made from them.
+static void testShowReportLog() {
+  using backhaul::LogKind;
+  ZoomCredentials saved{QStringLiteral("SampleClientId_01"), QStringLiteral("sample-secret")};
+  AppState a;
+  a.loadDefaults();
+  a.setRole(QStringLiteral("all"));
+  a.setMeetingId(QStringLiteral("123 4567 8901"));
+  a.setZoomName(0, QStringLiteral("Kakuu Ichiro"));
+  FrameStore frames;
+  auto* client = new ScriptedClient;
+  MeetingController m(a, frames, std::unique_ptr<backhaul::MeetingClient>(client), std::make_unique<MemoryCredentials>(&saved));
+  qint64 now = 1'800'000'000'000;
+  LogController log(a, m, nullptr, [&now] { return now; });
+  Participant self = person(1, "backhaul");
+  self.isSelf = true;
+  auto kinds = [&log] {
+    std::vector<LogKind> out;
+    for (const backhaul::LogEntry& e : log.log().entries()) out.push_back(e.kind);
+    return out;
+  };
+
+  m.join();
+  client->events->onMeetingState(MeetingState::Receiving, {});
+  client->events->onParticipants({self, person(10, "Kakuu Ichiro")});
+  CHECK(slotData(a, 0, SlotModel::StateRole).toString() == QStringLiteral("ok"));
+  // Sound is measured while the person is in the slot: loud, then 20 seconds of silence.
+  for (int i = 0; i < 10; ++i, now += 100) log.measure(0, 0.1f);
+  for (int i = 0; i < 200; ++i, now += 100) log.measure(0, 0.0f);
+  log.measure(4, 0.5f);   // the slide slot is not a person's slot: nothing kept
+  log.measure(99, 0.5f);  // a row that does not exist
+  // The person goes out of reach for one minute and comes back.
+  now += 1000;
+  client->events->onParticipants({self});
+  CHECK(slotData(a, 0, SlotModel::StateRole).toString() == QStringLiteral("lost"));
+  // (The people list follows the slot, so the slot's line is not always the last one.)
+  auto count = [&kinds](LogKind kind) {
+    const std::vector<LogKind> all = kinds();
+    return static_cast<int>(std::count(all.begin(), all.end(), kind));
+  };
+  auto lineOf = [&log](LogKind kind) {
+    for (auto it = log.log().entries().rbegin(); it != log.log().entries().rend(); ++it) {
+      if (it->kind == kind) return *it;
+    }
+    return backhaul::LogEntry{};
+  };
+  CHECK(count(LogKind::SlotLost) == 1 && lineOf(LogKind::SlotLost).slot == 1 && lineOf(LogKind::SlotLost).who == "Kakuu Ichiro");
+  now += 60'000;
+  client->events->onParticipants({self, person(10, "Kakuu Ichiro")});
+  CHECK(count(LogKind::SlotBack) == 1 && lineOf(LogKind::SlotBack).slot == 1 && lineOf(LogKind::SlotBack).atMs - lineOf(LogKind::SlotLost).atMs == 60'000);
+
+  // This PC itself leaves: the slots empty together, and that is nobody's disconnection.
+  const int before = count(LogKind::SlotLost);
+  m.leave();
+  client->events->onMeetingState(MeetingState::Idle, {});
+  CHECK(count(LogKind::SlotLost) == before);
+  CHECK(kinds().back() == LogKind::MeetingLeft);
+
+  const QString text = QString::fromUtf8(log.reportCsv());
+  CHECK(text.startsWith(QString::fromUtf8("\xEF\xBB\xBF")) || text.startsWith(QChar(0xFEFF)));
+  CHECK(text.contains(QStringLiteral("1,Kakuu Ichiro,1,0:01:00,-20.0,-20.0,0:00:20,0:00:20,")));
+  CHECK(text.contains(QStringLiteral("警告の回数 / Warnings,0")));
+  const QString path = QDir::temp().filePath(QStringLiteral("backhaul-report-test-%1.csv").arg(QCoreApplication::applicationPid()));
+  CHECK(log.saveReportTo(path) && !log.failed() && log.message().contains(QStringLiteral("backhaul-report-test")));
+  QFile written(path);
+  CHECK(written.open(QIODevice::ReadOnly) && written.readAll() == log.reportCsv());
+  written.close();
+  QFile::remove(path);
+  CHECK(!log.saveReportTo(QDir::temp().filePath(QStringLiteral("no-such-folder-otter/x.csv"))) && log.failed());
+}
+
 static void testProjectKeepsSecrets() {
   ZoomCredentials saved{QStringLiteral("SampleClientId_01"), QStringLiteral("sample-client-secret")};
   AppState a;
@@ -2077,6 +2148,7 @@ int main(int argc, char* argv[]) {
   testNameMatching();
   testSlotMoved();
   testShowLog();
+  testShowReportLog();
   testDiagnostics();
   testProjectKeepsSecrets();
   testResume();

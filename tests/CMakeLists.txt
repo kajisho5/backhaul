@@ -25,6 +25,7 @@ add_executable(core_tests
   test_route_matrix.cpp
   test_sdk_token.cpp
   test_show_log.cpp
+  test_show_report.cpp
   test_slot_output.cpp
   test_slot_recorder.cpp
   test_test_tone.cpp

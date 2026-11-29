@@ -24,6 +24,7 @@ add_library(backhaul_core STATIC
   sdk_token.cpp
   sha256.cpp
   show_log.cpp
+  show_report.cpp
   slot_order.cpp
   slot_output.cpp
   slot_recorder.cpp

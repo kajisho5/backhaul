@@ -20,13 +20,13 @@ void testMenuRules() {
   for (const MenuEntry& e : menuEntries()) CHECK(menuEnabled(e.id, ready));
 
   // Under the show lock only these stay pressable: they change nothing about the set-up.
-  const std::set<std::string> openWhenLocked = {"file.log", "file.diagnostics", "file.quit"};
+  const std::set<std::string> openWhenLocked = {"file.log", "file.report", "file.diagnostics", "file.quit"};
   for (const MenuEntry& e : menuEntries()) {
     CHECK(menuEnabled(e.id, locked) == (openWhenLocked.count(std::string(e.id)) > 0));
   }
   // Project: open and save are shut by the lock, the log is not.
   CHECK(!menuEnabled("file.open", locked) && !menuEnabled("file.save", locked));
-  CHECK(menuEnabled("file.log", locked));
+  CHECK(menuEnabled("file.log", locked) && menuEnabled("file.report", locked));
   // Every settings page, the role, the language and the help entries that lead to a page are shut.
   for (std::string_view key : settingsPageKeys()) CHECK(!menuEnabled(std::string("settings.") + std::string(key), locked));
   CHECK(!menuEnabled("settings.role", locked) && !menuEnabled("language.en", locked) && !menuEnabled("language.ja", locked));
@@ -45,10 +45,10 @@ void testMenuRules() {
 
   // No file windows: nothing that needs one. An empty log has nothing to save.
   CHECK(!menuEnabled("file.open", noWindows) && !menuEnabled("file.save", noWindows));
-  CHECK(!menuEnabled("file.log", noWindows) && !menuEnabled("file.diagnostics", noWindows));
+  CHECK(!menuEnabled("file.log", noWindows) && !menuEnabled("file.report", noWindows) && !menuEnabled("file.diagnostics", noWindows));
   MenuContext emptyLog = ready;
   emptyLog.hasLog = false;
-  CHECK(!menuEnabled("file.log", emptyLog) && menuEnabled("file.diagnostics", emptyLog));
+  CHECK(!menuEnabled("file.log", emptyLog) && !menuEnabled("file.report", emptyLog) && menuEnabled("file.diagnostics", emptyLog));
 
   // An id that is not in the table is never pressable.
   CHECK(!menuEnabled("file.nothing", ready) && !menuEnabled("", ready));

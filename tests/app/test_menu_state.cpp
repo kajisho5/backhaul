@@ -28,13 +28,13 @@ int main(int argc, char* argv[]) {
 
   // Ready for the show: the project can be opened and saved, an empty log cannot be saved.
   CHECK(on(menu, "file.open") && on(menu, "file.save") && on(menu, "file.diagnostics") && on(menu, "file.quit"));
-  CHECK(!on(menu, "file.log"));
+  CHECK(!on(menu, "file.log") && !on(menu, "file.report"));
   CHECK(on(menu, "settings.audio") && on(menu, "settings.role") && on(menu, "help.about") && on(menu, "strip.colorbars"));
 
   // The log gets a line: it can be saved. The screen is told once.
   logLines = 3;
   menu.refresh();
-  CHECK(on(menu, "file.log") && changes == 1);
+  CHECK(on(menu, "file.log") && on(menu, "file.report") && changes == 1);
   menu.refresh();  // nothing is different: nothing is said
   CHECK(changes == 1);
 
@@ -51,7 +51,7 @@ int main(int argc, char* argv[]) {
   CHECK(changes >= 1);
   CHECK(!on(menu, "file.open") && !on(menu, "file.save") && !on(menu, "settings.role") && !on(menu, "settings.check"));
   CHECK(!on(menu, "language.en") && !on(menu, "help.update") && !on(menu, "strip.grid") && !on(menu, "strip.colorbars") && !on(menu, "strip.numbers"));
-  CHECK(on(menu, "file.log") && on(menu, "file.diagnostics") && on(menu, "file.quit"));
+  CHECK(on(menu, "file.log") && on(menu, "file.report") && on(menu, "file.diagnostics") && on(menu, "file.quit"));
   app.setLocked(false);
   CHECK(on(menu, "file.open") && on(menu, "settings.check") && on(menu, "strip.numbers"));
 
