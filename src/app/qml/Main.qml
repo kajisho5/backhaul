@@ -26,9 +26,20 @@ Window {
     Binding { target: Theme; property: "textScale"; value: app.textScale }
     Binding { target: Theme; property: "highContrast"; value: app.highContrast }
     Binding { target: Theme; property: "touch"; value: app.touchMode }
-    // One key puts each output's number and name on it for a few seconds (see AppState::flashTags).
-    // It works from any of the program's windows, the outputs included.
-    Shortcut { sequence: "F2"; context: Qt.ApplicationShortcut; onActivated: app.flashTags() }
+    // The keys of the menu bar's entries (Ctrl+O, ... and F2, which puts each output's number
+    // and name on it for a few seconds: AppState::flashTags). They are shut when the entry is
+    // shut (the show lock, a meeting). F2 works from any of the program's windows, the outputs
+    // included; the others only while the operator screen is the one in front.
+    Instantiator {
+        model: Object.keys(menuState.keys)
+        delegate: Shortcut {
+            required property string modelData
+            sequence: menuState.keys[modelData]
+            context: Qt.ApplicationShortcut
+            enabled: menuState.enabled[modelData] === true && (modelData === "strip.numbers" || operatorShown)
+            onActivated: win.runMenu(modelData)
+        }
+    }
 
     // Set from the command line for pictures of the settings pages.
     property bool settingsOpen: false
@@ -44,6 +55,64 @@ Window {
     // The role question: always while no role is chosen, otherwise when asked for.
     property bool roleOpen: false
     readonly property bool roleAsked: !settingsOpen && (roleOpen || app.role.length === 0)
+    // The operator screen (with the menu bar) is the one in front.
+    readonly property bool operatorShown: !settingsOpen && !roleAsked
+
+    // The open menu of the top bar ("file", "settings", "help"; "" for none) and where it starts.
+    property string openMenu: ""
+    property real menuX: 0
+    onOperatorShownChanged: openMenu = ""
+    readonly property bool locked: app.locked
+    onLockedChanged: if (locked && openMenu === "settings") openMenu = ""
+
+    // What the entries of the menu bar do. Each is looked at again here: the key and the
+    // menu both come through, and neither may do what the entry has shut.
+    property string watching: ""
+    function runMenu(id) {
+        openMenu = ""
+        if (menuState.enabled[id] !== true) return
+        switch (id) {
+        case "file.open": watching = "project"; project.open(); watching = ""; break
+        case "file.save": watching = "project"; project.save(); watching = ""; break
+        case "file.log": {
+            const before = showLog.message
+            showLog.save()
+            if (showLog.message !== before) result.show(showLog.message, showLog.failed)
+            break
+        }
+        case "file.diagnostics": {
+            const before = diagnostics.message
+            diagnostics.save()
+            if (diagnostics.message !== before) result.show(diagnostics.message, diagnostics.failed)
+            break
+        }
+        case "file.quit": win.close(); break
+        case "settings.role": roleOpen = true; break
+        case "language.en": app.language = "en"; break
+        case "language.ja": app.language = "ja"; break
+        // There is no window of its own for the version or the licence: they are on these pages.
+        case "help.update":
+        case "help.about": openSettings("software"); break
+        case "help.licence": openSettings("zoom"); break
+        case "strip.colorbars": app.testPicture = !app.testPicture; break
+        case "strip.numbers": app.flashTags(); break
+        default:
+            if (id.indexOf("settings.") === 0) openSettings(id.substring(9))
+        }
+    }
+    // For pictures (--menu): opens a menu once the top bar is laid out.
+    property string pictureMenu: ""
+    function showMenuForPicture(key) { pictureMenu = key; pictureMenuTimer.start() }
+    Timer {
+        id: pictureMenuTimer
+        interval: 300
+        onTriggered: topBar.openAt(["file", "settings", "help"].indexOf(win.pictureMenu))
+    }
+    Connections {
+        target: project
+        enabled: win.watching === "project"
+        function onChanged() { result.show(project.message, project.failed) }
+    }
 
     RoleSelect {
         anchors.fill: parent
@@ -109,9 +178,27 @@ Window {
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
-        visible: !settingsOpen && !roleAsked
+        visible: operatorShown
 
-        TopBar { Layout.fillWidth: true; onSettingsRequested: openSettings(""); onRoleRequested: if (!app.locked) roleOpen = true }
+        TopBar {
+            id: topBar
+            Layout.fillWidth: true
+            openMenu: win.openMenu
+            onMenuRequested: (name, x) => { win.menuX = x; win.openMenu = name }
+        }
+        ToolStrip {
+            Layout.fillWidth: true
+            onRoleRequested: win.runMenu("settings.role")
+            onColorBarsRequested: win.runMenu("strip.colorbars")
+            onNumbersRequested: win.runMenu("strip.numbers")
+        }
+
+        // What the last save from the File menu did.
+        ResultStrip {
+            id: result
+            Layout.fillWidth: true
+            Layout.preferredHeight: visible ? implicitHeight : 0
+        }
 
         // Something dropped out and is being brought back (the meeting, a device).
         RecoverStrip {
@@ -283,6 +370,21 @@ Window {
                 }
                 ParticipantList { Layout.fillWidth: true; Layout.fillHeight: true; slotOnShow: !win.returnPicked }
             }
+        }
+    }
+
+    // The open menu, over everything else.
+    MenuLayer {
+        anchors.fill: parent
+        z: 1000
+        openMenu: win.openMenu
+        menuX: win.menuX
+        menuTop: topBar.height
+        onTriggered: (id) => win.runMenu(id)
+        onCloseRequested: win.openMenu = ""
+        onNeighbourRequested: (step) => {
+            const order = ["file", "settings", "help"]
+            topBar.openAt((order.indexOf(win.openMenu) + step + order.length) % order.length)
         }
     }
 }

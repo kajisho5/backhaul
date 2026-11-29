@@ -6,6 +6,27 @@
 #include "dictionary_translator.h"
 
 const DictionaryEntry kEnglish[] = {
+    // Menu bar: File, Settings and Help menus, the strip under them
+    {"ファイル(F)", "File (F)"},
+    {"設定(S)", "Settings (S)"},
+    {"ヘルプ(H)", "Help (H)"},
+    {"メニュー", "Menu"},
+    {"。ロック中は開けません", ". Locked: cannot be opened"},
+    {"（新しいバージョンがあります）", " (a newer version is available)"},
+    {"[ロック中]", "[Locked]"},
+    {"本番ロック", "Show lock"},
+    {"プロジェクトを開く…", "Open project…"},
+    {"プロジェクトを保存…", "Save project…"},
+    {"本番ログを保存…", "Save show log…"},
+    {"診断ファイルを作る…", "Create diagnostics file…"},
+    {"終了", "Quit"},
+    {"役割を変える…", "Change role…"},
+    {"言語", "Language"},
+    {"更新を確かめる…", "Check for updates…"},
+    {"ライセンス…", "Licence…"},
+    {"バージョン情報…", "About this version…"},
+    {"。今は押せません", ". Not available now"},
+    {"番号を出す", "Show numbers"},
     // Display page: text size, colours, big buttons, the number over the outputs
     {"表示", "Display"},
     {"文字の大きさ", "Text size"},

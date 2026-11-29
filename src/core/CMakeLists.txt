@@ -8,6 +8,7 @@ add_library(backhaul_core STATIC
   look.cpp
   mic_feed.cpp
   name_match.cpp
+  menu_rules.cpp
   nv12.cpp
   osc.cpp
   output_limiter.cpp
