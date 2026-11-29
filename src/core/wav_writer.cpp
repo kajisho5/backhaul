@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cerrno>
 #include <cstdio>
-#include <cstring>
+#include <system_error>
 #include <filesystem>
 #include <string>
 #include <utility>
@@ -52,7 +52,7 @@ class StdioFile final : public WavFile {
                       || code == EDQUOT
 #endif
         ;
-    error_.text = code == 0 ? std::string("unknown error") : std::strerror(code);
+    error_.text = code == 0 ? std::string("unknown error") : std::generic_category().message(code);
     return false;
   }
   std::FILE* file_;
@@ -83,7 +83,7 @@ std::unique_ptr<WavFile> createWavFile(const std::string& pathUtf8, IoError* err
     const int code = errno;
     if (error != nullptr) {
       error->diskFull = code == ENOSPC;
-      error->text = code == EEXIST ? std::string("the file already exists") : std::strerror(code);
+      error->text = code == EEXIST ? std::string("the file already exists") : std::generic_category().message(code);
     }
     return nullptr;
   }
