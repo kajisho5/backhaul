@@ -1,0 +1,4 @@
+The screen now has a menu bar (File, Settings, Help) at the top.
+・The operator screen has a File / Settings / Help menu bar (save and open project, save show log, diagnostics file, every settings page, language, check for updates).
+・The state (connected, line, sound) and a large "Show lock" button are at the top right; role, one-per-output / 2x2, colour bars and "Show numbers" sit in a thin strip under the menus.
+・While the show lock is on, entries that change the set-up are shut (saving the show log and making the diagnostics file still work). Keys: Ctrl+O open, Ctrl+S save, Ctrl+R role, Ctrl+B colour bars, F5 pre-show check, F2 numbers.
