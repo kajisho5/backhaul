@@ -16,6 +16,7 @@ add_executable(core_tests
   test_osc.cpp
   test_output_limiter.cpp
   test_preshow_check.cpp
+  test_project_template.cpp
   test_quality_policy.cpp
   test_recovery.cpp
   test_resampler.cpp

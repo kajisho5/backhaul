@@ -140,6 +140,13 @@ if(BUILD_TESTING)
   add_test(NAME app_state_tests COMMAND app_state_tests)
   set_tests_properties(app_state_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+  add_executable(project_template_tests ${CMAKE_SOURCE_DIR}/tests/app/test_project_template.cpp)
+  target_include_directories(project_template_tests PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+  target_link_libraries(project_template_tests PRIVATE backhaul_app_state)
+  backhaul_warnings(project_template_tests app)
+  add_test(NAME project_template_tests COMMAND project_template_tests)
+  set_tests_properties(project_template_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
   add_executable(menu_state_tests ${CMAKE_SOURCE_DIR}/tests/app/test_menu_state.cpp)
   target_include_directories(menu_state_tests PRIVATE ${CMAKE_SOURCE_DIR}/tests)
   target_link_libraries(menu_state_tests PRIVATE backhaul_app_state)

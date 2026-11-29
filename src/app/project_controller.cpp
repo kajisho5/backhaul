@@ -39,6 +39,85 @@ void ProjectController::open() {
   if (!path.isEmpty()) openFrom(path);
 }
 
+QString ProjectController::templateTitle(const QString& id) {
+  if (id == QStringLiteral("lecture")) return T("講演会");
+  if (id == QStringLiteral("congress")) return T("学会");
+  if (id == QStringLiteral("stream")) return T("配信");
+  return id;
+}
+
+QJsonObject ProjectController::settingsFromTemplate(const QJsonObject& current, const backhaul::ProjectTemplate& tmpl) {
+  constexpr int kChannels = 32;  // the most output channels a project routes to
+  QJsonArray slotArray;
+  int person = 0, row = 0;
+  for (const backhaul::TemplateSlot& s : tmpl.entries) {
+    QJsonObject slot;
+    slot[QStringLiteral("kind")] = s.share ? QStringLiteral("share") : QStringLiteral("person");
+    if (s.share) {
+      slot[QStringLiteral("label")] = T("スライド");
+    } else {
+      ++person;
+      slot[QStringLiteral("label")] = T("演者%1").arg(person);
+    }
+    slot[QStringLiteral("zoomName")] = QString();  // who is in which slot is set up at the venue
+    slot[QStringLiteral("freezeOnLoss")] = s.freezeOnLoss;
+    slot[QStringLiteral("gainDb")] = 0;
+    slot[QStringLiteral("delayMs")] = 0;
+    // One output channel each, in order (the same as a project that was never changed).
+    QJsonArray channels;
+    if (row < kChannels) channels.push_back(row + 1);
+    slot[QStringLiteral("channels")] = channels;
+    if (s.share) slot[QStringLiteral("cropTo169")] = s.cropTo169;
+    slotArray.push_back(slot);
+    ++row;
+  }
+  QJsonObject out = current;
+  out[QStringLiteral("slots")] = slotArray;
+  out[QStringLiteral("role")] = QString::fromLatin1(backhaul::keyOf(tmpl.role));
+  out[QStringLiteral("roleScreen")] = QString();
+  QJsonObject twoShot;
+  twoShot[QStringLiteral("fill")] = tmpl.twoShotFill;
+  twoShot[QStringLiteral("solo")] = tmpl.twoShotSolo;
+  twoShot[QStringLiteral("swapped")] = tmpl.twoShotSwapped;
+  out[QStringLiteral("twoShot")] = twoShot;
+  // Which monitor shows which slot belongs to the venue, not to the template.
+  out[QStringLiteral("outputs")] = QJsonArray();
+  out[QStringLiteral("gridScreen")] = QString();
+  out[QStringLiteral("standbyText")] = QStringLiteral("SLIDE");
+  // The plug-ins of the slots belong to the slots that are gone; the one on the microphone stays.
+  const QJsonObject plugins = current.value(QStringLiteral("plugins")).toObject();
+  if (plugins.contains(QStringLiteral("mic"))) {
+    QJsonObject kept;
+    kept[QStringLiteral("mic")] = plugins.value(QStringLiteral("mic"));
+    out[QStringLiteral("plugins")] = kept;
+  } else {
+    out.remove(QStringLiteral("plugins"));
+  }
+  return out;
+}
+
+bool ProjectController::newFromTemplate(const QString& id) {
+  const QByteArray key = id.toLatin1();
+  const backhaul::ProjectTemplate* tmpl = backhaul::findProjectTemplate(std::string_view(key.constData(), static_cast<std::size_t>(key.size())));
+  if (tmpl == nullptr) {
+    say(T("ひな形を開けませんでした：「%1」というひな形はありません").arg(id), true);
+    return false;
+  }
+  plugins_.capture();  // the microphone's plug-ins as they are right now
+  if (!app_.applySettings(settingsFromTemplate(app_.settingsJson(), *tmpl))) {
+    say(T("ひな形を開けませんでした：設定の値に、このバージョンで読めないものがあります"), true);
+    return false;
+  }
+  app_.setGridMode(tmpl->grid);  // a switch of the screen, not a part of the project file
+  plugins_.restore();
+  if (afterOpen_) afterOpen_();
+  emit app_.settingsEdited();
+  app_.notifyChanged();
+  fileName_.clear();  // not a saved project yet
+  say(T("ひな形「%1」から新規作成しました。保存するまでファイルにはなりません").arg(templateTitle(id)), false);
+  return true;
+}
+
 bool ProjectController::saveTo(const QString& path) {
   plugins_.capture();  // the plug-ins' settings as they are right now
   QSaveFile file(path);  // the old file stays whole unless the new one is written completely

@@ -1,0 +1,3 @@
+- Added "New from template" (Lecture, Conference, Stream) to the File menu. It sets the role, slots and how pictures go out in one step.
+- Sound and picture devices, the Zoom set-up, the language and the look stay as they are on this PC. Nothing is a file until you save.
+- It cannot be used during the show lock or in a meeting.

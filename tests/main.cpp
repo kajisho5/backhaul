@@ -15,6 +15,7 @@ void testNameMatch();
 void testSlotOrder();
 void testNv12();
 void testPreshowCheck();
+void testProjectTemplate();
 void testQualityPolicy();
 void testRecovery();
 void testResampler();
@@ -46,6 +47,7 @@ int main() {
   testSlotOrder();
   testNv12();
   testPreshowCheck();
+  testProjectTemplate();
   testQualityPolicy();
   testRecovery();
   testResampler();

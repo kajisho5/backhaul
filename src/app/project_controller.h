@@ -8,6 +8,8 @@
 #include <QString>
 #include <functional>
 
+#include "core/project_template.h"
+
 class AppState;
 class PluginController;
 
@@ -30,6 +32,18 @@ class ProjectController : public QObject {
   // Ask for a file name with the system's window, then save or open.
   Q_INVOKABLE void save();
   Q_INVOKABLE void open();
+
+  // A new project from a template (by its id: "lecture", "congress", "stream"). The slots, the
+  // role and how the pictures go out are the template's; the sound and picture devices, the
+  // Zoom set-up, the language and the look of this PC stay as they are. Nothing is saved
+  // until the operator saves. On failure nothing is changed.
+  Q_INVOKABLE bool newFromTemplate(const QString& id);
+  // `current` (what this PC keeps now) with the template's values put in. Anything in
+  // `current` that the template does not decide, including entries this program does not
+  // know, is passed on untouched.
+  static QJsonObject settingsFromTemplate(const QJsonObject& current, const backhaul::ProjectTemplate& tmpl);
+  // The name of a template as the operator reads it.
+  static QString templateTitle(const QString& id);
 
   bool saveTo(const QString& path);
   // On failure nothing is changed: the running set-up stays as it is.

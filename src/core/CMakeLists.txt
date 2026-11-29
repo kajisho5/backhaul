@@ -13,6 +13,7 @@ add_library(backhaul_core STATIC
   osc.cpp
   output_limiter.cpp
   preshow_check.cpp
+  project_template.cpp
   quality_policy.cpp
   record_ring.cpp
   recovery.cpp
