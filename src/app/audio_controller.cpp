@@ -565,6 +565,7 @@ void AudioController::tick() {
   const auto& rows = app_.slotList()->rows();
   for (int i = 0; i < rows.size() && i < kSources; ++i) {
     const float peak = mixer_.takePeak(i);
+    emit slotPeak(i, peak);
     const double db = peak > 0.0f ? 20.0 * std::log10(static_cast<double>(peak)) : -120.0;
     const double shown = std::clamp((db + 60.0) / 60.0, 0.0, 1.0);
     const double level = std::max(shown, rows[i].level - 0.08);

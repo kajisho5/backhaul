@@ -21,6 +21,7 @@ Item {
         { id: "file.save", text: qsTr("プロジェクトを保存…") },
         { sep: true },
         { id: "file.log", text: qsTr("本番ログを保存…") },
+        { id: "file.report", text: qsTr("本番後のレポートを保存…") },
         { id: "file.diagnostics", text: qsTr("診断ファイルを作る…") },
         { sep: true },
         { id: "file.quit", text: qsTr("終了") }

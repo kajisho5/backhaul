@@ -80,6 +80,12 @@ Window {
             if (showLog.message !== before) result.show(showLog.message, showLog.failed)
             break
         }
+        case "file.report": {
+            const before = showLog.message
+            showLog.saveReport()
+            if (showLog.message !== before) result.show(showLog.message, showLog.failed)
+            break
+        }
         case "file.diagnostics": {
             const before = diagnostics.message
             diagnostics.save()

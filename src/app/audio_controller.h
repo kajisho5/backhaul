@@ -186,6 +186,8 @@ class AudioController : public QObject {
   void changed();
   void seekChanged();
   void levelsChanged();
+  // The loudest sample (0..1, before level) of one slot's sound in the last 0.1 s; for the report after the show.
+  void slotPeak(int row, float peak);
   void recordChanged();
   void testChanged();
 
