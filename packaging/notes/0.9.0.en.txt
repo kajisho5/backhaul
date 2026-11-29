@@ -1,0 +1,5 @@
+Added automatic level matching, an all-mix output channel, a post-show report and starting templates.
+・Per-slot "Auto level" (on/off and target level in the slot details; off by default). It slowly moves a voice toward the target and never lifts silence or noise (up to +12 dB up, up to -24 dB down).
+・The all-person mix can also go to a channel you choose, apart from the slots (one line in the audio output settings; off by default). A warning shows when another slot uses that channel.
+・File > "Save post-show report..." writes a CSV: show length, drops and time cut off per slot, level peak and average, long silences and warning count. Items with no record say "no record". It works while the show lock is on.
+・File > "New from template" (lecture, congress, streaming). Devices and Zoom settings stay as they are on this PC. It is shut while the show lock is on and during a meeting.

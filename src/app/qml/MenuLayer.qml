@@ -17,10 +17,16 @@ Item {
     signal neighbourRequested(int step)
 
     readonly property var fileItems: [
+        { id: "template", text: qsTr("ひな形から新規作成"), sub: [
+            { id: "file.newlecture", text: qsTr("講演会") },
+            { id: "file.newcongress", text: qsTr("学会") },
+            { id: "file.newstream", text: qsTr("配信") } ] },
+        { sep: true },
         { id: "file.open", text: qsTr("プロジェクトを開く…") },
         { id: "file.save", text: qsTr("プロジェクトを保存…") },
         { sep: true },
         { id: "file.log", text: qsTr("本番ログを保存…") },
+        { id: "file.report", text: qsTr("本番後のレポートを保存…") },
         { id: "file.diagnostics", text: qsTr("診断ファイルを作る…") },
         { sep: true },
         { id: "file.quit", text: qsTr("終了") }

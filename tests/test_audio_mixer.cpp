@@ -1,9 +1,11 @@
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <vector>
 
 #include "check.h"
 #include "core/audio_mixer.h"
+#include "core/output_limiter.h"
 
 namespace {
 
@@ -181,5 +183,131 @@ void testAudioMixer() {
     CHECK(m.takeOutputPeak(2) == 0.0f);   // nothing is sent there
     CHECK(m.takeOutputPeak(0) == 0.0f);   // asked already
     CHECK(m.takeOutputPeak(-1) == 0.0f && m.takeOutputPeak(AudioMixer::kMaxChannels) == 0.0f);
+  }
+
+  // ---- the all-mix ----
+  {  // not set (the start): sample for sample the same as before; setting it back to off too
+    const auto a = tone(48000, 440.0, 9600, 0.5);
+    auto run = [&](bool touch) {
+      AudioMixer m(3);
+      if (touch) { m.setAllMixChannel(3); m.setAllMixChannel(-1); }
+      CHECK(m.allMixChannel() == -1);
+      m.setChannels(0, 0b0001);
+      m.setChannels(1, 0b0010);
+      m.setGainDb(1, -6.0f);
+      m.push(0, a.data(), a.size(), 48000);
+      m.push(1, a.data(), a.size(), 48000);
+      m.push(2, a.data(), a.size(), 48000);  // assigned nowhere: must not be heard
+      std::vector<float> out(4800 * ch, 9.0f);
+      m.render(out.data(), 4800, ch);
+      return out;
+    };
+    const auto plain = run(false), touched = run(true);
+    CHECK(plain == touched);
+    CHECK_NEAR(rms(plain, ch, 2, 0, 4800), 0.0, 1e-9);
+    CHECK_NEAR(rms(plain, ch, 3, 0, 4800), 0.0, 1e-9);
+  }
+  {  // the sum is right: levels applied, a slot assigned nowhere still counts, own channels unchanged
+    AudioMixer m(3);
+    m.limiter().setEnabled(false);
+    m.setAllMixChannel(3);
+    m.setChannels(0, 0b0001);
+    m.setChannels(1, 0b0010);
+    m.setGainDb(1, -6.0f);
+    m.setGainDb(2, -12.0f);  // assigned to no channel
+    const auto a = tone(48000, 440.0, 9600, 0.5);
+    for (int i = 0; i < 3; ++i) m.push(i, a.data(), a.size(), 48000);
+    std::vector<float> out(4800 * ch, 9.0f);
+    m.render(out.data(), 4800, ch);
+    const double full = 0.5 / std::sqrt(2.0);
+    const double g1 = std::pow(10.0, -6.0 / 20.0), g2 = std::pow(10.0, -12.0 / 20.0);
+    CHECK_NEAR(rms(out, ch, 0, 0, 4800), full, 0.004);
+    CHECK_NEAR(rms(out, ch, 1, 0, 4800), full * g1, 0.003);
+    CHECK_NEAR(rms(out, ch, 2, 0, 4800), 0.0, 1e-9);
+    CHECK_NEAR(rms(out, ch, 3, 0, 4800), full * (1.0 + g1 + g2), 0.005);
+    CHECK_NEAR(m.takeOutputPeak(3), 0.5 * (1.0 + g1 + g2), 0.01);  // the meter shows it
+  }
+  {  // a held slot and a slot at zero level are not in it
+    AudioMixer m(3);
+    m.limiter().setEnabled(false);
+    m.setAllMixChannel(1);
+    m.setChannels(0, 0b0100);
+    m.setChannels(1, 0b0100);
+    m.setChannels(2, 0b0100);
+    m.setHeld(1, true);
+    m.setGainDb(2, -1000.0f);  // level at exactly zero
+    const auto a = tone(48000, 440.0, 9600, 0.5);
+    for (int i = 0; i < 3; ++i) m.push(i, a.data(), a.size(), 48000);
+    std::vector<float> out(4800 * ch);
+    m.render(out.data(), 4800, ch);
+    const double full = 0.5 / std::sqrt(2.0);
+    CHECK_NEAR(rms(out, ch, 1, 0, 4800), full, 0.004);  // only slot 0
+    AudioMixer n(3);  // fresh, so nothing of the first push is left
+    n.limiter().setEnabled(false);
+    n.setAllMixChannel(1);
+    for (int i = 0; i < 3; ++i) n.setChannels(i, 0b0100);
+    n.setGainDb(2, -1000.0f);
+    n.setHeld(0, true);
+    n.setHeld(2, true);
+    for (int i = 0; i < 3; ++i) n.push(i, a.data(), a.size(), 48000);
+    n.render(out.data(), 4800, ch);
+    CHECK_NEAR(rms(out, ch, 1, 0, 4800), full, 0.004);  // only slot 1 now
+    CHECK_NEAR(rms(out, ch, 2, 0, 4800), full, 0.004);  // its own channel is unchanged
+  }
+  {  // a channel that is also assigned to a slot: the all-mix is added to it
+    AudioMixer m(2);
+    m.limiter().setEnabled(false);
+    m.setAllMixChannel(0);
+    m.setChannels(0, 0b0001);
+    const auto a = tone(48000, 440.0, 9600, 0.25);
+    m.push(0, a.data(), a.size(), 48000);
+    m.push(1, a.data(), a.size(), 48000);
+    std::vector<float> out(4800 * ch);
+    m.render(out.data(), 4800, ch);
+    const double full = 0.25 / std::sqrt(2.0);
+    CHECK_NEAR(rms(out, ch, 0, 0, 4800), full * 3.0, 0.004);  // slot 0 itself + (slot 0 + slot 1)
+  }
+  {  // loud sum: the protection holds it at the ceiling, no sample beyond, no jump (clicks)
+    AudioMixer m(8);
+    m.setAllMixChannel(1);
+    const auto a = tone(48000, 440.0, 9600, 0.9);
+    for (int i = 0; i < 8; ++i) m.push(i, a.data(), a.size(), 48000);
+    std::vector<float> out(9600 * ch);
+    m.render(out.data(), 4800, ch);
+    m.render(out.data() + 4800 * ch, 4800, ch);
+    const float ceiling = std::pow(10.0f, backhaul::OutputLimiter::kCeilingDb / 20.0f);
+    float peak = 0.0f, step = 0.0f;
+    for (std::size_t i = 0; i < 9600; ++i) {
+      const float v = out[i * ch + 1];
+      CHECK(std::isfinite(v));
+      peak = std::max(peak, std::fabs(v));
+      if (i > 200) step = std::max(step, std::fabs(v - out[(i - 1) * ch + 1]));  // after the tone has risen
+    }
+    CHECK(peak <= ceiling + 1e-5f);
+    CHECK(peak > 0.5f);  // turned down, not silenced
+    CHECK(step < 0.2f);  // no jump once the protection works (the plain tone moves by about 0.06 per sample)
+    CHECK(m.limiter().takeActed(1));
+    // Without the protection the same sum goes far beyond: this is what it saved.
+    AudioMixer raw(8);
+    raw.limiter().setEnabled(false);
+    raw.setAllMixChannel(1);
+    for (int i = 0; i < 8; ++i) raw.push(i, a.data(), a.size(), 48000);
+    std::vector<float> loud(4800 * ch);
+    raw.render(loud.data(), 4800, ch);
+    float loudPeak = 0.0f;
+    for (std::size_t i = 0; i < 4800; ++i) loudPeak = std::max(loudPeak, std::fabs(loud[i * ch + 1]));
+    CHECK(loudPeak > 3.0f);
+  }
+  {  // a channel the device does not have: nothing is sent, nothing breaks
+    AudioMixer m(1);
+    m.setAllMixChannel(7);
+    m.setChannels(0, 0b0001);
+    const auto a = tone(48000, 440.0, 9600, 0.5);
+    m.push(0, a.data(), a.size(), 48000);
+    std::vector<float> out(4800 * ch);
+    m.render(out.data(), 4800, ch);
+    CHECK_NEAR(rms(out, ch, 0, 0, 4800), 0.5 / std::sqrt(2.0), 0.004);
+    m.setAllMixChannel(AudioMixer::kMaxChannels);  // out of range = off
+    CHECK(m.allMixChannel() == -1);
   }
 }

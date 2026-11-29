@@ -3,6 +3,7 @@ add_executable(core_tests
   main.cpp
   test_aspect_fit.cpp
   test_audio_mixer.cpp
+  test_auto_level.cpp
   test_channel_profile.cpp
   test_delay_line.cpp
   test_effect_chain.cpp
@@ -16,6 +17,7 @@ add_executable(core_tests
   test_osc.cpp
   test_output_limiter.cpp
   test_preshow_check.cpp
+  test_project_template.cpp
   test_quality_policy.cpp
   test_recovery.cpp
   test_resampler.cpp
@@ -23,6 +25,7 @@ add_executable(core_tests
   test_route_matrix.cpp
   test_sdk_token.cpp
   test_show_log.cpp
+  test_show_report.cpp
   test_slot_output.cpp
   test_slot_recorder.cpp
   test_test_tone.cpp

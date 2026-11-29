@@ -1,6 +1,7 @@
 add_library(backhaul_core STATIC
   aspect_fit.cpp
   audio_mixer.cpp
+  auto_level.cpp
   channel_profile.cpp
   delay_line.cpp
   effect_chain.cpp
@@ -13,6 +14,7 @@ add_library(backhaul_core STATIC
   osc.cpp
   output_limiter.cpp
   preshow_check.cpp
+  project_template.cpp
   quality_policy.cpp
   record_ring.cpp
   recovery.cpp
@@ -22,6 +24,7 @@ add_library(backhaul_core STATIC
   sdk_token.cpp
   sha256.cpp
   show_log.cpp
+  show_report.cpp
   slot_order.cpp
   slot_output.cpp
   slot_recorder.cpp

@@ -21,6 +21,8 @@ struct SlotRow {
   double gainDb = 0.0;
   bool held = false;     // the operator keeps this slot's sound from going out (it still arrives)
   int delayMs = 0;
+  bool autoLevel = false;  // the sound is brought to a target loudness by itself (AutoLevel)
+  int autoTargetDb = -20;  // that target, dBFS (RMS)
   QString display;       // e.g. "HDMI 2"
   quint32 channels = 0;  // audio output channels: bit 0 = ch 1, bit 1 = ch 2, ...
 };
@@ -50,6 +52,8 @@ class SlotModel : public QAbstractListModel {
     GridColumnRole,  // slides stack in the right column
     CropRole,        // slide only: cut to 16:9
     HeldRole,        // the operator keeps its sound from going out
+    AutoLevelRole,   // the sound is brought to a target loudness by itself
+    AutoTargetRole,  // ...this one, dBFS
     OnAirRole,       // its picture is on a monitor that is an output (the tally)
   };
 

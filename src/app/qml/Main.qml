@@ -72,11 +72,20 @@ Window {
         openMenu = ""
         if (menuState.enabled[id] !== true) return
         switch (id) {
+        case "file.newlecture":
+        case "file.newcongress":
+        case "file.newstream": watching = "project"; project.newFromTemplate(id.substring(8)); watching = ""; break
         case "file.open": watching = "project"; project.open(); watching = ""; break
         case "file.save": watching = "project"; project.save(); watching = ""; break
         case "file.log": {
             const before = showLog.message
             showLog.save()
+            if (showLog.message !== before) result.show(showLog.message, showLog.failed)
+            break
+        }
+        case "file.report": {
+            const before = showLog.message
+            showLog.saveReport()
             if (showLog.message !== before) result.show(showLog.message, showLog.failed)
             break
         }

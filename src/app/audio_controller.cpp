@@ -34,9 +34,11 @@ AudioController::AudioController(AppState& app, std::unique_ptr<backhaul::AudioO
   }
   stereo_ = app_.sendStereo();
   mixer_.limiter().setEnabled(app_.limitOutputs());
+  mixer_.setAllMixChannel(app_.allMixChannel() - 1);
   connect(&app_, &AppState::changed, this, [this] {
     stereo_ = app_.sendStereo();
     mixer_.limiter().setEnabled(app_.limitOutputs());
+    mixer_.setAllMixChannel(app_.allMixChannel() - 1);
   });
   SlotModel* list = app_.slotList();
   connect(list, &QAbstractItemModel::dataChanged, this, [this] { syncSlots(); });
@@ -449,8 +451,10 @@ void AudioController::syncSlots() {
       mixer_.setDelayMs(i, rows[i].delayMs);
       mixer_.setChannels(i, rows[i].channels);
       mixer_.setHeld(i, rows[i].held);
+      mixer_.setAutoLevel(i, rows[i].autoLevel, static_cast<float>(rows[i].autoTargetDb));
     } else {
       mixer_.setChannels(i, 0);
+      mixer_.setAutoLevel(i, false, static_cast<float>(backhaul::AutoLevel::kDefaultTargetDb));
     }
   }
 }
@@ -565,6 +569,7 @@ void AudioController::tick() {
   const auto& rows = app_.slotList()->rows();
   for (int i = 0; i < rows.size() && i < kSources; ++i) {
     const float peak = mixer_.takePeak(i);
+    emit slotPeak(i, peak);
     const double db = peak > 0.0f ? 20.0 * std::log10(static_cast<double>(peak)) : -120.0;
     const double shown = std::clamp((db + 60.0) / 60.0, 0.0, 1.0);
     const double level = std::max(shown, rows[i].level - 0.08);

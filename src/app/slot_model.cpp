@@ -79,6 +79,8 @@ QVariant SlotModel::data(const QModelIndex& index, int role) const {
     case CropRole: return share && r.cropTo169;
     case FreezeOnLossRole: return r.situation.onDisconnect == backhaul::DisconnectPolicy::Freeze;
     case HeldRole: return r.held;
+    case AutoLevelRole: return r.autoLevel;
+    case AutoTargetRole: return r.autoTargetDb;
     case OnAirRole: return !r.display.isEmpty();
     case GridRowRole:
     case GridColumnRole: {
@@ -103,6 +105,7 @@ QHash<int, QByteArray> SlotModel::roleNames() const {
       {ChannelsRole, "channels"},
       {FreezeOnLossRole, "freezeOnLoss"}, {GridRowRole, "gridRow"}, {GridColumnRole, "gridColumn"},
       {CropRole, "crop"},           {HeldRole, "held"},
+      {AutoLevelRole, "autoLevel"}, {AutoTargetRole, "autoTargetDb"},
       {OnAirRole, "onAir"},
   };
 }

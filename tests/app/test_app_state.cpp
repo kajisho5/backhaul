@@ -244,6 +244,32 @@ int main(int argc, char* argv[]) {
       CHECK(!off.applySettings(old));
     }
     a.setLimitOutputs(true);
+    // The all-mix channel: not sent at first (and not written), kept over a restart, older files
+    // mean not sent, wrong values are refused, the warning names slots that share the channel.
+    CHECK(a.allMixChannel() == 0 && a.allMixWarning().isEmpty());
+    CHECK(!a.settingsJson().value(QStringLiteral("audio")).toObject().contains(QStringLiteral("allMix")));
+    a.setAllMixChannel(33);
+    a.setAllMixChannel(-1);
+    CHECK(a.allMixChannel() == 0);
+    a.setAllMixChannel(8);
+    CHECK(a.allMixChannel() == 8 && a.allMixWarning().isEmpty());  // free channel
+    a.setAllMixChannel(1);
+    CHECK(!a.allMixWarning().isEmpty());  // slot 1 sends to ch 1 by default
+    {
+      AppState b;
+      CHECK(b.applySettings(a.settingsJson()) && b.allMixChannel() == 1);
+      QJsonObject file = a.settingsJson();
+      QJsonObject audio = file.value(QStringLiteral("audio")).toObject();
+      audio.remove(QStringLiteral("allMix"));
+      file[QStringLiteral("audio")] = audio;
+      CHECK(b.applySettings(file) && b.allMixChannel() == 0);
+      for (const QJsonValue& bad : {QJsonValue(0), QJsonValue(33), QJsonValue(1.5), QJsonValue(QStringLiteral("1"))}) {
+        audio[QStringLiteral("allMix")] = bad;
+        file[QStringLiteral("audio")] = audio;
+        CHECK(!b.applySettings(file));
+      }
+    }
+    a.setAllMixChannel(0);
     // The recording folder: not chosen at first, kept over a restart, never a wrong type.
     CHECK(a.recordFolder().isEmpty());
     CHECK(!a.settingsJson().value(QStringLiteral("audio")).toObject().contains(QStringLiteral("recordFolder")));
@@ -274,6 +300,45 @@ int main(int argc, char* argv[]) {
       CHECK(!again.applySettings(wrong));
     }
     a.setHeld(0, false);
+    // Automatic level: off and -20 dBFS unless set; kept over a restart; written only when set,
+    // so a file from before this existed (no such fields) loads as off.
+    {
+      CHECK(!a.slotList()->rows()[0].autoLevel && a.slotList()->rows()[0].autoTargetDb == -20);
+      const QJsonObject plain = a.settingsJson().value(QStringLiteral("slots")).toArray()[0].toObject();
+      CHECK(!plain.contains(QStringLiteral("autoLevel")) && !plain.contains(QStringLiteral("autoTargetDb")));
+      AppState older;
+      CHECK(older.applySettings(a.settingsJson()) && !older.slotList()->rows()[0].autoLevel && older.slotList()->rows()[0].autoTargetDb == -20);
+      a.setAutoLevel(0, true);
+      for (int i = 0; i < 3; ++i) a.nudgeAutoTarget(0, 1);
+      AppState again;
+      CHECK(again.applySettings(a.settingsJson()));
+      CHECK(again.slotList()->rows()[0].autoLevel && again.slotList()->rows()[0].autoTargetDb == -17);
+      CHECK(!again.slotList()->rows()[1].autoLevel);
+      a.nudgeAutoTarget(0, 100);
+      CHECK(a.slotList()->rows()[0].autoTargetDb == -10);
+      a.nudgeAutoTarget(0, -100);
+      CHECK(a.slotList()->rows()[0].autoTargetDb == -30);
+      a.setAutoLevel(5000, true);  // a row that does not exist is ignored
+      a.setAutoLevel(-1, true);
+      auto withField = [&a](const QString& key, const QJsonValue& value) {
+        QJsonObject changed = a.settingsJson();
+        QJsonArray slotArray = changed.value(QStringLiteral("slots")).toArray();
+        QJsonObject first = slotArray[0].toObject();
+        first[key] = value;
+        slotArray[0] = first;
+        changed[QStringLiteral("slots")] = slotArray;
+        return changed;
+      };
+      AppState bad;
+      CHECK(!bad.applySettings(withField(QStringLiteral("autoLevel"), QStringLiteral("yes"))));
+      CHECK(!bad.applySettings(withField(QStringLiteral("autoTargetDb"), 5)));
+      CHECK(!bad.applySettings(withField(QStringLiteral("autoTargetDb"), -99)));
+      CHECK(!bad.applySettings(withField(QStringLiteral("autoTargetDb"), QStringLiteral("loud"))));
+      a.setAutoLevel(0, false);
+      a.nudgeAutoTarget(0, 20);
+      CHECK(a.slotList()->rows()[0].autoTargetDb == -10);
+      a.nudgeAutoTarget(0, -10);
+    }
     // Colour bars are never kept: a restart always comes back with the pictures.
     a.setTestPicture(true);
     {

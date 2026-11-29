@@ -16,16 +16,23 @@ struct Rule {
 
 bool openProject(const MenuContext& c) { return !c.locked && c.canPickFiles && !c.inMeeting; }
 bool saveProject(const MenuContext& c) { return !c.locked && c.canPickFiles; }
+// A new project from a template replaces the role and the slots, like opening one; it needs no file window.
+bool newFromTemplate(const MenuContext& c) { return !c.locked && !c.inMeeting; }
 bool saveLog(const MenuContext& c) { return c.canPickFiles && c.hasLog; }
+bool saveReport(const MenuContext& c) { return c.canPickFiles && c.hasLog; }  // the report is made from the log
 bool saveDiagnostics(const MenuContext& c) { return c.canPickFiles; }
 // The role decides how this PC joins, so it is fixed during a meeting.
 bool changeRole(const MenuContext& c) { return !c.locked && !c.inMeeting; }
 
 const std::vector<Rule>& rules() {
   static const std::vector<Rule> all = {
+      {{"file.newlecture", "", ""}, newFromTemplate},
+      {{"file.newcongress", "", ""}, newFromTemplate},
+      {{"file.newstream", "", ""}, newFromTemplate},
       {{"file.open", "Ctrl+O", ""}, openProject},
       {{"file.save", "Ctrl+S", ""}, saveProject},
       {{"file.log", "", ""}, saveLog},
+      {{"file.report", "", ""}, saveReport},
       {{"file.diagnostics", "", ""}, saveDiagnostics},
       {{"file.quit", "", "Alt+F4"}, always},
       {{"settings.role", "Ctrl+R", ""}, changeRole},

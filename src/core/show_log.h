@@ -22,12 +22,16 @@ enum class LogKind {
   AudioBack,
   AudioOnSpare,    // the spare device took over
   Restarted,       // the program started again after a crash
+  SlotLost,        // the person of a slot went out of reach while this PC was in the meeting
+  SlotBack,        // that person is back in the slot
+  SlotFree,        // the slot was given up (nobody is assigned any more) while its person was out of reach
 };
 
 struct LogEntry {
   std::int64_t atMs = 0;  // since 1970, UTC
   LogKind kind = LogKind::MeetingJoined;
   std::string who;        // a person, a meeting or a device; may be empty
+  int slot = 0;           // the slot's number (1 = first person slot) for the Slot* kinds; else 0
 };
 
 class ShowLog {
@@ -35,7 +39,7 @@ class ShowLog {
   // The oldest entries are dropped beyond this many (a day of a big meeting fits easily).
   static constexpr std::size_t kMost = 20000;
 
-  void add(std::int64_t atMs, LogKind kind, std::string who = {});
+  void add(std::int64_t atMs, LogKind kind, std::string who = {}, int slot = 0);
   const std::deque<LogEntry>& entries() const { return entries_; }
   bool empty() const { return entries_.empty(); }
   std::size_t size() const { return entries_.size(); }

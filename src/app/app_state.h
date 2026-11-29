@@ -39,6 +39,11 @@ class AppState : public QObject {
   Q_PROPERTY(bool sendStereo READ sendStereo WRITE setSendStereo NOTIFY changed)
   // The protection of the outputs (see core/output_limiter.h). On unless switched off.
   Q_PROPERTY(bool limitOutputs READ limitOutputs WRITE setLimitOutputs NOTIFY changed)
+  // The all-mix: everyone added together, also sent on this output channel (1-based; 0 = not
+  // sent, the start). allMixWarning is empty, or says why the choice needs a look (the channel
+  // is also assigned to slots, or the device has no such channel).
+  Q_PROPERTY(int allMixChannel READ allMixChannel WRITE setAllMixChannel NOTIFY changed)
+  Q_PROPERTY(QString allMixWarning READ allMixWarning NOTIFY changed)
   // Where the recordings of single slots are written (see AudioController). Empty until the
   // operator chooses a folder; nothing is recorded before that.
   Q_PROPERTY(QString recordFolder READ recordFolder WRITE setRecordFolder NOTIFY changed)
@@ -140,6 +145,9 @@ class AppState : public QObject {
   // Stereo needs "original" or "music": with speech processing the meeting sends one side only.
   bool sendStereo() const { return sendStereo_ && sendQuality_ != 0; }
   bool limitOutputs() const { return limitOutputs_; }
+  int allMixChannel() const { return allMixChannel_; }
+  void setAllMixChannel(int channel);  // outside 0..32 changes nothing
+  QString allMixWarning() const;
   QStringList channelNames() const;
   QString textSize() const { return QString::fromLatin1(backhaul::textSizeKey(textSize_)); }
   void setTextSize(const QString& key);  // an unknown word changes nothing
@@ -250,6 +258,10 @@ class AppState : public QObject {
   Q_INVOKABLE void setFreezeOnLoss(int row, bool freeze);
   // Keeps a slot's sound from going out, or lets it out again.
   Q_INVOKABLE void setHeld(int row, bool held);
+  // Automatic level of a slot's sound: off unless switched on; the target moves in steps of
+  // 1 dB within -30..-10 dBFS. The same rule as the level above: allowed while the show lock is on.
+  Q_INVOKABLE void setAutoLevel(int row, bool on);
+  Q_INVOKABLE void nudgeAutoTarget(int row, int steps);
   // Puts participant `participantRow` into the selected slot (replacing whoever was there).
   Q_INVOKABLE void assignToSelected(int participantRow);
   // Settings screen. Channels are 1-based and limited to the device's channel count.
@@ -323,6 +335,7 @@ class AppState : public QObject {
   int sendQuality_ = 0;
   bool sendStereo_ = false;
   bool limitOutputs_ = true;
+  int allMixChannel_ = 0;
   QStringList channelNames_;                  // of the current output device; index 0 = ch 1
   backhaul::ChannelProfileBook profiles_;     // the other devices used before
   QString recordFolder_;

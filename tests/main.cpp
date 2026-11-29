@@ -4,6 +4,7 @@
 
 void testAspectFit();
 void testAudioMixer();
+void testAutoLevel();
 void testChannelProfile();
 void testDelayLine();
 void testEffectChain();
@@ -15,6 +16,7 @@ void testNameMatch();
 void testSlotOrder();
 void testNv12();
 void testPreshowCheck();
+void testProjectTemplate();
 void testQualityPolicy();
 void testRecovery();
 void testResampler();
@@ -22,6 +24,7 @@ void testRole();
 void testRouteMatrix();
 void testSdkToken();
 void testShowLog();
+void testShowReport();
 void testOsc();
 void testOutputLimiter();
 void testSlotOutput();
@@ -35,6 +38,7 @@ void testYuv();
 int main() {
   testAspectFit();
   testAudioMixer();
+  testAutoLevel();
   testChannelProfile();
   testDelayLine();
   testEffectChain();
@@ -46,6 +50,7 @@ int main() {
   testSlotOrder();
   testNv12();
   testPreshowCheck();
+  testProjectTemplate();
   testQualityPolicy();
   testRecovery();
   testResampler();
@@ -53,6 +58,7 @@ int main() {
   testRouteMatrix();
   testSdkToken();
   testShowLog();
+  testShowReport();
   testOsc();
   testOutputLimiter();
   testSlotOutput();

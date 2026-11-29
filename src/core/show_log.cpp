@@ -4,8 +4,8 @@
 
 namespace backhaul {
 
-void ShowLog::add(std::int64_t atMs, LogKind kind, std::string who) {
-  entries_.push_back({atMs, kind, std::move(who)});
+void ShowLog::add(std::int64_t atMs, LogKind kind, std::string who, int slot) {
+  entries_.push_back({atMs, kind, std::move(who), slot});
   while (entries_.size() > kMost) entries_.pop_front();
 }
 
@@ -21,6 +21,9 @@ const char* keyOf(LogKind kind) {
     case LogKind::AudioBack: return "audio-back";
     case LogKind::AudioOnSpare: return "audio-on-spare";
     case LogKind::Restarted: return "restarted";
+    case LogKind::SlotLost: return "slot-lost";
+    case LogKind::SlotBack: return "slot-back";
+    case LogKind::SlotFree: return "slot-free";
   }
   return "?";
 }
