@@ -26,6 +26,7 @@ struct AudioMixer::Source {
   std::atomic<bool> held{false};
   std::atomic<float> peak{0.0f};
   EffectChain effects;
+  AutoLevel autoLevel{AudioMixer::kRate};
   RecordRing record;
 
   // Delivery thread only.
@@ -102,6 +103,13 @@ void AudioMixer::setChannels(int source, std::uint32_t mask) {
   sources_[static_cast<std::size_t>(source)]->channels.store(mask, std::memory_order_relaxed);
 }
 
+void AudioMixer::setAutoLevel(int source, bool on, float targetDb) {
+  if (source < 0 || source >= sources()) return;
+  AutoLevel& a = sources_[static_cast<std::size_t>(source)]->autoLevel;
+  a.setTargetDb(targetDb);
+  a.setEnabled(on);
+}
+
 void AudioMixer::setHeld(int source, bool held) {
   if (source < 0 || source >= sources()) return;
   sources_[static_cast<std::size_t>(source)]->held.store(held, std::memory_order_relaxed);
@@ -135,6 +143,7 @@ void AudioMixer::render(float* out, std::size_t frames, int channels) {
       r = s.write.load(std::memory_order_acquire);
       s.read.store(r, std::memory_order_release);
       s.delay.clear();
+      s.autoLevel.reset();  // what was learned belongs to the person who stood there before
       s.playing = false;
     }
     std::size_t have = s.write.load(std::memory_order_acquire) - r;
@@ -161,6 +170,7 @@ void AudioMixer::render(float* out, std::size_t frames, int channels) {
     s.delay.process(scratch_.data(), scratch_.data(), frames);
     float* const one = scratch_.data();
     s.effects.process(&one, 1, frames);
+    s.autoLevel.process(&one, 1, frames);
 
     const std::uint32_t mask = s.channels.load(std::memory_order_relaxed);
     const float gain = s.gain.load(std::memory_order_relaxed);

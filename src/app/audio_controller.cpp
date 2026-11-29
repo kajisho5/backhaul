@@ -449,8 +449,10 @@ void AudioController::syncSlots() {
       mixer_.setDelayMs(i, rows[i].delayMs);
       mixer_.setChannels(i, rows[i].channels);
       mixer_.setHeld(i, rows[i].held);
+      mixer_.setAutoLevel(i, rows[i].autoLevel, static_cast<float>(rows[i].autoTargetDb));
     } else {
       mixer_.setChannels(i, 0);
+      mixer_.setAutoLevel(i, false, static_cast<float>(backhaul::AutoLevel::kDefaultTargetDb));
     }
   }
 }

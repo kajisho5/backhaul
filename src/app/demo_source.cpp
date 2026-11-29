@@ -61,6 +61,7 @@ void loadDemo(AppState& app) {
   add(QStringLiteral("S"), T("スライド"), T("共有：架空 一郎"),
       situation(SlotKind::Share, true, true, false), 1920, 1200, 0, 0.12, 0.0, 0, 5);
   rows.last().cropTo169 = true;
+  rows[0].autoLevel = true;  // shows the automatic level
   rows[1].held = true;  // shows the "held" sign
   app.slotList()->setRows(rows);
 

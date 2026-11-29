@@ -22,6 +22,9 @@ QString pickFamily(const QStringList& wanted, QFontDatabase::SystemFont fallback
 constexpr double kMinGainDb = -60.0;
 constexpr double kMaxGainDb = 12.0;
 constexpr int kMaxDelayMs = 2000;
+constexpr int kMinAutoTargetDb = -30;  // the same as AutoLevel::kMinTargetDb / kMaxTargetDb
+constexpr int kMaxAutoTargetDb = -10;
+constexpr int kDefaultAutoTargetDb = -20;
 constexpr int kMaxShareSlots = 4;
 constexpr int kMaxChannels = 32;
 constexpr int kMaxRememberedScreens = 64;
@@ -295,6 +298,17 @@ void AppState::setHeld(int row, bool held) {
   edited(row);
 }
 
+void AppState::setAutoLevel(int row, bool on) {
+  if (row < 0 || row >= slots_.rows().size() || slots_.rows()[row].autoLevel == on) return;
+  slots_.update(row, [on](SlotRow& r) { r.autoLevel = on; });
+  edited(row);
+}
+
+void AppState::nudgeAutoTarget(int row, int steps) {
+  slots_.update(row, [steps](SlotRow& r) { r.autoTargetDb = std::clamp(r.autoTargetDb + steps, kMinAutoTargetDb, kMaxAutoTargetDb); });
+  edited(row);
+}
+
 void AppState::assignToSelected(int participantRow) { assignTo(selected_, participantRow); }
 
 void AppState::assignTo(int slot, int participantRow) {
@@ -503,6 +517,9 @@ QJsonObject AppState::settingsJson() const {
     slot[QStringLiteral("gainDb")] = r.gainDb;
     slot[QStringLiteral("delayMs")] = r.delayMs;
     if (r.held) slot[QStringLiteral("held")] = true;
+    // Only written when switched on or moved, so a file without them stays as it was.
+    if (r.autoLevel) slot[QStringLiteral("autoLevel")] = true;
+    if (r.autoTargetDb != kDefaultAutoTargetDb) slot[QStringLiteral("autoTargetDb")] = r.autoTargetDb;
     slot[QStringLiteral("channels")] = channels;
     if (isShare(r)) slot[QStringLiteral("cropTo169")] = r.cropTo169;
     slotArray.push_back(slot);
@@ -691,6 +708,15 @@ bool AppState::applySettings(const QJsonObject& settings) {
     const QJsonValue held = slot.value(QStringLiteral("held"));  // absent in older files and when not held
     if (!held.isUndefined() && !held.isBool()) return false;
     r.held = held.toBool(false);
+    const QJsonValue autoLevel = slot.value(QStringLiteral("autoLevel"));  // absent in older files and when off
+    if (!autoLevel.isUndefined() && !autoLevel.isBool()) return false;
+    r.autoLevel = autoLevel.toBool(false);
+    const QJsonValue autoTarget = slot.value(QStringLiteral("autoTargetDb"));  // absent in older files and when -20
+    if (!autoTarget.isUndefined()) {
+      const double t = autoTarget.toDouble(0.0);
+      if (!autoTarget.isDouble() || !(t >= kMinAutoTargetDb && t <= kMaxAutoTargetDb)) return false;
+      r.autoTargetDb = static_cast<int>(std::lround(t));
+    }
     const QJsonArray channelArray = channels.toArray();
     for (const QJsonValue& ch : channelArray) {
       const int n = ch.toInt(0);
