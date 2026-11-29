@@ -4,10 +4,14 @@
 
 void testAspectFit();
 void testAudioMixer();
+void testChannelProfile();
 void testDelayLine();
 void testEffectChain();
 void testLineQuality();
+void testLook();
 void testMicFeed();
+void testNameMatch();
+void testSlotOrder();
 void testNv12();
 void testPreshowCheck();
 void testQualityPolicy();
@@ -17,20 +21,27 @@ void testRole();
 void testRouteMatrix();
 void testSdkToken();
 void testShowLog();
+void testOsc();
 void testOutputLimiter();
 void testSlotOutput();
+void testSlotRecorder();
 void testTestTone();
 void testUpdatePolicy();
 void testWatcher();
+void testWavWriter();
 void testYuv();
 
 int main() {
   testAspectFit();
   testAudioMixer();
+  testChannelProfile();
   testDelayLine();
   testEffectChain();
   testLineQuality();
+  testLook();
   testMicFeed();
+  testNameMatch();
+  testSlotOrder();
   testNv12();
   testPreshowCheck();
   testQualityPolicy();
@@ -40,11 +51,14 @@ int main() {
   testRouteMatrix();
   testSdkToken();
   testShowLog();
+  testOsc();
   testOutputLimiter();
   testSlotOutput();
+  testSlotRecorder();
   testTestTone();
   testUpdatePolicy();
   testWatcher();
+  testWavWriter();
   testYuv();
   if (testing::failures() == 0) {
     std::printf("all tests passed\n");

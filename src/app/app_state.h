@@ -7,7 +7,10 @@
 #include <QMap>
 #include <QObject>
 #include <QString>
+#include <QTimer>
 
+#include "core/channel_profile.h"
+#include "core/look.h"
 #include "core/role.h"
 #include "display_model.h"
 #include "participant_model.h"
@@ -36,6 +39,9 @@ class AppState : public QObject {
   Q_PROPERTY(bool sendStereo READ sendStereo WRITE setSendStereo NOTIFY changed)
   // The protection of the outputs (see core/output_limiter.h). On unless switched off.
   Q_PROPERTY(bool limitOutputs READ limitOutputs WRITE setLimitOutputs NOTIFY changed)
+  // Where the recordings of single slots are written (see AudioController). Empty until the
+  // operator chooses a folder; nothing is recorded before that.
+  Q_PROPERTY(QString recordFolder READ recordFolder WRITE setRecordFolder NOTIFY changed)
   Q_PROPERTY(bool sendsAudio READ sendsAudio NOTIFY roleChanged)
   Q_PROPERTY(bool playsAudio READ playsAudio NOTIFY roleChanged)
   // Picture sent into the meeting (the return role): the capture device by name, and
@@ -57,6 +63,8 @@ class AppState : public QObject {
   Q_PROPERTY(bool sendsVideo READ sendsVideo NOTIFY roleChanged)
   Q_PROPERTY(bool receivesVideo READ receivesVideo NOTIFY roleChanged)
   Q_PROPERTY(int audioChannels MEMBER audioChannels_ NOTIFY changed)
+  // One entry per output channel up to the device's count; empty = no name.
+  Q_PROPERTY(QStringList channelNames READ channelNames NOTIFY changed)
   Q_PROPERTY(int audioSampleRate MEMBER audioSampleRate_ NOTIFY changed)
   Q_PROPERTY(QString meetingId READ meetingId WRITE setMeetingId NOTIFY changed)
   Q_PROPERTY(QString joinName READ joinName WRITE setJoinName NOTIFY changed)
@@ -93,6 +101,14 @@ class AppState : public QObject {
   Q_PROPERTY(int twoShotLeftPick READ twoShotLeftPick NOTIFY changed)
   Q_PROPERTY(int twoShotRightPick READ twoShotRightPick NOTIFY changed)
   Q_PROPERTY(int twoShotSplit READ twoShotSplit NOTIFY changed)  // 0 both, 1 left only, 2 right only
+  // How the screen looks: text size ("standard", "large" or "xlarge"), the high-contrast
+  // colours, and big buttons. They change the operator screen only, never an output picture.
+  Q_PROPERTY(QString textSize READ textSize WRITE setTextSize NOTIFY changed)
+  Q_PROPERTY(double textScale READ textScale NOTIFY changed)
+  Q_PROPERTY(bool highContrast READ highContrast WRITE setHighContrast NOTIFY changed)
+  Q_PROPERTY(bool touchMode READ touchMode WRITE setTouchMode NOTIFY changed)
+  // The number and name shown over the outputs for a few seconds (see flashTags).
+  Q_PROPERTY(bool tagsVisible READ tagsVisible NOTIFY changed)
   Q_PROPERTY(QString sansFamily READ sansFamily CONSTANT)
   Q_PROPERTY(QString monoFamily READ monoFamily CONSTANT)
 
@@ -124,9 +140,24 @@ class AppState : public QObject {
   // Stereo needs "original" or "music": with speech processing the meeting sends one side only.
   bool sendStereo() const { return sendStereo_ && sendQuality_ != 0; }
   bool limitOutputs() const { return limitOutputs_; }
+  QStringList channelNames() const;
+  QString textSize() const { return QString::fromLatin1(backhaul::textSizeKey(textSize_)); }
+  void setTextSize(const QString& key);  // an unknown word changes nothing
+  double textScale() const { return backhaul::textScale(textSize_); }
+  bool highContrast() const { return highContrast_; }
+  void setHighContrast(bool on);
+  bool touchMode() const { return touchMode_; }
+  void setTouchMode(bool on);
+  bool tagsVisible() const { return tagTimer_.isActive(); }
+  // Shows each output's number and name for backhaul::kTagFlashMs, then takes them away.
+  // Nothing happens while the show lock is on, so that a stray key never marks the
+  // programme picture during a show.
+  Q_INVOKABLE void flashTags();
   bool testPicture() const { return testPicture_; }
   void setTestPicture(bool on);
   void setLimitOutputs(bool on);
+  QString recordFolder() const { return recordFolder_; }
+  void setRecordFolder(const QString& folder);
   void setSendStereo(bool stereo);
   bool sendsAudio() const { return backhaul::sendsAudio(role_, returnInAll_); }
   bool playsAudio() const { return backhaul::playsAudio(role_); }
@@ -145,6 +176,14 @@ class AppState : public QObject {
   bool returnInAll() const { return returnInAll_; }
   void setReturnInAll(bool on);
   bool checksUpdates() const { return checksUpdates_; }
+  // Remote control by OSC (see osc_controller.h): the port and the PCs allowed to send.
+  // Whether it is switched on is never kept; the password is kept apart, not here.
+  static constexpr int kDefaultOscPort = 9000;
+  static constexpr int kMaxOscAllowLength = 400;
+  int oscPort() const { return oscPort_; }
+  void setOscPort(int port);  // 1024..65535; anything else is ignored
+  QString oscAllow() const { return oscAllow_; }
+  void setOscAllow(const QString& text);
   bool locked() const { return locked_; }
   void setLocked(bool on);
   // The monitors chosen as outputs for this PC's role: how many, and how many of them
@@ -215,8 +254,14 @@ class AppState : public QObject {
   Q_INVOKABLE void assignToSelected(int participantRow);
   // Settings screen. Channels are 1-based and limited to the device's channel count.
   Q_INVOKABLE void toggleRoute(int row, int channel);
+  // Names for the output channels (1-based). Kept with the output device: another device
+  // brings back its own names and assignments, or none when it was never set up here.
+  Q_INVOKABLE void setChannelName(int channel, const QString& name);
+  Q_INVOKABLE QString channelName(int channel) const;
   Q_INVOKABLE void setLabel(int row, const QString& text);
   Q_INVOKABLE void setZoomName(int row, const QString& text);
+  // Moves a person slot to another place among the person slots (the settings list, by dragging).
+  Q_INVOKABLE void moveSlot(int from, int to);
   Q_INVOKABLE void addPersonSlot();
   // Video output page. `choice` 0 means black; choice n shows slot row n-1.
   Q_INVOKABLE void setDisplayChoice(int displayRow, int choice);
@@ -244,6 +289,7 @@ class AppState : public QObject {
   static constexpr int kMaxPersonSlots = 16;
   static constexpr int kMaxLabelLength = 40;
   static constexpr int kMaxZoomNameLength = 100;
+  static constexpr int kMaxPathLength = 520;
 
   // Filled by whoever supplies the data (Zoom later, the demo for now).
   QString meetingName_, elapsed_, audioDeviceName_, notice_;
@@ -264,6 +310,8 @@ class AppState : public QObject {
   // Someone was put into a slot by hand.
   void assignmentsChanged();
   void selectedChanged();
+  // A slot now stands at another place in the list; everything has been renumbered.
+  void slotMoved(int from, int to);
   void roleChanged();
 
  private:
@@ -275,12 +323,21 @@ class AppState : public QObject {
   int sendQuality_ = 0;
   bool sendStereo_ = false;
   bool limitOutputs_ = true;
+  QStringList channelNames_;                  // of the current output device; index 0 = ch 1
+  backhaul::ChannelProfileBook profiles_;     // the other devices used before
+  QString recordFolder_;
   bool testPicture_ = false;
+  backhaul::TextSize textSize_ = backhaul::TextSize::Standard;
+  bool highContrast_ = false;
+  bool touchMode_ = false;
+  QTimer tagTimer_;
   QString videoDeviceName_;
   bool returnAsShare_ = false;
   QString language_ = QStringLiteral("en");
   bool returnInAll_ = false;
   bool checksUpdates_ = true;
+  int oscPort_ = kDefaultOscPort;
+  QString oscAllow_;
   bool rejoins_ = true;
   bool locked_ = false;
   QString roleScreen_;

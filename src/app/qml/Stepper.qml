@@ -15,8 +15,8 @@ RowLayout {
         text: root.label
         color: Theme.mute
         font.family: app.sansFamily
-        font.pixelSize: 13
-        Layout.preferredWidth: 40
+        font.pixelSize: Theme.px(13)
+        Layout.preferredWidth: Math.round(40 * Theme.textScale)
     }
     PlainButton {
         text: "−"
@@ -38,7 +38,7 @@ RowLayout {
                 text: root.valueText
                 color: Theme.ink
                 font.family: app.monoFamily
-                font.pixelSize: 28
+                font.pixelSize: Theme.px(28)
                 font.bold: true
             }
             Text {
@@ -46,7 +46,7 @@ RowLayout {
                 text: root.unit
                 color: Theme.mute
                 font.family: app.monoFamily
-                font.pixelSize: 12
+                font.pixelSize: Theme.px(12)
             }
         }
     }

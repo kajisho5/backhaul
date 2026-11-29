@@ -1,0 +1,14 @@
+A batch of features to make the show easier to run.
+・Performer names now match despite different spellings (full/half width, capitals, spaces, hiragana/katakana, honorifics, word order). When more than one person fits equally well, nobody is picked automatically.
+・In Settings > Slots, drag the dots on the left to reorder slots (Alt+Up/Down also works). People, pictures, sound, plug-ins and outputs follow the slot.
+・Output channels can now be named (routing table on the audio output page, up to 16 characters).
+・Channel names and assignments are remembered per output device (switch between Dante or USB devices and they come back), and are part of the project file.
+・When a project cannot be opened, the reason is shown: empty, damaged, made by a newer version, missing items, and so on.
+・Fixed a case where opening a damaged project could leave the settings half changed.
+・Added recording of single slots. Switch "Record" on in a slot's details and the voice that reaches that slot is written as a WAV file (48 kHz, 16-bit, mono). Off by default.
+・Choose the folder in Settings, Sound. If the place runs out of room, or the file cannot be written, only that slot's recording stops and the screen says so (what was recorded is kept).
+・Recording is written on its own thread, apart from the one that produces the output sound, so the output is not affected.
+・New "Display" page in Settings: text size (standard, large, extra large), a high-contrast colour scheme, and big buttons for touch screens.
+・Press F2 to show each output's slot number and name in its top-left corner for 4 seconds. Never shown otherwise, and not while the show lock is on.
+・Added remote control by OSC: a control surface or other software can set a slot's level, hold its sound and select it, and nothing else. It is off by default and cannot be switched on without allowed PC addresses or a password (Settings > Remote control (OSC)).
+・Added the tally: a slot whose picture is on an output gets a red frame and the word "ON AIR".

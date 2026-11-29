@@ -34,13 +34,13 @@ Item {
                 width: stack.width
                 spacing: 4
 
-                Text { text: qsTr("選択中"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 11 }
+                Text { text: qsTr("選択中"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(11) }
                 Text {
                     Layout.fillWidth: true
                     Layout.bottomMargin: 6
                     text: qsTr("枠 ") + one.number + "　" + one.label
                     elide: Text.ElideRight
-                    color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 20; font.bold: true
+                    color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(20); font.bold: true
                 }
 
                 Repeater {
@@ -53,7 +53,7 @@ Item {
                         required property var modelData
                         Layout.fillWidth: true
                         Layout.preferredHeight: 34
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.k; color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13 }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.k; color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             anchors.right: parent.right
@@ -63,7 +63,7 @@ Item {
                             text: modelData.v
                             color: Theme.ink
                             font.family: modelData.mono ? app.monoFamily : app.sansFamily
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.px(13)
                         }
                         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.line }
                     }
@@ -82,7 +82,7 @@ Item {
                     visible: app.playsAudio
                     Layout.fillWidth: true
                     Layout.topMargin: 8
-                    Text { Layout.fillWidth: true; text: qsTr("会場へ出す音"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13 }
+                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; wrapMode: Text.WordWrap; text: qsTr("会場へ出す音"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
                     Segmented {
                         Accessible.name: qsTr("会場へ出す音")
                         firstText: qsTr("出す")
@@ -90,6 +90,30 @@ Item {
                         first: !one.held
                         onChosen: (first) => app.setHeld(one.index, !first)
                     }
+                }
+                Rectangle { visible: app.playsAudio; Layout.fillWidth: true; Layout.preferredHeight: 1; Layout.topMargin: 4; color: Theme.line }
+                // Recording of this slot's sound to a file. Off unless switched on here.
+                RowLayout {
+                    visible: app.playsAudio
+                    Layout.fillWidth: true
+                    Layout.topMargin: 8
+                    Text { Layout.fillWidth: true; text: qsTr("録音"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13 }
+                    Segmented {
+                        Accessible.name: qsTr("録音")
+                        firstText: qsTr("切")
+                        secondText: qsTr("入")
+                        first: audio.recordOn[one.index] !== true
+                        onChosen: (first) => audio.setRecording(one.index, !first)
+                    }
+                }
+                Text {
+                    visible: app.playsAudio && text.length > 0
+                    Layout.fillWidth: true
+                    Layout.topMargin: 4
+                    wrapMode: Text.WordWrap
+                    text: audio.recordTexts[one.index] || ""
+                    color: audio.recordFailed[one.index] === true ? Theme.lost : Theme.mute
+                    font.family: app.sansFamily; font.pixelSize: 12
                 }
                 Rectangle { visible: app.playsAudio; Layout.fillWidth: true; Layout.preferredHeight: 1; Layout.topMargin: 4; color: Theme.line }
                 Stepper {
@@ -113,7 +137,7 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.topMargin: 8
-                    Text { Layout.fillWidth: true; text: qsTr("回線切れ時"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13 }
+                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; wrapMode: Text.WordWrap; text: qsTr("回線切れ時"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
                     Segmented {
                         firstText: qsTr("静止")
                         secondText: one.isShare ? qsTr("黒") : qsTr("名前カード")

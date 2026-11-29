@@ -66,18 +66,18 @@ Item {
                         text: one.zoomName.length > 0 ? one.zoomName : (one.isShare ? qsTr("共有なし") : qsTr("未選択"))
                         elide: Text.ElideRight
                         color: one.zoomName.length > 0 ? Theme.ink : Theme.mute
-                        font.family: app.sansFamily; font.pixelSize: 16; font.bold: true
+                        font.family: app.sansFamily; font.pixelSize: Theme.px(16); font.bold: true
                     }
                     Text {
                         text: one.sizeText + (one.detailText.length > 0 ? "・" + one.detailText : "")
-                        color: Theme.mute; font.family: app.monoFamily; font.pixelSize: 12
+                        color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(12)
                     }
                     Rectangle {
                         visible: one.state !== "unassigned"
                         color: Theme.stateColor(one.state)
                         implicitWidth: badge.implicitWidth + 20
                         implicitHeight: 22
-                        Text { id: badge; anchors.centerIn: parent; text: one.isShare && one.state === "lost" ? qsTr("共有停止") : one.stateText; color: Theme.bg; font.family: app.sansFamily; font.pixelSize: 12; font.bold: true }
+                        Text { id: badge; anchors.centerIn: parent; text: one.isShare && one.state === "lost" ? qsTr("共有停止") : one.stateText; color: Theme.bg; font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true }
                     }
                 }
             }

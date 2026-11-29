@@ -50,6 +50,7 @@ class SlotModel : public QAbstractListModel {
     GridColumnRole,  // slides stack in the right column
     CropRole,        // slide only: cut to 16:9
     HeldRole,        // the operator keeps its sound from going out
+    OnAirRole,       // its picture is on a monitor that is an output (the tally)
   };
 
   explicit SlotModel(QObject* parent = nullptr);
@@ -71,6 +72,8 @@ class SlotModel : public QAbstractListModel {
   }
 
   void insertRow(int at, SlotRow row);
+  // The row at `from` is taken out and put back so that it stands at `to`. False for a bad index.
+  bool moveRow(int from, int to);
   // Meter only: tells the views about the level and nothing else.
   void setLevel(int row, double level);
 

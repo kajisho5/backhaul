@@ -22,6 +22,14 @@ Window {
     title: "backhaul"
     color: Theme.bg
 
+    // The display settings reach every screen through Theme.
+    Binding { target: Theme; property: "textScale"; value: app.textScale }
+    Binding { target: Theme; property: "highContrast"; value: app.highContrast }
+    Binding { target: Theme; property: "touch"; value: app.touchMode }
+    // One key puts each output's number and name on it for a few seconds (see AppState::flashTags).
+    // It works from any of the program's windows, the outputs included.
+    Shortcut { sequence: "F2"; context: Qt.ApplicationShortcut; onActivated: app.flashTags() }
+
     // Set from the command line for pictures of the settings pages.
     property bool settingsOpen: false
     property string settingsTab: "slots"
@@ -144,7 +152,7 @@ Window {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: qsTr("テスト音を出しています　出力 ") + audio.testChannelsText
-                    color: Theme.bg; font.family: app.sansFamily; font.pixelSize: 13; font.bold: true
+                    color: Theme.bg; font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
                 }
                 PlainButton {
                     text: qsTr("止める")
@@ -171,7 +179,7 @@ Window {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: qsTr("すべての映像出力にカラーバーを出しています（映像の代わり）")
-                    color: Theme.bg; font.family: app.sansFamily; font.pixelSize: 13; font.bold: true
+                    color: Theme.bg; font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
                 }
                 PlainButton {
                     text: qsTr("止める")

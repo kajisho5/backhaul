@@ -26,7 +26,7 @@ Rectangle {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             x: 16
-            text: "backhaul"; color: Theme.ink; font.family: app.monoFamily; font.pixelSize: 13; font.bold: true; font.letterSpacing: 1
+            text: "backhaul"; color: Theme.ink; font.family: app.monoFamily; font.pixelSize: Theme.px(13); font.bold: true; font.letterSpacing: 1
         }
         PlainButton {
             visible: app.role.length > 0
@@ -54,12 +54,12 @@ Rectangle {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 8
-                Text { text: qsTr("このPCの役割"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 26; font.bold: true }
+                Text { text: qsTr("このPCの役割"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(26); font.bold: true }
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     text: qsTr("PCごとに1つ選びます。会議に入っていない間は、上のバーからいつでも変えられます。Zoomの声を会場へ出すPCは、会議の中で1台だけにしてください。")
-                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 14
+                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(14)
                 }
             }
 
@@ -107,18 +107,18 @@ Rectangle {
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 12
-                                Text { text: card.index + 1; color: Theme.mute; font.family: app.monoFamily; font.pixelSize: 13 }
+                                Text { text: card.index + 1; color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(13) }
                                 Text {
                                     Layout.fillWidth: true
                                     text: card.modelData.title
                                     elide: Text.ElideRight
-                                    color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 20; font.bold: true
+                                    color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(20); font.bold: true
                                 }
                                 Text {
                                     visible: card.current || !card.modelData.ready
                                     text: card.modelData.ready ? qsTr("今の役割") : qsTr("準備中")
                                     color: card.modelData.ready ? Theme.ok : Theme.mute
-                                    font.family: app.sansFamily; font.pixelSize: 11; font.bold: true
+                                    font.family: app.sansFamily; font.pixelSize: Theme.px(11); font.bold: true
                                 }
                             }
                             Text {
@@ -126,14 +126,14 @@ Rectangle {
                                 wrapMode: Text.WordWrap
                                 lineHeight: 1.25
                                 text: card.modelData.text
-                                color: "#c9cdd2"; font.family: app.sansFamily; font.pixelSize: 14
+                                color: "#c9cdd2"; font.family: app.sansFamily; font.pixelSize: Theme.px(14)
                             }
                             Item { Layout.fillHeight: true }
-                            Text { text: card.modelData.a; color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
+                            Text { text: card.modelData.a; color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
                             Text {
                                 text: card.modelData.b
                                 color: card.modelData.key === "audio" || card.modelData.key === "return" ? Theme.muted : Theme.mute
-                                font.family: app.sansFamily; font.pixelSize: 12
+                                font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                             }
                         }
                         MouseArea { id: area; anchors.fill: parent; enabled: card.modelData.ready; onClicked: card.choose() }

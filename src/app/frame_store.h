@@ -17,6 +17,8 @@ class FrameStore : public QObject {
   QImage latest(int slot) const;
   void clear(int slot);
   void clearAll();
+  // The pictures follow their slots when one is moved from `from` to `to` (of `count` slots).
+  void move(int from, int to, int count);
   // Pictures received for the slot since the last call (for the frame-rate display).
   int takeCount(int slot);
 

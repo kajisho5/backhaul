@@ -1,8 +1,10 @@
+#include <QEventLoop>
 #include <QFile>
 #include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QTemporaryDir>
+#include <QTimer>
 
 #include "app_state.h"
 #include "check.h"
@@ -152,6 +154,39 @@ int main(int argc, char* argv[]) {
     CHECK(!a.canAddSlot());
   }
 
+  {  // moving a slot: numbers, selection, monitors and people follow; slides stay at the end
+    AppState a;
+    a.loadDefaults();
+    a.setRole(QStringLiteral("all"));
+    for (int i = 0; i < 4; ++i) a.setLabel(i, QStringLiteral("架空%1").arg(i + 1));
+    CHECK(a.slotList()->rowCount() == 5);
+    a.setSelected(1);
+    a.moveSlot(1, 3);
+    CHECK(slotData(a, 0, SlotModel::LabelRole).toString() == QStringLiteral("架空1"));
+    CHECK(slotData(a, 1, SlotModel::LabelRole).toString() == QStringLiteral("架空3"));
+    CHECK(slotData(a, 2, SlotModel::LabelRole).toString() == QStringLiteral("架空4"));
+    CHECK(slotData(a, 3, SlotModel::LabelRole).toString() == QStringLiteral("架空2"));
+    for (int i = 0; i < 4; ++i) CHECK(slotData(a, i, SlotModel::NumberRole).toString() == QString::number(i + 1));
+    CHECK(slotData(a, 4, SlotModel::NumberRole).toString() == QStringLiteral("S"));
+    CHECK(a.selected() == 3);
+    // dropped past the last person (onto the slide): it goes to the end of the people
+    a.moveSlot(0, 4);
+    CHECK(slotData(a, 3, SlotModel::LabelRole).toString() == QStringLiteral("架空1"));
+    CHECK(slotData(a, 4, SlotModel::IsShareRole).toBool());
+    CHECK(a.selected() == 2);
+    // a slide is not moved, a bad place does nothing
+    a.moveSlot(4, 0);
+    a.moveSlot(-1, 0);
+    a.moveSlot(0, 0);
+    CHECK(slotData(a, 4, SlotModel::IsShareRole).toBool());
+    CHECK(slotData(a, 0, SlotModel::LabelRole).toString() == QStringLiteral("架空3"));
+    // the order is what is saved
+    AppState b;
+    CHECK(b.applySettings(a.settingsJson()));
+    CHECK(slotData(b, 0, SlotModel::LabelRole).toString() == QStringLiteral("架空3"));
+    CHECK(slotData(b, 3, SlotModel::LabelRole).toString() == QStringLiteral("架空1"));
+  }
+
   {  // what is saved comes back the same
     AppState a;
     a.loadDefaults();
@@ -209,6 +244,22 @@ int main(int argc, char* argv[]) {
       CHECK(!off.applySettings(old));
     }
     a.setLimitOutputs(true);
+    // The recording folder: not chosen at first, kept over a restart, never a wrong type.
+    CHECK(a.recordFolder().isEmpty());
+    CHECK(!a.settingsJson().value(QStringLiteral("audio")).toObject().contains(QStringLiteral("recordFolder")));
+    a.setRecordFolder(QStringLiteral("D:/recordings-otter"));
+    {
+      AppState again;
+      CHECK(again.applySettings(a.settingsJson()) && again.recordFolder() == QStringLiteral("D:/recordings-otter"));
+      QJsonObject wrong = a.settingsJson();
+      QJsonObject audio = wrong.value(QStringLiteral("audio")).toObject();
+      audio[QStringLiteral("recordFolder")] = 7;
+      wrong[QStringLiteral("audio")] = audio;
+      CHECK(!again.applySettings(wrong));
+      again.loadDefaults();
+      CHECK(again.recordFolder().isEmpty());
+    }
+    a.setRecordFolder(QString());
     // A slot held by the operator stays held over a restart; older files have no such field.
     a.setHeld(0, true);
     {
@@ -231,6 +282,56 @@ int main(int argc, char* argv[]) {
       CHECK(!QJsonDocument(a.settingsJson()).toJson().contains("testPicture"));
     }
     a.setTestPicture(false);
+
+    // How the screen looks: standard unless chosen, kept in the file only when not standard.
+    {
+      CHECK(a.textSize() == QStringLiteral("standard") && a.textScale() == 1.0 && !a.highContrast() && !a.touchMode());
+      CHECK(!a.settingsJson().contains(QStringLiteral("look")));
+      a.setTextSize(QStringLiteral("huge"));  // not a size: nothing changes
+      CHECK(a.textSize() == QStringLiteral("standard"));
+      a.setTextSize(QStringLiteral("xlarge"));
+      a.setHighContrast(true);
+      a.setTouchMode(true);
+      CHECK(a.textScale() == 1.5);
+      AppState again;
+      CHECK(again.applySettings(a.settingsJson()));
+      CHECK(again.textSize() == QStringLiteral("xlarge") && again.highContrast() && again.touchMode());
+      // A file without the entry (older files) brings back the standard look.
+      QJsonObject old = a.settingsJson();
+      old.remove(QStringLiteral("look"));
+      CHECK(again.applySettings(old) && again.textSize() == QStringLiteral("standard") && !again.highContrast() && !again.touchMode());
+      // Wrong kinds are refused and change nothing.
+      for (const QJsonValue& bad : {QJsonValue(QStringLiteral("large")), QJsonValue(QJsonObject{{QStringLiteral("textSize"), QStringLiteral("huge")}}),
+                                    QJsonValue(QJsonObject{{QStringLiteral("textSize"), 2}}),
+                                    QJsonValue(QJsonObject{{QStringLiteral("highContrast"), QStringLiteral("yes")}}),
+                                    QJsonValue(QJsonObject{{QStringLiteral("touch"), 1}})}) {
+        QJsonObject wrong = a.settingsJson();
+        wrong[QStringLiteral("look")] = bad;
+        AppState other;
+        const QJsonObject keep = other.settingsJson();
+        CHECK(!other.applySettings(wrong) && other.settingsJson() == keep);
+      }
+      a.setTextSize(QStringLiteral("standard"));
+      a.setHighContrast(false);
+      a.setTouchMode(false);
+      CHECK(!a.settingsJson().contains(QStringLiteral("look")));
+    }
+
+    // The number over the outputs: only after the key, gone by itself, never during the show lock.
+    {
+      CHECK(!a.tagsVisible());
+      a.setLocked(true);
+      a.flashTags();
+      CHECK(!a.tagsVisible());
+      a.setLocked(false);
+      a.flashTags();
+      CHECK(a.tagsVisible());
+      QEventLoop wait;
+      QTimer::singleShot(backhaul::kTagFlashMs + 300, &wait, &QEventLoop::quit);
+      wait.exec();
+      CHECK(!a.tagsVisible());
+      CHECK(!a.settingsJson().contains(QStringLiteral("tags")));
+    }
     CHECK(!a.settingsJson().value(QStringLiteral("slots")).toArray()[0].toObject().contains(QStringLiteral("held")));
 
     AppState b;
@@ -611,6 +712,102 @@ int main(int argc, char* argv[]) {
     CHECK(T("入力 %1-%2").arg(3).arg(4) == QStringLiteral("Input 3-4"));
     QCoreApplication::removeTranslator(&english);
     CHECK(T("会議に入る") == QString::fromUtf8("会議に入る"));
+  }
+
+  {  // Names of the output channels, and what each output device remembers
+    AppState a;
+    a.loadDefaults();
+    CHECK(a.channelNames().size() == 32 && a.channelName(1).isEmpty());
+    a.setAudioDeviceName(QStringLiteral("Sample Dante Card"));
+    int edits = 0;
+    QObject::connect(&a, &AppState::settingsEdited, [&] { ++edits; });
+    a.setChannelName(1, QStringLiteral("  FOH\tL  "));
+    a.setChannelName(2, QStringLiteral("FOH R"));
+    CHECK(a.channelName(1) == QStringLiteral("FOH L") && edits == 2);
+    a.setChannelName(1, QStringLiteral("FOH L"));
+    CHECK(edits == 2);  // no change, nothing to keep
+    a.setChannelName(0, QStringLiteral("x"));
+    a.setChannelName(33, QStringLiteral("x"));
+    a.setChannelName(3, QString(40, QLatin1Char('x')));
+    CHECK(a.channelName(3).size() == 16 && edits == 3);
+    a.setChannelName(3, QString());
+    CHECK(a.channelName(3).isEmpty() && a.channelName(0).isEmpty() && a.channelName(33).isEmpty());
+
+    // Written and read back as they were; a file without names reads as no names.
+    AppState b;
+    CHECK(b.applySettings(a.settingsJson()) && b.channelName(2) == QStringLiteral("FOH R") && b.settingsJson() == a.settingsJson());
+    QJsonObject old = a.settingsJson();
+    QJsonObject oldAudio = old.value(QStringLiteral("audio")).toObject();
+    oldAudio.remove(QStringLiteral("channelNames"));
+    old[QStringLiteral("audio")] = oldAudio;
+    CHECK(b.applySettings(old) && b.channelName(2).isEmpty());
+
+    // Leaving the device keeps its names and assignments; coming back restores them.
+    a.toggleRoute(0, 5);  // slot 1 now goes to ch 1 and ch 5
+    const quint32 withFive = a.slotList()->rows()[0].channels;
+    a.setAudioDeviceName(QStringLiteral("Sample USB Interface"));
+    CHECK(a.channelName(1).isEmpty() && a.channelName(2).isEmpty());  // a device never used here: no names...
+    CHECK(a.slotList()->rows()[0].channels == withFive);              // ...and the assignments stay as they were
+    a.setChannelName(1, QStringLiteral("Stage 1"));
+    a.toggleRoute(0, 5);
+    CHECK(a.slotList()->rows()[0].channels != withFive);
+    a.setAudioDeviceName(QStringLiteral("Sample Dante Card"));
+    CHECK(a.channelName(1) == QStringLiteral("FOH L") && a.channelName(2) == QStringLiteral("FOH R"));
+    CHECK(a.slotList()->rows()[0].channels == withFive);
+    a.setAudioDeviceName(QStringLiteral("Sample USB Interface"));
+    CHECK(a.channelName(1) == QStringLiteral("Stage 1") && a.slotList()->rows()[0].channels != withFive);
+    // Choosing "no device" leaves everything as it is.
+    a.setAudioDeviceName(QString());
+    CHECK(a.channelName(1) == QStringLiteral("Stage 1"));
+
+    // The remembered devices go into the file and come back from it (the current one is not written twice).
+    a.setAudioDeviceName(QStringLiteral("Sample USB Interface"));
+    const QJsonObject saved = a.settingsJson();
+    const QJsonArray profiles = saved.value(QStringLiteral("audio")).toObject().value(QStringLiteral("profiles")).toArray();
+    CHECK(profiles.size() == 1 && profiles[0].toObject().value(QStringLiteral("device")).toString() == QStringLiteral("Sample Dante Card"));
+    AppState c;
+    CHECK(c.applySettings(saved) && c.settingsJson() == saved);
+    c.setAudioDeviceName(QStringLiteral("Sample Dante Card"));
+    CHECK(c.channelName(2) == QStringLiteral("FOH R") && c.slotList()->rows()[0].channels == withFive);
+
+    // Wrong shapes are refused and nothing changes.
+    const QJsonObject good = c.settingsJson();
+    auto refusedAudio = [&](const char* key, const QJsonValue& value) {
+      QJsonObject o = good;
+      QJsonObject au = o.value(QStringLiteral("audio")).toObject();
+      au[QLatin1String(key)] = value;
+      o[QStringLiteral("audio")] = au;
+      const QJsonObject keep = c.settingsJson();
+      return !c.applySettings(o) && c.settingsJson() == keep;
+    };
+    CHECK(refusedAudio("channelNames", QStringLiteral("FOH")));
+    CHECK(refusedAudio("channelNames", QJsonArray{1, 2}));
+    QJsonArray tooMany;
+    for (int i = 0; i < 33; ++i) tooMany.push_back(QStringLiteral("x"));
+    CHECK(refusedAudio("channelNames", tooMany));
+    CHECK(refusedAudio("profiles", QStringLiteral("x")));
+    CHECK(refusedAudio("profiles", QJsonArray{QStringLiteral("x")}));
+    QJsonObject noRoutes{{QStringLiteral("device"), QStringLiteral("d")}, {QStringLiteral("channelNames"), QJsonArray{}}};
+    CHECK(refusedAudio("profiles", QJsonArray{noRoutes}));
+    QJsonObject badChannel{{QStringLiteral("device"), QStringLiteral("d")}, {QStringLiteral("channelNames"), QJsonArray{}},
+                           {QStringLiteral("routes"), QJsonArray{QJsonArray{33}}}};
+    CHECK(refusedAudio("profiles", QJsonArray{badChannel}));
+    QJsonObject noDevice{{QStringLiteral("device"), QString()}, {QStringLiteral("channelNames"), QJsonArray{}}, {QStringLiteral("routes"), QJsonArray{}}};
+    CHECK(refusedAudio("profiles", QJsonArray{noDevice}));
+  }
+  {  // A file with a bad "plugins" part is refused before anything is replaced
+    AppState a;
+    a.loadDefaults();
+    a.setLabel(0, QStringLiteral("架空 一郎"));
+    QJsonObject o = a.settingsJson();
+    QJsonArray slotArray = o.value(QStringLiteral("slots")).toArray();
+    QJsonObject first = slotArray[0].toObject();
+    first[QStringLiteral("label")] = QStringLiteral("別の名前");
+    slotArray[0] = first;
+    o[QStringLiteral("slots")] = slotArray;
+    o[QStringLiteral("plugins")] = 5;
+    const QJsonObject keep = a.settingsJson();
+    CHECK(!a.applySettings(o) && a.settingsJson() == keep);
   }
 
   if (testing::failures() == 0) {

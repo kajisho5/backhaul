@@ -53,17 +53,17 @@ Flickable {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 10
-                        Text { text: qsTr("スピーカー"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 15; font.bold: true }
+                        Text { text: qsTr("スピーカー"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(15); font.bold: true }
                         Text {
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                             text: qsTr("Zoomの声を出す機器（") + (app.audioAsio ? "ASIO" : "WASAPI") + "）"
-                            color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12
+                            color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                         }
                         Text {
                             text: app.audioOk ? qsTr("出力中") : qsTr("止まっています")
                             color: app.audioOk ? Theme.ok : Theme.muted
-                            font.family: app.sansFamily; font.pixelSize: 12; font.bold: true
+                            font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true
                         }
                     }
                     Dropdown {
@@ -118,7 +118,7 @@ Flickable {
                             height: 32
                             verticalAlignment: Text.AlignVCenter
                             text: qsTr("サウンドチェック")
-                            color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12
+                            color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                         }
                         Segmented {
                             firstText: qsTr("サイン 1kHz")
@@ -140,7 +140,7 @@ Flickable {
                                 horizontalAlignment: Text.AlignHCenter
                                 verticalAlignment: Text.AlignVCenter
                                 text: audio.testLevelDb + " dB"
-                                color: Theme.ink; font.family: app.monoFamily; font.pixelSize: 13
+                                color: Theme.ink; font.family: app.monoFamily; font.pixelSize: Theme.px(13)
                             }
                             PlainButton {
                                 text: "＋"; textSize: 15; implicitWidth: 32; implicitHeight: 32
@@ -181,7 +181,7 @@ Flickable {
                                 Layout.fillWidth: true
                                 wrapMode: Text.WordWrap
                                 text: qsTr("会議に入っています。会場のスピーカーからテスト音が出ます（Zoomへは送りません）。")
-                                color: Theme.muted; font.family: app.sansFamily; font.pixelSize: 12
+                                color: Theme.muted; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                             }
                             PlainButton {
                                 text: qsTr("鳴らす"); strong: true; tint: Theme.muted
@@ -198,7 +198,7 @@ Flickable {
                               : (!audio.available && !app.demo) ? qsTr("このPCでは音を出せません。")
                               : qsTr("テスト音は選んだ出力にだけ出て、Zoomへは送りません。WASAPIとASIOの切り替えは「設定 → 音声出力」にあります。")
                         color: audio.problem.length > 0 ? Theme.lost : Theme.mute
-                        font.family: app.sansFamily; font.pixelSize: 12
+                        font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                     }
                 }
             }
@@ -222,19 +222,19 @@ Flickable {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 10
-                        Text { text: qsTr("マイク"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 15; font.bold: true }
+                        Text { text: qsTr("マイク"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(15); font.bold: true }
                         Text {
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                             text: qsTr("Zoomへ送る機器")
-                            color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12
+                            color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                         }
                         Text {
                             text: meeting.sendingAudio ? qsTr("送信中")
                                   : audio.micIndex > 0 ? (app.connected ? qsTr("まだ送れていません") : qsTr("取り込み中（会議の外）"))
                                   : qsTr("使っていません")
                             color: meeting.sendingAudio ? Theme.ok : audio.micIndex > 0 ? Theme.muted : Theme.mute
-                            font.family: app.sansFamily; font.pixelSize: 12; font.bold: true
+                            font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true
                         }
                     }
                     RowLayout {
@@ -265,7 +265,7 @@ Flickable {
                         Layout.fillWidth: true
                         spacing: 10
                         z: qualityPick.open ? 10 : 0
-                        Text { text: qsTr("音質"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
+                        Text { text: qsTr("音質"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
                         Dropdown {
                             id: qualityPick
                             Layout.fillWidth: true
@@ -276,7 +276,7 @@ Flickable {
                         }
                         Segmented {
                             enabled: app.sendQuality > 0
-                            opacity: enabled ? 1.0 : 0.4
+                            opacity: enabled ? 1.0 : Theme.dimOpacity
                             firstText: qsTr("モノラル")
                             secondText: qsTr("ステレオ")
                             first: !app.sendStereo
@@ -295,7 +295,7 @@ Flickable {
                               : meeting.busy ? qsTr("機器・音質・ステレオの変更は、次に会議へ入るときから効きます。")
                               : qsTr("卓で作ったマイナスワン（演者の声を抜いた音）をつないでください。ステレオは原音のときだけ選べます。")
                         color: audio.micProblem.length > 0 ? Theme.lost : meeting.sendNote.length > 0 ? Theme.muted : Theme.mute
-                        font.family: app.sansFamily; font.pixelSize: 12
+                        font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                     }
                 }
             }
@@ -319,11 +319,11 @@ Flickable {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 36
                     spacing: 16
-                    Text { Layout.preferredWidth: 22; text: qsTr("枠"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
-                    Text { Layout.fillWidth: true; Layout.preferredWidth: 3; text: qsTr("人"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
-                    Text { Layout.fillWidth: true; Layout.preferredWidth: 4; text: qsTr("レベル"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
-                    Text { Layout.preferredWidth: 76; text: qsTr("音量"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
-                    Text { Layout.preferredWidth: 76; text: qsTr("出力"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12 }
+                    Text { Layout.preferredWidth: 22; text: qsTr("枠"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
+                    Text { Layout.fillWidth: true; Layout.preferredWidth: 3; text: qsTr("人"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
+                    Text { Layout.fillWidth: true; Layout.preferredWidth: 4; text: qsTr("レベル"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
+                    Text { Layout.preferredWidth: 76; text: qsTr("音量"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
+                    Text { Layout.preferredWidth: 76; text: qsTr("出力"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
                     Item { Layout.preferredWidth: 72 }
                 }
                 Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.line }
@@ -361,13 +361,13 @@ Flickable {
                         RowLayout {
                             anchors.fill: parent
                             spacing: 16
-                            Text { Layout.preferredWidth: 22; text: line.number; color: Theme.mute; font.family: app.monoFamily; font.pixelSize: 13 }
+                            Text { Layout.preferredWidth: 22; text: line.number; color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(13) }
                             Text {
                                 Layout.fillWidth: true; Layout.preferredWidth: 3
                                 elide: Text.ElideRight
                                 text: line.zoomName.length > 0 ? line.zoomName : line.label + qsTr("（未割り当て）")
                                 color: line.zoomName.length > 0 ? Theme.ink : Theme.mute
-                                font.family: app.sansFamily; font.pixelSize: 14; font.bold: line.zoomName.length > 0
+                                font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: line.zoomName.length > 0
                             }
                             Rectangle {
                                 Layout.fillWidth: true; Layout.preferredWidth: 4
@@ -385,14 +385,14 @@ Flickable {
                             Text {
                                 Layout.preferredWidth: 76
                                 text: (line.gainDb > 0 ? "+" : "") + line.gainDb.toFixed(1) + " dB"
-                                color: Theme.ink; font.family: app.monoFamily; font.pixelSize: 13
+                                color: Theme.ink; font.family: app.monoFamily; font.pixelSize: Theme.px(13)
                             }
                             Text {
                                 Layout.preferredWidth: 76
                                 elide: Text.ElideRight
                                 text: line.held ? qsTr("音止め") : line.channelText.length > 0 ? line.channelText : qsTr("出さない")
                                 color: line.held || line.channelText.length > 0 ? Theme.ink : Theme.mute
-                                font.family: line.held ? app.sansFamily : app.monoFamily; font.pixelSize: 13; font.bold: line.held
+                                font.family: line.held ? app.sansFamily : app.monoFamily; font.pixelSize: Theme.px(13); font.bold: line.held
                             }
                             Item {
                                 Layout.preferredWidth: 72
@@ -404,7 +404,7 @@ Flickable {
                                     Text {
                                         anchors.centerIn: parent
                                         text: line.soundState === "lost" ? qsTr("回線切れ") : line.soundState === "mute" ? qsTr("ミュート") : qsTr("正常")
-                                        color: Theme.bg; font.family: app.sansFamily; font.pixelSize: 12; font.bold: true
+                                        color: Theme.bg; font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true
                                     }
                                 }
                             }
@@ -428,7 +428,7 @@ Flickable {
                 width: parent.width - 32
                 elide: Text.ElideRight
                 text: qsTr("映像：このPCでは扱いません　／　出力チャンネルの割り当ては「設定 → 枠」で変えます")
-                color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+                color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
             }
         }
     }

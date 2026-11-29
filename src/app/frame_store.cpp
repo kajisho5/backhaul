@@ -1,6 +1,9 @@
 #include "frame_store.h"
 
 #include <QMutexLocker>
+#include <algorithm>
+
+#include "core/slot_order.h"
 
 FrameStore::FrameStore(QObject* parent) : QObject(parent) {}
 
@@ -35,6 +38,19 @@ void FrameStore::clearAll() {
     entries_.clear();
   }
   for (const int slot : cleared) emit frameReady(slot);
+}
+
+void FrameStore::move(int from, int to, int count) {
+  if (!backhaul::isRealMove(from, to, count)) return;
+  {
+    const QMutexLocker lock(&mutex_);
+    QHash<int, Entry> moved;
+    for (auto it = entries_.begin(); it != entries_.end(); ++it) {
+      moved.insert(backhaul::positionAfterMove(it.key(), from, to, count), it.value());
+    }
+    entries_ = moved;
+  }
+  for (int slot = std::min(from, to); slot <= std::max(from, to); ++slot) emit frameReady(slot);
 }
 
 int FrameStore::takeCount(int slot) {

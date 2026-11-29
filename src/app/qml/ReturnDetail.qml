@@ -22,12 +22,12 @@ Item {
         anchors.right: parent.right
         spacing: 4
 
-        Text { text: qsTr("選択中"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 11 }
+        Text { text: qsTr("選択中"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(11) }
         Text {
             Layout.fillWidth: true
             Layout.bottomMargin: 6
             text: qsTr("Zoomへの返し")
-            color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 20; font.bold: true
+            color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(20); font.bold: true
         }
         Repeater {
             model: !root.on ? [
@@ -47,7 +47,7 @@ Item {
                 required property var modelData
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
-                Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.k; color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13 }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.k; color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.right: parent.right
@@ -57,7 +57,7 @@ Item {
                     text: modelData.v
                     color: Theme.ink
                     font.family: modelData.mono ? app.monoFamily : app.sansFamily
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.px(13)
                 }
                 Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.line }
             }
@@ -67,7 +67,7 @@ Item {
             Layout.fillWidth: true
             Layout.topMargin: 10
             spacing: 6
-            Text { text: qsTr("送る音"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13 }
+            Text { text: qsTr("送る音"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
             LevelBar { Layout.fillWidth: true; label: "L"; level: audio.micLevels[0] }
             LevelBar { Layout.fillWidth: true; label: "R"; level: audio.micLevels[1] }
         }
@@ -78,7 +78,7 @@ Item {
             wrapMode: Text.WordWrap
             text: root.trouble.length > 0 ? root.trouble : root.remark
             color: root.trouble.length > 0 ? Theme.lost : Theme.muted
-            font.family: app.sansFamily; font.pixelSize: 12
+            font.family: app.sansFamily; font.pixelSize: Theme.px(12)
         }
         PlainButton {
             visible: root.on
@@ -96,7 +96,7 @@ Item {
             wrapMode: Text.WordWrap
             text: !root.on ? qsTr("このPCから会場の映像と音をZoomへ送るには、設定の「返し」で「送る」にします。")
                            : qsTr("会議に入ったまま、返しの映像と音だけを止めます。Zoomの声を卓へ出すのは止まりません。")
-            color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12
+            color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
         }
         PlainButton {
             Layout.fillWidth: true

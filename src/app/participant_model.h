@@ -30,6 +30,8 @@ class ParticipantModel : public QAbstractListModel {
   void clearSlot(int slot);
   // A slot was inserted at index `at`: people in later slots keep their slot.
   void slotInserted(int at, QStringList slotNumbers);
+  // A slot was moved from `from` to `to` in a list of `count` slots.
+  void slotMoved(int from, int to, int count, QStringList slotNumbers);
   void setSlotNumbers(QStringList slotNumbers);
 
  private:

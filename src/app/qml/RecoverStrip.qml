@@ -77,13 +77,13 @@ Rectangle {
                     Rectangle { implicitWidth: 8; implicitHeight: 8; color: line.modelData.kind === "spare" ? Theme.muted : Theme.unstable }
                     Text {
                         text: line.modelData.title
-                        color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 14; font.bold: true
+                        color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: true
                     }
                     Text {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                         text: line.modelData.text
-                        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+                        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
                     }
                     PlainButton {
                         visible: line.modelData.kind === "meeting"

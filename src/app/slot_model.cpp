@@ -1,6 +1,10 @@
 #include "slot_model.h"
 #include "dictionary_translator.h"
 
+#include <algorithm>
+
+#include "core/slot_order.h"
+
 using backhaul::SlotDecision;
 using backhaul::UiState;
 using backhaul::VideoOut;
@@ -75,6 +79,7 @@ QVariant SlotModel::data(const QModelIndex& index, int role) const {
     case CropRole: return share && r.cropTo169;
     case FreezeOnLossRole: return r.situation.onDisconnect == backhaul::DisconnectPolicy::Freeze;
     case HeldRole: return r.held;
+    case OnAirRole: return !r.display.isEmpty();
     case GridRowRole:
     case GridColumnRole: {
       int before = 0;  // tiles of the same kind earlier in the list
@@ -98,6 +103,7 @@ QHash<int, QByteArray> SlotModel::roleNames() const {
       {ChannelsRole, "channels"},
       {FreezeOnLossRole, "freezeOnLoss"}, {GridRowRole, "gridRow"}, {GridColumnRole, "gridColumn"},
       {CropRole, "crop"},           {HeldRole, "held"},
+      {OnAirRole, "onAir"},
   };
 }
 
@@ -114,6 +120,18 @@ void SlotModel::insertRow(int at, SlotRow row) {
   endInsertRows();
   // Tiles after the new one move, so their grid position changes too.
   if (at + 1 < rows_.size()) emit dataChanged(index(at + 1), index(static_cast<int>(rows_.size()) - 1));
+}
+
+bool SlotModel::moveRow(int from, int to) {
+  const int count = static_cast<int>(rows_.size());
+  if (!backhaul::isRealMove(from, to, count)) return false;
+  // Qt wants the place the row is put in front of, counted before it is taken out.
+  if (!beginMoveRows(QModelIndex(), from, from, QModelIndex(), to > from ? to + 1 : to)) return false;
+  rows_.move(from, to);
+  endMoveRows();
+  // Tiles between the two places change their grid position.
+  emit dataChanged(index(std::min(from, to)), index(std::max(from, to)), {GridRowRole, GridColumnRole});
+  return true;
 }
 
 void SlotModel::setLevel(int row, double level) {

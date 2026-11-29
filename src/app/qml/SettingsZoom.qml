@@ -20,7 +20,7 @@ ColumnLayout {
     onVisibleChanged: if (visible && !sample) licence.refresh()
     Component.onCompleted: if (visible && !sample) licence.refresh()
 
-    Text { text: qsTr("Zoom接続"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 22; font.bold: true; Layout.bottomMargin: 20 }
+    Text { text: qsTr("Zoom接続"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(22); font.bold: true; Layout.bottomMargin: 20 }
 
     Rectangle {
         visible: !meeting.available
@@ -41,7 +41,7 @@ ColumnLayout {
             wrapMode: Text.WordWrap
             text: app.demo ? qsTr("デモ表示では会議に参加しません。")
                            : qsTr("このプログラムには、Zoomにつなぐ部品が入っていません（Zoom Meeting SDKなしで作られたものです）。")
-            color: Theme.muted; font.family: app.sansFamily; font.pixelSize: 13
+            color: Theme.muted; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
         }
     }
 
@@ -61,7 +61,7 @@ ColumnLayout {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 14
-                Text { text: qsTr("会議"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 15; font.bold: true }
+                Text { text: qsTr("会議"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(15); font.bold: true }
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 16
@@ -119,9 +119,9 @@ ColumnLayout {
                     Text {
                         text: meeting.statusText
                         color: meeting.failed ? Theme.lost : (meeting.step >= 2 ? Theme.ok : Theme.mute)
-                        font.family: app.sansFamily; font.pixelSize: 13; font.bold: true
+                        font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
                     }
-                    Text { visible: meeting.busy && app.connected; text: app.elapsed; color: Theme.mute; font.family: app.monoFamily; font.pixelSize: 13 }
+                    Text { visible: meeting.busy && app.connected; text: app.elapsed; color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(13) }
                 }
                 Text {
                     Layout.fillWidth: true
@@ -129,7 +129,7 @@ ColumnLayout {
                     wrapMode: Text.WordWrap
                     text: meeting.detail
                     color: meeting.failed ? Theme.lost : Theme.muted
-                    font.family: app.sansFamily; font.pixelSize: 13
+                    font.family: app.sansFamily; font.pixelSize: Theme.px(13)
                 }
                 Text {
                     Layout.fillWidth: true
@@ -137,7 +137,7 @@ ColumnLayout {
                     wrapMode: Text.WordWrap
                     text: meeting.joinNotice
                     color: Theme.muted
-                    font.family: app.sansFamily; font.pixelSize: 13
+                    font.family: app.sansFamily; font.pixelSize: Theme.px(13)
                 }
             }
 
@@ -145,12 +145,12 @@ ColumnLayout {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 14
-                Text { text: qsTr("ライセンス"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 15; font.bold: true }
+                Text { text: qsTr("ライセンス"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(15); font.bold: true }
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     text: qsTr("購入時に届いたライセンスキーを入れると、会議に入るための鍵をこのアプリが自動で受け取ります。キーはこのPCの資格情報の保管場所に入れ、設定ファイルやプロジェクトには書きません。")
-                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
                 }
                 Rectangle {
                     visible: root.lActive && !root.editingLicence
@@ -170,13 +170,13 @@ ColumnLayout {
                             Text {
                                 text: licence.messageBad ? qsTr("要確認") : qsTr("有効")
                                 color: licence.messageBad ? Theme.muted : Theme.ok
-                                font.family: app.sansFamily; font.pixelSize: 13; font.bold: true
+                                font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
                             }
                             Text {
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                                 text: "BH-····-····-····-·" + (root.sample ? "7Q2M" : licence.keyTail)
-                                color: Theme.ink; font.family: app.monoFamily; font.pixelSize: 13
+                                color: Theme.ink; font.family: app.monoFamily; font.pixelSize: Theme.px(13)
                             }
                             PlainButton { text: qsTr("入れ直す"); textSize: 13; implicitHeight: 32; enabled: !meeting.busy && !licence.busy; onClicked: root.editingLicence = true }
                             PlainButton { text: qsTr("このPCを外す"); textSize: 13; implicitHeight: 32; enabled: !meeting.busy && !licence.busy; onClicked: licence.deactivate() }
@@ -186,7 +186,7 @@ ColumnLayout {
                             elide: Text.ElideRight
                             text: root.sample ? qsTr("PC 2 / 5台　・　2027-11-30 まで　・　このPC：SAMPLE-PC-02")
                                   : "PC " + licence.used + " / " + licence.seats + qsTr("台　・　") + licence.expiresText + qsTr("　・　このPC：") + licence.deviceName
-                            color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12
+                            color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                         }
                     }
                 }
@@ -229,7 +229,7 @@ ColumnLayout {
                     wrapMode: Text.WordWrap
                     text: root.sample ? "" : !licence.available ? qsTr("このPCではライセンスを保管できないため、使えません（Windowsで使ってください）。") : licence.message
                     color: licence.messageBad ? Theme.lost : Theme.mute
-                    font.family: app.sansFamily; font.pixelSize: 13
+                    font.family: app.sansFamily; font.pixelSize: Theme.px(13)
                 }
                 // Buying, or more PCs: the sales site. Changing an existing plan is done on the
                 // subscriber page linked in the e-mail that brought the key.
@@ -241,13 +241,13 @@ ColumnLayout {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         text: qsTr("新しく買うときは、販売ページを開きます。台数やプランの変更・解約は、キーのメールにある「ご契約者ページ」からです。")
-                        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12
+                        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                     }
                 }
                 Text {
                     text: qsTr("自分で作ったZoomアプリの鍵（Client ID・Secret）を使う　") + (root.ownKeysOpen ? "▾" : "▸")
                     color: ownKeysArea.containsMouse || activeFocus ? Theme.ink : Theme.mute
-                    font.family: app.sansFamily; font.pixelSize: 12
+                    font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                     activeFocusOnTab: true
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("自分で作ったZoomアプリの鍵を使う欄を") + (root.ownKeysOpen ? qsTr("閉じる") : qsTr("開く"))
@@ -263,7 +263,7 @@ ColumnLayout {
                     text: meeting.credentialsSupported
                         ? qsTr("Zoomの開発者ページで自分で作ったアプリの鍵です。入っている間は、ライセンスよりこちらを使います。このPCの資格情報の保管場所に入れ、設定ファイルには書きません。")
                         : qsTr("このOSでは鍵を安全に保管できないため、保存できません（Windowsで使ってください）。")
-                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
                 }
                 ColumnLayout {
                     visible: root.ownKeysOpen
@@ -282,12 +282,12 @@ ColumnLayout {
                             anchors.leftMargin: 14
                             anchors.rightMargin: 14
                             spacing: 12
-                            Text { text: qsTr("保存済み"); color: Theme.ok; font.family: app.sansFamily; font.pixelSize: 13; font.bold: true }
+                            Text { text: qsTr("保存済み"); color: Theme.ok; font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true }
                             Text {
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                                 text: "ID：" + meeting.credentialHint
-                                color: Theme.mute; font.family: app.monoFamily; font.pixelSize: 13
+                                color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(13)
                             }
                             PlainButton { text: qsTr("入れ直す"); textSize: 13; implicitHeight: 36; enabled: !meeting.busy; onClicked: root.editingKeys = true }
                             PlainButton { text: qsTr("消す"); textSize: 13; implicitHeight: 36; enabled: !meeting.busy; onClicked: meeting.clearCredentials() }
@@ -329,7 +329,7 @@ ColumnLayout {
                                     root.editingKeys = false
                                 }
                             }
-                            Text { id: saveError; visible: false; text: qsTr("保存できませんでした"); color: Theme.lost; font.family: app.sansFamily; font.pixelSize: 13 }
+                            Text { id: saveError; visible: false; text: qsTr("保存できませんでした"); color: Theme.lost; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
                         }
                     }
                 }
@@ -339,12 +339,12 @@ ColumnLayout {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 14
-                Text { text: qsTr("Zoomアカウント"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 15; font.bold: true }
+                Text { text: qsTr("Zoomアカウント"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(15); font.bold: true }
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     text: qsTr("どれか1台でサインインすれば、同じライセンスのPCすべてに効きます。ほかのアカウントが開いた会議に入るための許可（ZAK）を、入るたびにアプリが自動で取ります。自分のアカウントの会議だけなら、サインインは要りません。")
-                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
                 }
                 Rectangle {
                     visible: root.zSignedIn
@@ -361,14 +361,14 @@ ColumnLayout {
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 14
-                            Text { Layout.fillWidth: true; text: qsTr("サインイン済み"); color: Theme.ok; font.family: app.sansFamily; font.pixelSize: 13; font.bold: true }
+                            Text { Layout.fillWidth: true; text: qsTr("サインイン済み"); color: Theme.ok; font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true }
                             PlainButton { text: qsTr("サインアウト"); textSize: 13; implicitHeight: 32; enabled: !meeting.busy; onClicked: licence.signOut() }
                         }
                         Text {
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                             text: qsTr("このライセンスのPCすべてで有効です。サインアウトも全PCに効きます")
-                            color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12
+                            color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                         }
                     }
                 }
@@ -391,12 +391,12 @@ ColumnLayout {
                           : !root.lActive ? qsTr("サインインは、ライセンスキーを入れてからできます。")
                           : qsTr("ブラウザが開きます。サインインして「許可」を押すと、この画面に戻ります。")
                     color: licence.zoomMessageBad ? Theme.lost : Theme.mute
-                    font.family: app.sansFamily; font.pixelSize: 12
+                    font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                 }
                 Text {
                     text: qsTr("サインインできないときは、許可コード（ZAK）を手で貼る　") + (root.manualZakOpen ? "▾" : "▸")
                     color: zakArea.containsMouse || activeFocus ? Theme.ink : Theme.mute
-                    font.family: app.sansFamily; font.pixelSize: 12
+                    font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                     activeFocusOnTab: true
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("許可コードを手で貼る欄を") + (root.manualZakOpen ? qsTr("閉じる") : qsTr("開く"))
@@ -413,7 +413,7 @@ ColumnLayout {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         text: qsTr("その日かぎりで使い、保存しません。サインイン済みのときは、自動で取ったものを優先します。")
-                        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+                        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
                     }
                     LabeledInput {
                         Layout.fillWidth: true
@@ -431,12 +431,12 @@ ColumnLayout {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 10
-                Text { text: qsTr("受け取る映像の大きさ"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 15; font.bold: true }
+                Text { text: qsTr("受け取る映像の大きさ"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(15); font.bold: true }
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     text: qsTr("Zoomの決まりで、同時に受け取れるのは 1080p なら1人、720p なら2人、360p なら4人までです。「自動」は映している人数に合わせて一番大きいものを選びます。")
-                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
                 }
                 Segmented {
                     implicitHeight: 38
@@ -451,12 +451,12 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 28
                 spacing: 10
-                Text { text: qsTr("回線が切れたとき"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 15; font.bold: true }
+                Text { text: qsTr("回線が切れたとき"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(15); font.bold: true }
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     text: qsTr("回線が原因で会議から落ちたとき、同じ会議に自動で入り直します（10分まで）。主催者が会議を終えたときや、外されたときは入り直しません。")
-                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 13
+                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
                 }
                 Segmented {
                     implicitHeight: 38
@@ -475,7 +475,7 @@ ColumnLayout {
             Layout.maximumWidth: 420
             Layout.alignment: Qt.AlignTop
             spacing: 0
-            Text { text: qsTr("つながるまでの流れ"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 15; font.bold: true; Layout.bottomMargin: 6 }
+            Text { text: qsTr("つながるまでの流れ"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(15); font.bold: true; Layout.bottomMargin: 6 }
             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.line }
             Repeater {
                 model: [
@@ -506,7 +506,7 @@ ColumnLayout {
                             color: stepRow.done ? Theme.ok : "transparent"
                             border.width: 1
                             border.color: stepRow.done ? Theme.ok : (stepRow.now ? Theme.muted : Theme.line)
-                            Text { anchors.centerIn: parent; visible: stepRow.done; text: "✓"; color: Theme.bg; font.pixelSize: 13; font.bold: true }
+                            Text { anchors.centerIn: parent; visible: stepRow.done; text: "✓"; color: Theme.bg; font.pixelSize: Theme.px(13); font.bold: true }
                         }
                         ColumnLayout {
                             Layout.fillWidth: true
@@ -516,14 +516,14 @@ ColumnLayout {
                                 wrapMode: Text.WordWrap
                                 text: stepRow.modelData.title
                                 color: stepRow.now ? Theme.muted : Theme.ink
-                                font.family: app.sansFamily; font.pixelSize: 14; font.bold: stepRow.now
+                                font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: stepRow.now
                             }
                             Text {
                                 Layout.fillWidth: true
                                 visible: text.length > 0
                                 wrapMode: Text.WordWrap
                                 text: stepRow.modelData.note
-                                color: Theme.mute; font.family: app.sansFamily; font.pixelSize: 12
+                                color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                             }
                         }
                     }

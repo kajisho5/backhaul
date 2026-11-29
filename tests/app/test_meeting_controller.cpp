@@ -1,7 +1,9 @@
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <thread>
 #include <vector>
 #ifdef _WIN32
 #include <windows.h>
@@ -11,7 +13,9 @@
 #include <QFile>
 #include <QImage>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QJsonObject>
+#include <QTemporaryDir>
 
 #include "app_state.h"
 #include "audio_controller.h"
@@ -20,6 +24,8 @@
 #include "diagnostics.h"
 #include "log_controller.h"
 #include "meeting_controller.h"
+#include "plugin_controller.h"
+#include "project_controller.h"
 #include "return_controller.h"
 
 namespace {
@@ -266,6 +272,91 @@ static void testRejoin() {
 
 // started again after a crash: back into the meeting this PC was in
 // The show log writes down what the meeting does, by watching: no part tells it anything.
+// the slot's Zoom name and the name in the meeting are written a little differently
+static void testNameMatching() {
+  AppState a;
+  a.loadDefaults();
+  a.setRole(QStringLiteral("all"));
+  a.setMeetingId(QStringLiteral("123 4567 8901"));
+  a.setZoomName(0, QStringLiteral("Kakuu Ichiro"));
+  a.setZoomName(1, QStringLiteral("みほん はなこ"));
+  a.setZoomName(2, QStringLiteral("架空 三郎"));
+  FrameStore frames;
+  ZoomCredentials saved{QStringLiteral("SampleClientId_01"), QStringLiteral("sample-secret")};
+  auto* client = new ScriptedClient;
+  MeetingController m(a, frames, std::unique_ptr<backhaul::MeetingClient>(client),
+                      std::make_unique<MemoryCredentials>(&saved));
+  Participant self = person(1, "会場 PC");
+  self.isSelf = true;
+  m.join();
+  client->events->onMeetingState(MeetingState::Receiving, {});
+  // Full-width capitals, kana in another script and an honorific: still them.
+  client->events->onParticipants({self, person(10, "ＫＡＫＵＵ　ｉｃｈｉｒｏ"), person(11, "ﾐﾎﾝ ﾊﾅｺ"), person(12, "架空三郎さん")});
+  CHECK(slotData(a, 0, SlotModel::StateRole).toString() == QStringLiteral("ok"));
+  CHECK(slotData(a, 1, SlotModel::StateRole).toString() == QStringLiteral("ok"));
+  CHECK(slotData(a, 2, SlotModel::StateRole).toString() == QStringLiteral("ok"));
+  // Two people fit the name equally well: nobody is put in the slot by guessing.
+  a.setZoomName(3, QStringLiteral("Mihon Jiro"));
+  client->events->onParticipants({self, person(10, "ＫＡＫＵＵ　ｉｃｈｉｒｏ"), person(11, "ﾐﾎﾝ ﾊﾅｺ"), person(12, "架空三郎さん"),
+                                  person(13, "MIHON JIRO"), person(14, "mihon jiro")});
+  CHECK(slotData(a, 3, SlotModel::StateRole).toString() == QStringLiteral("unassigned"));
+  // One of the two leaves: the other one is the person.
+  client->events->onParticipants({self, person(10, "ＫＡＫＵＵ　ｉｃｈｉｒｏ"), person(11, "ﾐﾎﾝ ﾊﾅｺ"), person(12, "架空三郎さん"),
+                                  person(14, "mihon jiro")});
+  CHECK(slotData(a, 3, SlotModel::StateRole).toString() == QStringLiteral("ok"));
+}
+
+// a slot moved in the settings keeps its person, and the others stay in theirs
+static void testSlotMoved() {
+  AppState a;
+  a.loadDefaults();
+  a.setRole(QStringLiteral("all"));
+  a.setMeetingId(QStringLiteral("123 4567 8901"));
+  a.setZoomName(0, QStringLiteral("Kakuu Ichiro"));
+  a.setLabel(0, QStringLiteral("一郎"));
+  a.setZoomName(1, QStringLiteral("Mihon Hanako"));
+  a.setLabel(1, QStringLiteral("花子"));
+  a.setZoomName(2, QStringLiteral("Kakuu Saburo"));
+  a.setLabel(2, QStringLiteral("三郎"));
+  FrameStore frames;
+  ZoomCredentials saved{QStringLiteral("SampleClientId_01"), QStringLiteral("sample-secret")};
+  auto* client = new ScriptedClient;
+  MeetingController m(a, frames, std::unique_ptr<backhaul::MeetingClient>(client),
+                      std::make_unique<MemoryCredentials>(&saved));
+  Participant self = person(1, "会場 PC");
+  self.isSelf = true;
+  m.join();
+  client->events->onMeetingState(MeetingState::Receiving, {});
+  client->events->onParticipants({self, person(10, "Kakuu Ichiro"), person(11, "Mihon Hanako", false), person(12, "Kakuu Saburo", true, true)});
+  CHECK(slotData(a, 0, SlotModel::StateRole).toString() == QStringLiteral("ok"));
+  a.setSelected(0);
+
+  a.moveSlot(0, 2);  // 一郎 goes third
+  CHECK(slotData(a, 0, SlotModel::LabelRole).toString() == QStringLiteral("花子"));
+  CHECK(slotData(a, 1, SlotModel::LabelRole).toString() == QStringLiteral("三郎"));
+  CHECK(slotData(a, 2, SlotModel::LabelRole).toString() == QStringLiteral("一郎"));
+  CHECK(slotData(a, 2, SlotModel::NumberRole).toString() == QStringLiteral("3"));
+  CHECK(slotData(a, 0, SlotModel::NumberRole).toString() == QStringLiteral("1"));
+  CHECK(a.selected() == 2);  // the selection stays with the slot
+  // Each person is still in their own slot, in the state they were in.
+  CHECK(slotData(a, 0, SlotModel::ZoomNameRole).toString() == QStringLiteral("Mihon Hanako"));
+  CHECK(slotData(a, 0, SlotModel::StateRole).toString() == QStringLiteral("camoff"));
+  CHECK(slotData(a, 1, SlotModel::StateRole).toString() == QStringLiteral("mute"));
+  CHECK(slotData(a, 2, SlotModel::StateRole).toString() == QStringLiteral("ok"));
+  // The list of people points at the new numbers.
+  bool found = false;
+  for (int i = 0; i < a.participants()->rowCount(); ++i) {
+    if (a.participants()->data(a.participants()->index(i), ParticipantModel::NameRole).toString() == QStringLiteral("Kakuu Ichiro")) {
+      found = a.participants()->data(a.participants()->index(i), ParticipantModel::TagRole).toString() == QStringLiteral("枠3");
+    }
+  }
+  CHECK(found);
+  // A new picture for 一郎 lands on the slot he is in now.
+  sendFrame(client->events, 10, 64, 36);
+  CHECK(!frames.latest(2).isNull());
+  CHECK(frames.latest(0).isNull());
+}
+
 static void testShowLog() {
   using backhaul::LogKind;
   ZoomCredentials saved{QStringLiteral("SampleClientId_01"), QStringLiteral("sample-secret")};
@@ -327,6 +418,47 @@ static void testShowLog() {
   written.close();
   QFile::remove(path);
   CHECK(!log.saveTo(QDir::temp().filePath(QStringLiteral("no-such-folder-otter/x.csv"))) && log.failed());
+}
+
+// The project file (what is saved and opened as one file): never the Zoom keys, the passcode, the ZAK or a licence.
+static void testProjectKeepsSecrets() {
+  ZoomCredentials saved{QStringLiteral("SampleClientId_01"), QStringLiteral("sample-client-secret")};
+  AppState a;
+  a.loadDefaults();
+  a.setRole(QStringLiteral("all"));
+  a.setMeetingId(QStringLiteral("123 4567 8901"));
+  a.setAudioDeviceName(QStringLiteral("Sample Dante Card"));
+  a.setChannelName(1, QStringLiteral("FOH L"));
+  FrameStore frames;
+  auto* client = new ScriptedClient;
+  MeetingController m(a, frames, std::unique_ptr<backhaul::MeetingClient>(client), std::make_unique<MemoryCredentials>(&saved));
+  m.setProperty("passcode", QStringLiteral("sample-pass-0000"));
+  m.setProperty("zak", QStringLiteral("sample-zak-token"));
+  CHECK(m.saveCredentials(QStringLiteral("SampleClientId_02"), QStringLiteral("sample-client-secret-2")));
+  m.join();
+  client->events->onMeetingState(MeetingState::Receiving, {});
+
+  AudioController audio(a, nullptr);
+  PluginController plugins(a, audio.mixer(), audio.micEffects(), nullptr);
+  ProjectController project(a, plugins, nullptr);
+  QTemporaryDir dir;
+  const QString path = dir.filePath(QStringLiteral("sample-event.backhaul"));
+  CHECK(project.saveTo(path) && !project.failed());
+  QFile file(path);
+  CHECK(file.open(QIODevice::ReadOnly));
+  const QByteArray bytes = file.readAll();
+  CHECK(bytes.contains("FOH L") && bytes.contains("4567"));  // the set-up itself is in it
+  for (const char* secret : {"sample-pass-0000", "sample-zak-token", "sample-client-secret", "SampleClientId", "sample-client-secret-2"}) {
+    CHECK(!bytes.contains(secret));
+  }
+  // Nothing in it is even named like a key (the plug-ins' own saved settings are theirs and not looked into).
+  QJsonObject root = QJsonDocument::fromJson(bytes).object();
+  root.remove(QStringLiteral("plugins"));
+  const QByteArray rest = QJsonDocument(root).toJson().toLower();
+  for (const char* word : {"passcode", "password", "secret", "zak", "licence", "license", "token", "clientid", "apikey", "signin"}) {
+    CHECK(!rest.contains(word));
+  }
+  m.leave();
 }
 
 // The diagnostic file: the state of things, without names, the meeting ID or keys.
@@ -1373,6 +1505,89 @@ static void testReturnRole() {
 }
 
 // sound check: a test signal on chosen outputs, which never reaches the meeting and never lingers
+static void testRecording() {
+  struct SilentOutput final : backhaul::AudioOutput {
+    bool alive = false;
+    std::vector<backhaul::AudioDevice> devices() override { return {{"desk-a", "サンプル卓出力A"}}; }
+    bool start(const std::string&, backhaul::AudioMixer*, std::string*) override { return alive = true; }
+    void stop() override { alive = false; }
+    bool running() const override { return alive; }
+    int channels() const override { return alive ? 4 : 0; }
+  };
+  auto waitUntil = [](auto done) {
+    for (int i = 0; i < 400 && !done(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    return done();
+  };
+
+  QTemporaryDir folder;
+  CHECK(folder.isValid());
+  AppState a;
+  a.loadDefaults();
+  a.setRole(QStringLiteral("audio"));
+  AudioController audio(a, std::unique_ptr<backhaul::AudioOutput>(new SilentOutput));
+  CHECK(audio.recordOn().size() == AudioController::kSources);
+
+  // Off at first; without a folder nothing starts and the screen is told why.
+  CHECK(audio.recordOn()[0].toBool() == false);
+  audio.setRecording(0, true);
+  CHECK(!audio.recordOn()[0].toBool() && audio.recordFailed()[0].toBool() && !audio.recordTexts()[0].isEmpty());
+  a.setRecordFolder(folder.path() + QStringLiteral("/missing-otter"));
+  audio.setRecording(0, true);
+  CHECK(!audio.recordOn()[0].toBool() && audio.recordFailed()[0].toBool());  // a folder that is not there
+  audio.setRecording(0, false);  // switching off clears the message
+  CHECK(audio.recordTexts()[0].isEmpty() && !audio.recordFailed()[0].toBool());
+
+  a.setRecordFolder(folder.path());
+  audio.setRecording(0, true);
+  CHECK(audio.recordOn()[0].toBool() && !audio.recordFailed()[0].toBool());
+  CHECK(audio.recordTexts()[0] == QStringLiteral("録音中　00:00:00"));
+  CHECK(audio.anyRecording());
+  std::vector<std::int16_t> speech(480);
+  for (std::size_t i = 0; i < speech.size(); ++i) speech[i] = static_cast<std::int16_t>(static_cast<int>(i) * 10 - 2000);
+  for (int k = 0; k < 20; ++k) audio.mixer()->push(0, speech.data(), speech.size(), 48000);
+  CHECK(waitUntil([&] { return audio.recorder()->status(0).seconds >= 0.2 - 1e-9; }));
+  audio.setRecording(0, false);
+  CHECK(!audio.recordOn()[0].toBool() && audio.recordTexts()[0].isEmpty() && !audio.anyRecording());
+
+  const QStringList files = QDir(folder.path()).entryList({QStringLiteral("*.wav")});
+  CHECK(files.size() == 1);
+  if (files.size() == 1) {
+    CHECK(files[0].contains(QStringLiteral("_1_")));  // the slot's number and its name are in the file name
+    QFile wav(QDir(folder.path()).filePath(files[0]));
+    CHECK(wav.open(QIODevice::ReadOnly));
+    const QByteArray bytes = wav.readAll();
+    CHECK(bytes.size() == 44 + 20 * 480 * 2);
+    CHECK(bytes.left(4) == "RIFF" && bytes.mid(8, 4) == "WAVE");
+    const auto at = [&](int i) { return static_cast<std::int16_t>(static_cast<std::uint8_t>(bytes[44 + i * 2]) | (static_cast<std::uint8_t>(bytes[45 + i * 2]) << 8)); };
+    CHECK(at(0) == speech[0] && at(479) == speech[479] && at(480) == speech[0]);  // as it arrived
+  }
+
+  // A second recording the same second does not replace the first file.
+  audio.setRecording(0, true);
+  audio.setRecording(0, false);
+  CHECK(QDir(folder.path()).entryList({QStringLiteral("*.wav")}).size() == 2);
+
+  // A recording ends when this PC stops handling sound, and when the project's slots are replaced.
+  audio.setRecording(1, true);
+  CHECK(audio.recordOn()[1].toBool());
+  a.setRole(QStringLiteral("camera"));
+  CHECK(!audio.recordOn()[1].toBool() && !audio.anyRecording());
+  a.setRole(QStringLiteral("audio"));
+  audio.setRecording(2, true);
+  CHECK(audio.recordOn()[2].toBool());
+  a.loadDefaults();
+  CHECK(!audio.recordOn()[2].toBool() && !audio.anyRecording());
+
+  // The sound's output is the same with or without a recording (nothing is taken from it).
+  audio.setRecording(0, true);
+  const std::vector<std::int16_t> half(4800, 16384);
+  std::vector<float> block(480 * 4);
+  audio.mixer()->push(0, half.data(), half.size(), 48000);
+  audio.mixer()->render(block.data(), 480, 4);
+  CHECK_NEAR(block[100 * 4 + 0], 0.5, 1e-3);
+  audio.setRecording(0, false);
+}
+
 static void testSoundCheck() {
   struct CheckOutput final : backhaul::AudioOutput {
     bool alive = false;
@@ -1859,8 +2074,11 @@ int main(int argc, char* argv[]) {
 
 
   testRejoin();
+  testNameMatching();
+  testSlotMoved();
   testShowLog();
   testDiagnostics();
+  testProjectKeepsSecrets();
   testResume();
   testLine();
   testDevicesComeBack();
@@ -1871,6 +2089,7 @@ int main(int argc, char* argv[]) {
   testSlides();
   testReturnRole();
   testSoundCheck();
+  testRecording();
 
   if (testing::failures() == 0) {
     std::printf("all meeting controller tests passed\n");

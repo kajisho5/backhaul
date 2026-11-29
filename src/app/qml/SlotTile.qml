@@ -16,6 +16,7 @@ Item {
     required property string sizeText
     required property double level
     required property bool held
+    required property bool onAir
 
     property bool quiet: false
     signal picked()
@@ -25,7 +26,7 @@ Item {
     implicitHeight: body.implicitHeight
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
-    Accessible.name: qsTr("枠") + number + " " + label + " " + stateText
+    Accessible.name: qsTr("枠") + number + " " + label + " " + stateText + (onAir ? " " + qsTr("オンエア") : "")
     Accessible.onPressAction: { app.selected = index; root.picked() }
     Keys.onReturnPressed: { app.selected = index; root.picked() }
     Keys.onSpacePressed: { app.selected = index; root.picked() }
@@ -67,22 +68,29 @@ Item {
                     visible: root.videoOut === "live" || root.videoOut === "freeze"
                     anchors.centerIn: parent
                     text: root.videoOut === "freeze" ? qsTr("静止") : (root.isShare ? qsTr("スライド") : qsTr("映像"))
-                    color: "#6f757d"
-                    font.family: app.sansFamily; font.pixelSize: 12; font.letterSpacing: 1.5
+                    color: Theme.dim
+                    font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.letterSpacing: 1.5
                 }
                 Column {
                     visible: root.videoOut === "card"
                     anchors.centerIn: parent
                     spacing: 8
                     Rectangle { width: 56; height: 56; radius: 28; color: "#34383e"; anchors.horizontalCenter: parent.horizontalCenter }
-                    Text { text: root.label; color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 20; font.bold: true }
+                    Text { text: root.label; color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(20); font.bold: true }
                 }
 
+                Rectangle {  // the tally: a red frame round the picture while it is on an output
+                    visible: root.onAir
+                    anchors.fill: parent
+                    color: "transparent"
+                    border.width: 4
+                    border.color: Theme.tally
+                }
                 Rectangle {
                     x: 8; y: 8
                     color: "#b3000000"
                     width: sizeLabel.implicitWidth + 12; height: sizeLabel.implicitHeight + 4
-                    Text { id: sizeLabel; anchors.centerIn: parent; text: root.sizeText; color: Theme.ink; font.family: app.monoFamily; font.pixelSize: 11 }
+                    Text { id: sizeLabel; anchors.centerIn: parent; text: root.sizeText; color: Theme.ink; font.family: app.monoFamily; font.pixelSize: Theme.px(11) }
                 }
                 Rectangle {
                     Accessible.role: Accessible.Indicator
@@ -108,13 +116,13 @@ Item {
                     anchors.leftMargin: 12
                     anchors.rightMargin: 12
                     spacing: 10
-                    Text { text: root.number; color: root.selected ? "#3a3d42" : Theme.mute; font.family: app.monoFamily; font.pixelSize: 13 }
+                    Text { text: root.number; color: root.selected ? Theme.onInkMute : Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(13) }
                     Text {
                         Layout.fillWidth: true
                         text: root.label
                         elide: Text.ElideRight
                         color: root.selected ? Theme.bg : Theme.ink
-                        font.family: app.sansFamily; font.pixelSize: 15; font.bold: true
+                        font.family: app.sansFamily; font.pixelSize: Theme.px(15); font.bold: true
                     }
                     Rectangle {  // the operator keeps this slot's sound from going out
                         visible: root.held
@@ -122,18 +130,33 @@ Item {
                         border.width: 1
                         border.color: root.selected ? Theme.bg : Theme.ink
                         implicitWidth: heldText.implicitWidth + 16; implicitHeight: 22
-                        Text { id: heldText; anchors.centerIn: parent; text: qsTr("音止め"); color: root.selected ? Theme.bg : Theme.ink; font.family: app.sansFamily; font.pixelSize: 12; font.bold: true }
+                        Text { id: heldText; anchors.centerIn: parent; text: qsTr("音止め"); color: root.selected ? Theme.bg : Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true }
+                    }
+                    Rectangle {  // the tally in words, so it does not rest on colour alone
+                        visible: root.onAir
+                        color: Theme.tally
+                        implicitWidth: onAirText.implicitWidth + 12; implicitHeight: 22
+                        Text { id: onAirText; anchors.centerIn: parent; text: qsTr("オンエア"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: 12; font.bold: true }
+                    }
+                    Rectangle {  // this slot's sound is being recorded to a file
+                        readonly property bool on: audio.recordOn[root.index] === true
+                        visible: on
+                        color: "transparent"
+                        border.width: 1
+                        border.color: root.selected ? Theme.bg : Theme.lost
+                        implicitWidth: recText.implicitWidth + 16; implicitHeight: 22
+                        Text { id: recText; anchors.centerIn: parent; text: qsTr("録音"); color: root.selected ? Theme.bg : Theme.lost; font.family: app.sansFamily; font.pixelSize: 12; font.bold: true }
                     }
                     Rectangle {
                         visible: root.alsoMuted
                         color: Theme.muted
                         implicitWidth: alsoText.implicitWidth + 16; implicitHeight: 22
-                        Text { id: alsoText; anchors.centerIn: parent; text: qsTr("ミュート"); color: Theme.bg; font.family: app.sansFamily; font.pixelSize: 12; font.bold: true }
+                        Text { id: alsoText; anchors.centerIn: parent; text: qsTr("ミュート"); color: Theme.bg; font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true }
                     }
                     Rectangle {
                         color: root.tint
                         implicitWidth: chipText.implicitWidth + 16; implicitHeight: 22
-                        Text { id: chipText; anchors.centerIn: parent; text: root.stateText; color: Theme.bg; font.family: app.sansFamily; font.pixelSize: 12; font.bold: true }
+                        Text { id: chipText; anchors.centerIn: parent; text: root.stateText; color: Theme.bg; font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true }
                     }
                 }
             }

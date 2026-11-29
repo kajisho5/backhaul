@@ -153,6 +153,7 @@ jobs:
           QT_QUICK_BACKEND: software
         run: |
           python3 tools/check_texts.py
+          python3 tools/check_contrast.py
           ./build/src/app/backhaul --demo --screenshot operator-linux.png
           ./build/src/app/backhaul --demo --language ja --screenshot operator-ja-linux.png
           ./build/src/app/backhaul --demo --settings slots --screenshot settings-slots-linux.png
