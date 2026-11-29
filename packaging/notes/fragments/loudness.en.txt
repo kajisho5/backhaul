@@ -1,3 +1,0 @@
-- Added "Auto level" per slot (on/off and target level in the slot details; off by default). It listens to the voice and eases it towards the target. Silence and noise are never lifted, and changes are smooth.
-- Boost is capped at +12 dB and cut at -24 dB. The output limiter still works separately, as before.
-- The settings file gains per-slot fields; older files load unchanged.

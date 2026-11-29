@@ -1,3 +1,0 @@
-- The all-mix (everyone added together) can now also go out on one chosen channel, besides each slot's own sound (one new line in the audio output settings; off by default).
-- It adds the sound after level and hold, and the output protection applies.
-- If the chosen channel is also used by other slots, the settings page shows a warning.

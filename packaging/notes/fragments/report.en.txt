@@ -1,3 +1,0 @@
-- Added "Save after-show report..." to the File menu: length of the show, per-slot disconnect count and time out of reach, peak and average level, long silences and warning count, written as a CSV in Japanese and English side by side.
-- Items with no record say "Not recorded" and are never filled in by guessing. It also works while the show lock is on.
-- The show log now records when a slot's person went out of reach and came back.
