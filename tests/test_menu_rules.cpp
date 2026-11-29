@@ -38,6 +38,11 @@ void testMenuRules() {
   CHECK(!menuEnabled("file.open", meeting) && menuEnabled("file.save", meeting) && !menuEnabled("settings.role", meeting));
   CHECK(menuEnabled("settings.audio", meeting) && menuEnabled("help.update", meeting));
 
+  // A new project from a template: shut by the lock and by a meeting (it replaces the role), not by a missing file window.
+  for (const char* id : {"file.newlecture", "file.newcongress", "file.newstream"}) {
+    CHECK(menuEnabled(id, ready) && !menuEnabled(id, locked) && !menuEnabled(id, meeting) && menuEnabled(id, noWindows));
+  }
+
   // No file windows: nothing that needs one. An empty log has nothing to save.
   CHECK(!menuEnabled("file.open", noWindows) && !menuEnabled("file.save", noWindows));
   CHECK(!menuEnabled("file.log", noWindows) && !menuEnabled("file.diagnostics", noWindows));
