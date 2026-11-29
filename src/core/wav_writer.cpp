@@ -76,7 +76,11 @@ std::unique_ptr<WavFile> createWavFile(const std::string& pathUtf8, IoError* err
   // The name is UTF-8; the file functions of Windows need it as UTF-16.
   const std::filesystem::path path{std::u8string(pathUtf8.begin(), pathUtf8.end())};
 #ifdef _WIN32
-  file = _wfopen(path.c_str(), L"wbx");
+  const errno_t opened = _wfopen_s(&file, path.c_str(), L"wbx");
+  if (opened != 0) {
+    file = nullptr;
+    errno = opened;
+  }
 #else
   file = std::fopen(path.c_str(), "wbx");
 #endif
