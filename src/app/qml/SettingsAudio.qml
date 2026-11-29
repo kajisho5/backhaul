@@ -188,6 +188,47 @@ ColumnLayout {
         color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
     }
 
+    // The all-mix: everyone added together, also on one more channel.
+    RowLayout {
+        Layout.fillWidth: true
+        Layout.bottomMargin: 6
+        spacing: 16
+        z: allMixChoice.open ? 100 : 0
+        Text { text: qsTr("全員ミックスの出し先"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(15); font.bold: true }
+        Dropdown {
+            id: allMixChoice
+            Layout.preferredWidth: 160
+            name: qsTr("全員ミックスの出し先")
+            options: {
+                const list = [qsTr("出さない")]
+                for (let i = 1; i <= app.audioChannels; ++i) list.push("ch " + i)
+                if (app.allMixChannel > app.audioChannels) list.push("ch " + app.allMixChannel)
+                return list
+            }
+            current: app.allMixChannel
+            dimmed: app.allMixChannel === 0
+            onPicked: (index) => app.allMixChannel = index
+        }
+        Item { Layout.fillWidth: true }
+    }
+    Text {
+        Layout.fillWidth: true
+        Layout.maximumWidth: 860
+        Layout.bottomMargin: app.allMixWarning.length > 0 ? 6 : 28
+        wrapMode: Text.WordWrap
+        text: qsTr("各枠の音とは別に、全員を足した音をこのchにも出します。音量と音止めを掛けた後の音を足し、出力の保護もかかります。標準では出しません。")
+        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
+    }
+    Text {
+        visible: app.allMixWarning.length > 0
+        Layout.fillWidth: true
+        Layout.maximumWidth: 860
+        Layout.bottomMargin: 28
+        wrapMode: Text.WordWrap
+        text: app.allMixWarning
+        color: Theme.muted; font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
+    }
+
     // Where the recordings of single slots go.
     Text { text: qsTr("録音の保存先"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(15); font.bold: true; Layout.bottomMargin: 6 }
     RowLayout {

@@ -110,6 +110,10 @@ void AudioMixer::setAutoLevel(int source, bool on, float targetDb) {
   a.setEnabled(on);
 }
 
+void AudioMixer::setAllMixChannel(int channel) {
+  allMix_.store(channel >= 0 && channel < kMaxChannels ? channel : -1, std::memory_order_relaxed);
+}
+
 void AudioMixer::setHeld(int source, bool held) {
   if (source < 0 || source >= sources()) return;
   sources_[static_cast<std::size_t>(source)]->held.store(held, std::memory_order_relaxed);
@@ -135,6 +139,9 @@ void AudioMixer::render(float* out, std::size_t frames, int channels) {
   const std::size_t ch = static_cast<std::size_t>(channels);
   std::fill(out, out + frames * ch, 0.0f);
   scratch_.resize(frames);
+  const int allMix = allMix_.load(std::memory_order_relaxed);
+  const bool mixAll = allMix >= 0 && allMix < channels;
+  if (mixAll) allMixBus_.assign(frames, 0.0f);
 
   for (const auto& holder : sources_) {
     Source& s = *holder;
@@ -176,13 +183,20 @@ void AudioMixer::render(float* out, std::size_t frames, int channels) {
     const float gain = s.gain.load(std::memory_order_relaxed);
     // Held: everything up to here still ran (delay and effects keep their state), so
     // letting it out again is not a jump.
-    if (mask == 0 || gain == 0.0f || s.held.load(std::memory_order_relaxed)) continue;
+    if (gain == 0.0f || s.held.load(std::memory_order_relaxed)) continue;
+    if (mixAll) {
+      for (std::size_t i = 0; i < frames; ++i) allMixBus_[i] += scratch_[i] * gain;
+    }
+    if (mask == 0) continue;
     for (std::size_t c = 0; c < ch && c < static_cast<std::size_t>(kMaxChannels); ++c) {
       if ((mask & (std::uint32_t{1} << c)) == 0) continue;
       for (std::size_t i = 0; i < frames; ++i) out[i * ch + c] += scratch_[i] * gain;
     }
   }
 
+  if (mixAll) {
+    for (std::size_t i = 0; i < frames; ++i) out[i * ch + static_cast<std::size_t>(allMix)] += allMixBus_[i];
+  }
   tone_.addTo(out, frames, channels);
   limiter_.process(out, frames, channels);
 

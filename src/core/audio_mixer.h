@@ -46,6 +46,13 @@ class AudioMixer {
   void setAutoLevel(int source, bool on, float targetDb);
   // Held by the operator: the source still arrives (and its meter moves) but is not sent out.
   void setHeld(int source, bool held);
+  // The all-mix: everyone who is being sent out (level not zero, not held), added after their
+  // level, delay and effects, goes out on this output channel as well (0-based). -1 = not sent
+  // (the start); then nothing differs from a mixer without it. A slot that is assigned to no
+  // channel still counts. If the channel is also assigned to slots, the all-mix is added to
+  // theirs. The protection of the outputs covers the sum like any other channel.
+  void setAllMixChannel(int channel);
+  int allMixChannel() const { return allMix_.load(std::memory_order_relaxed); }
   // Loudest sample since the last call, 0..1, before gain.
   float takePeak(int source);
   // Loudest sample sent to one output channel (0-based) since the last call, 0..1.
@@ -75,6 +82,8 @@ class AudioMixer {
   struct Source;
   std::vector<std::unique_ptr<Source>> sources_;
   std::vector<float> scratch_;
+  std::vector<float> allMixBus_;
+  std::atomic<int> allMix_{-1};
   TestTone tone_;
   OutputLimiter limiter_{kRate};
   std::atomic<float> outputPeak_[kMaxChannels];

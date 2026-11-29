@@ -5,7 +5,9 @@
 #include <QJsonArray>
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
+#include "core/route_matrix.h"
 #include "core/slot_order.h"
 
 namespace {
@@ -400,7 +402,10 @@ bool AppState::canAddSlot() const {
 void AppState::toggleRoute(int row, int channel) {
   if (channel < 1 || channel > audioChannels_ || channel > kMaxChannels) return;
   const quint32 bit = quint32{1} << (channel - 1);
-  if (slots_.update(row, [bit](SlotRow& r) { r.channels ^= bit; })) emit settingsEdited();
+  if (slots_.update(row, [bit](SlotRow& r) { r.channels ^= bit; })) {
+    if (allMixChannel_ > 0) emit changed();  // the all-mix's warning may have changed
+    emit settingsEdited();
+  }
 }
 
 QStringList AppState::channelNames() const {
@@ -533,6 +538,7 @@ QJsonObject AppState::settingsJson() const {
       sendQuality_ == 2 ? QStringLiteral("music") : sendQuality_ == 1 ? QStringLiteral("original") : QStringLiteral("speech");
   audio[QStringLiteral("sendStereo")] = sendStereo_;
   audio[QStringLiteral("limit")] = limitOutputs_;
+  if (allMixChannel_ > 0) audio[QStringLiteral("allMix")] = allMixChannel_;
   const QJsonArray names = namesJson(channelNames_);
   if (!names.isEmpty()) audio[QStringLiteral("channelNames")] = names;
   QJsonArray profiles;  // the other devices used before; the current one is written above and in the slots
@@ -626,6 +632,14 @@ bool AppState::applySettings(const QJsonObject& settings) {
   if (!limitValue.isUndefined()) {
     if (!limitValue.isBool()) return false;
     limit = limitValue.toBool();
+  }
+  // The all-mix channel: absent in files written before it existed, and when it is not sent (then 0).
+  int allMix = 0;
+  const QJsonValue allMixValue = audio.value(QStringLiteral("allMix"));
+  if (!allMixValue.isUndefined()) {
+    const int n = allMixValue.toInt(-1);
+    if (!allMixValue.isDouble() || n < 1 || n > kMaxChannels || static_cast<double>(n) != allMixValue.toDouble()) return false;
+    allMix = n;
   }
   // Names of the output channels and what other devices had: absent in files written before there were any.
   QStringList channelNames;
@@ -924,6 +938,7 @@ bool AppState::applySettings(const QJsonObject& settings) {
   sendQuality_ = sendQuality;
   sendStereo_ = sendStereo;
   limitOutputs_ = limit;
+  allMixChannel_ = allMix;
   channelNames_ = channelNames;
   profiles_ = profiles;
   recordFolder_ = recordFolder;
@@ -974,6 +989,7 @@ void AppState::loadDefaults() {
   sendQuality_ = 0;
   sendStereo_ = false;
   limitOutputs_ = true;
+  allMixChannel_ = 0;
   channelNames_.clear();
   for (int i = 0; i < kMaxChannels; ++i) channelNames_.push_back(QString());
   profiles_.clear();
@@ -1255,6 +1271,27 @@ void AppState::setLimitOutputs(bool on) {
   limitOutputs_ = on;
   emit changed();
   emit settingsEdited();
+}
+
+void AppState::setAllMixChannel(int channel) {
+  if (channel < 0 || channel > kMaxChannels || channel == allMixChannel_) return;
+  allMixChannel_ = channel;
+  emit changed();
+  emit settingsEdited();
+}
+
+QString AppState::allMixWarning() const {
+  if (allMixChannel_ <= 0) return QString();
+  if (allMixChannel_ > audioChannels_) {
+    return T("この機器にch %1はありません。全員ミックスは出ません。").arg(allMixChannel_);
+  }
+  std::vector<std::uint32_t> masks;
+  for (const SlotRow& r : slots_.rows()) masks.push_back(r.channels);
+  const std::vector<int> rows = backhaul::slotsOnChannel(masks, allMixChannel_ - 1);
+  if (rows.empty()) return QString();
+  QStringList names;
+  for (const int row : rows) names.push_back(slots_.rows()[row].label);
+  return T("ch %1は「%2」にも割り当てられています。その音に、全員ミックスが足されて出ます。").arg(allMixChannel_).arg(names.join(QStringLiteral("、")));
 }
 
 void AppState::setRecordFolder(const QString& folder) {

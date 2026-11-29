@@ -34,9 +34,11 @@ AudioController::AudioController(AppState& app, std::unique_ptr<backhaul::AudioO
   }
   stereo_ = app_.sendStereo();
   mixer_.limiter().setEnabled(app_.limitOutputs());
+  mixer_.setAllMixChannel(app_.allMixChannel() - 1);
   connect(&app_, &AppState::changed, this, [this] {
     stereo_ = app_.sendStereo();
     mixer_.limiter().setEnabled(app_.limitOutputs());
+    mixer_.setAllMixChannel(app_.allMixChannel() - 1);
   });
   SlotModel* list = app_.slotList();
   connect(list, &QAbstractItemModel::dataChanged, this, [this] { syncSlots(); });
