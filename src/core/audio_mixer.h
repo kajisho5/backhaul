@@ -10,6 +10,7 @@
 #include <memory>
 #include <vector>
 
+#include "core/auto_level.h"
 #include "core/delay_line.h"
 #include "core/effect_chain.h"
 #include "core/output_limiter.h"
@@ -40,6 +41,9 @@ class AudioMixer {
   void setGainDb(int source, float db);
   void setDelayMs(int source, int ms);
   void setChannels(int source, std::uint32_t mask);  // bit 0 = output channel 1
+  // Automatic level: keeps the sound of this source near a target loudness (dBFS, RMS), after
+  // its effects and before its level above. Off unless switched on. See AutoLevel.
+  void setAutoLevel(int source, bool on, float targetDb);
   // Held by the operator: the source still arrives (and its meter moves) but is not sent out.
   void setHeld(int source, bool held);
   // Loudest sample since the last call, 0..1, before gain.

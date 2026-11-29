@@ -274,6 +274,45 @@ int main(int argc, char* argv[]) {
       CHECK(!again.applySettings(wrong));
     }
     a.setHeld(0, false);
+    // Automatic level: off and -20 dBFS unless set; kept over a restart; written only when set,
+    // so a file from before this existed (no such fields) loads as off.
+    {
+      CHECK(!a.slotList()->rows()[0].autoLevel && a.slotList()->rows()[0].autoTargetDb == -20);
+      const QJsonObject plain = a.settingsJson().value(QStringLiteral("slots")).toArray()[0].toObject();
+      CHECK(!plain.contains(QStringLiteral("autoLevel")) && !plain.contains(QStringLiteral("autoTargetDb")));
+      AppState older;
+      CHECK(older.applySettings(a.settingsJson()) && !older.slotList()->rows()[0].autoLevel && older.slotList()->rows()[0].autoTargetDb == -20);
+      a.setAutoLevel(0, true);
+      for (int i = 0; i < 3; ++i) a.nudgeAutoTarget(0, 1);
+      AppState again;
+      CHECK(again.applySettings(a.settingsJson()));
+      CHECK(again.slotList()->rows()[0].autoLevel && again.slotList()->rows()[0].autoTargetDb == -17);
+      CHECK(!again.slotList()->rows()[1].autoLevel);
+      a.nudgeAutoTarget(0, 100);
+      CHECK(a.slotList()->rows()[0].autoTargetDb == -10);
+      a.nudgeAutoTarget(0, -100);
+      CHECK(a.slotList()->rows()[0].autoTargetDb == -30);
+      a.setAutoLevel(5000, true);  // a row that does not exist is ignored
+      a.setAutoLevel(-1, true);
+      auto withField = [&a](const QString& key, const QJsonValue& value) {
+        QJsonObject changed = a.settingsJson();
+        QJsonArray slotArray = changed.value(QStringLiteral("slots")).toArray();
+        QJsonObject first = slotArray[0].toObject();
+        first[key] = value;
+        slotArray[0] = first;
+        changed[QStringLiteral("slots")] = slotArray;
+        return changed;
+      };
+      AppState bad;
+      CHECK(!bad.applySettings(withField(QStringLiteral("autoLevel"), QStringLiteral("yes"))));
+      CHECK(!bad.applySettings(withField(QStringLiteral("autoTargetDb"), 5)));
+      CHECK(!bad.applySettings(withField(QStringLiteral("autoTargetDb"), -99)));
+      CHECK(!bad.applySettings(withField(QStringLiteral("autoTargetDb"), QStringLiteral("loud"))));
+      a.setAutoLevel(0, false);
+      a.nudgeAutoTarget(0, 20);
+      CHECK(a.slotList()->rows()[0].autoTargetDb == -10);
+      a.nudgeAutoTarget(0, -10);
+    }
     // Colour bars are never kept: a restart always comes back with the pictures.
     a.setTestPicture(true);
     {

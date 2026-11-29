@@ -250,6 +250,10 @@ class AppState : public QObject {
   Q_INVOKABLE void setFreezeOnLoss(int row, bool freeze);
   // Keeps a slot's sound from going out, or lets it out again.
   Q_INVOKABLE void setHeld(int row, bool held);
+  // Automatic level of a slot's sound: off unless switched on; the target moves in steps of
+  // 1 dB within -30..-10 dBFS. The same rule as the level above: allowed while the show lock is on.
+  Q_INVOKABLE void setAutoLevel(int row, bool on);
+  Q_INVOKABLE void nudgeAutoTarget(int row, int steps);
   // Puts participant `participantRow` into the selected slot (replacing whoever was there).
   Q_INVOKABLE void assignToSelected(int participantRow);
   // Settings screen. Channels are 1-based and limited to the device's channel count.

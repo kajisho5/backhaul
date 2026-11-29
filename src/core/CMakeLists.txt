@@ -1,6 +1,7 @@
 add_library(backhaul_core STATIC
   aspect_fit.cpp
   audio_mixer.cpp
+  auto_level.cpp
   channel_profile.cpp
   delay_line.cpp
   effect_chain.cpp

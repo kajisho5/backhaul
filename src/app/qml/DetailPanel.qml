@@ -29,6 +29,8 @@ Item {
                 required property bool freezeOnLoss
                 required property bool isShare
                 required property bool held
+                required property bool autoLevel
+                required property int autoTargetDb
 
                 visible: app.selected === index
                 width: stack.width
@@ -90,6 +92,30 @@ Item {
                         first: !one.held
                         onChosen: (first) => app.setHeld(one.index, !first)
                     }
+                }
+                Rectangle { visible: app.playsAudio; Layout.fillWidth: true; Layout.preferredHeight: 1; Layout.topMargin: 4; color: Theme.line }
+                // Keeps this slot's sound near a target loudness by itself. Off unless switched on.
+                RowLayout {
+                    visible: app.playsAudio
+                    Layout.fillWidth: true
+                    Layout.topMargin: 8
+                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; wrapMode: Text.WordWrap; text: qsTr("自動の音量そろえ"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
+                    Segmented {
+                        Accessible.name: qsTr("自動の音量そろえ")
+                        firstText: qsTr("切")
+                        secondText: qsTr("入")
+                        first: !one.autoLevel
+                        onChosen: (first) => app.setAutoLevel(one.index, !first)
+                    }
+                }
+                Stepper {
+                    visible: app.playsAudio && one.autoLevel
+                    Layout.fillWidth: true
+                    Layout.topMargin: 4
+                    label: qsTr("目標")
+                    valueText: one.autoTargetDb.toString()
+                    unit: "dBFS"
+                    onStep: (direction) => app.nudgeAutoTarget(one.index, direction)
                 }
                 Rectangle { visible: app.playsAudio; Layout.fillWidth: true; Layout.preferredHeight: 1; Layout.topMargin: 4; color: Theme.line }
                 // Recording of this slot's sound to a file. Off unless switched on here.
