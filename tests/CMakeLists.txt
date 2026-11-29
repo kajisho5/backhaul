@@ -8,6 +8,7 @@ add_executable(core_tests
   test_effect_chain.cpp
   test_line_quality.cpp
   test_look.cpp
+  test_menu_rules.cpp
   test_mic_feed.cpp
   test_name_match.cpp
   test_slot_order.cpp

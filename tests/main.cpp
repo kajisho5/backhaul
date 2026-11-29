@@ -9,6 +9,7 @@ void testDelayLine();
 void testEffectChain();
 void testLineQuality();
 void testLook();
+void testMenuRules();
 void testMicFeed();
 void testNameMatch();
 void testSlotOrder();
@@ -39,6 +40,7 @@ int main() {
   testEffectChain();
   testLineQuality();
   testLook();
+  testMenuRules();
   testMicFeed();
   testNameMatch();
   testSlotOrder();

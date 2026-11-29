@@ -23,6 +23,7 @@ add_library(backhaul_app_state STATIC
   slot_model.cpp slot_model.h
   check_controller.cpp check_controller.h
   log_controller.cpp log_controller.h
+  menu_state.cpp menu_state.h
   diagnostics.cpp diagnostics.h
   system_facts.cpp system_facts.h
   watchdog.cpp watchdog.h
@@ -96,6 +97,10 @@ qt_add_qml_module(backhaul
     qml/SettingsCheck.qml
     qml/UpdateStrip.qml
     qml/LicenceStrip.qml
+    qml/ToolStrip.qml
+    qml/MenuLayer.qml
+    qml/MenuPanel.qml
+    qml/ResultStrip.qml
 )
 
 target_link_libraries(backhaul PRIVATE backhaul_app_state Qt6::Qml Qt6::Quick)
@@ -134,6 +139,14 @@ if(BUILD_TESTING)
   backhaul_warnings(app_state_tests app)
   add_test(NAME app_state_tests COMMAND app_state_tests)
   set_tests_properties(app_state_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+  add_executable(menu_state_tests ${CMAKE_SOURCE_DIR}/tests/app/test_menu_state.cpp)
+  target_include_directories(menu_state_tests PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+  target_link_libraries(menu_state_tests PRIVATE backhaul_app_state)
+  target_compile_definitions(menu_state_tests PRIVATE BACKHAUL_QML_DIR="${CMAKE_CURRENT_SOURCE_DIR}/qml")
+  backhaul_warnings(menu_state_tests app)
+  add_test(NAME menu_state_tests COMMAND menu_state_tests)
+  set_tests_properties(menu_state_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
   add_executable(meeting_controller_tests ${CMAKE_SOURCE_DIR}/tests/app/test_meeting_controller.cpp)
   target_include_directories(meeting_controller_tests PRIVATE ${CMAKE_SOURCE_DIR}/tests)

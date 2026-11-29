@@ -20,12 +20,14 @@
 #include "audio_controller.h"
 #include "check_controller.h"
 #include "demo_source.h"
+#include "file_pick.h"
 #include "frame_item.h"
 #include "frame_store.h"
 #include "licence_controller.h"
 #include "log_controller.h"
 #include "diagnostics.h"
 #include "meeting_controller.h"
+#include "menu_state.h"
 #include "osc_controller.h"
 #include "plugin_controller.h"
 #include "plugins/plugin_host.h"
@@ -94,6 +96,8 @@ int main(int argc, char* argv[]) {
   args.addOption(touchOpt);
   const QCommandLineOption tagsOpt(QStringLiteral("show-tags"), QStringLiteral("For pictures: show the number and name over the outputs."));
   args.addOption(tagsOpt);
+  const QCommandLineOption menuOpt(QStringLiteral("menu"), QStringLiteral("For pictures: open a menu of the top bar: file, settings or help."), QStringLiteral("menu"));
+  args.addOption(menuOpt);
   args.process(qtApp);
   if (args.isSet(roleOpt)) {
     const QString role = args.value(roleOpt);
@@ -220,6 +224,11 @@ int main(int argc, char* argv[]) {
     update.start();
   }
 
+  // (Made before the engine, so that it is still there while the engine takes the screens down.)
+  // What the menu bar may do now: asked again whenever the meeting, the log or the lock changes.
+  MenuState menu(state, {[&meeting] { return meeting.busy(); }, [&showLog] { return showLog.count(); }, [] { return canPickFiles(); }});
+  QObject::connect(&meeting, &MeetingController::changed, &menu, &MenuState::refresh);
+  QObject::connect(&showLog, &LogController::changed, &menu, &MenuState::refresh);
   QQmlApplicationEngine engine;
   const auto applyLanguage = [&state, &english, &engine] {
     if (state.language() == QStringLiteral("ja")) {
@@ -248,6 +257,7 @@ int main(int argc, char* argv[]) {
   engine.rootContext()->setContextProperty(QStringLiteral("check"), &check);
   engine.rootContext()->setContextProperty(QStringLiteral("showLog"), &showLog);
   engine.rootContext()->setContextProperty(QStringLiteral("diagnostics"), &diagnostics);
+  engine.rootContext()->setContextProperty(QStringLiteral("menuState"), &menu);
   engine.rootContext()->setContextProperty(QStringLiteral("app"), &state);
   QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &qtApp,
                    [] { QCoreApplication::exit(2); }, Qt::QueuedConnection);
@@ -318,6 +328,15 @@ int main(int argc, char* argv[]) {
   if (args.isSet(contrastOpt)) state.setHighContrast(true);
   if (args.isSet(touchOpt)) state.setTouchMode(true);
   if (args.isSet(tagsOpt)) state.flashTags();
+  if (args.isSet(menuOpt)) {
+    const QString which = args.value(menuOpt);
+    if (which != QStringLiteral("file") && which != QStringLiteral("settings") && which != QStringLiteral("help")) {
+      std::fprintf(stderr, "--menu wants file, settings or help\n");
+      return 5;
+    }
+    // The top of the list is where the menu's title is: the same place the title puts it.
+    QMetaObject::invokeMethod(window, "showMenuForPicture", Q_ARG(QVariant, which));
+  }
 
   if (args.isSet(returnOpt)) {
     const QString send = args.value(returnOpt);
