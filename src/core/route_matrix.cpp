@@ -35,4 +35,14 @@ void RouteMatrix::mix(const float* const* in, float* const* out, std::size_t fra
   }
 }
 
+std::vector<int> slotsOnChannel(const std::vector<std::uint32_t>& masks, int channel) {
+  std::vector<int> rows;
+  if (channel < 0 || channel >= 32) return rows;
+  const std::uint32_t bit = std::uint32_t{1} << channel;
+  for (std::size_t i = 0; i < masks.size(); ++i) {
+    if ((masks[i] & bit) != 0) rows.push_back(static_cast<int>(i));
+  }
+  return rows;
+}
+
 }  // namespace backhaul

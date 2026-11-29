@@ -244,6 +244,32 @@ int main(int argc, char* argv[]) {
       CHECK(!off.applySettings(old));
     }
     a.setLimitOutputs(true);
+    // The all-mix channel: not sent at first (and not written), kept over a restart, older files
+    // mean not sent, wrong values are refused, the warning names slots that share the channel.
+    CHECK(a.allMixChannel() == 0 && a.allMixWarning().isEmpty());
+    CHECK(!a.settingsJson().value(QStringLiteral("audio")).toObject().contains(QStringLiteral("allMix")));
+    a.setAllMixChannel(33);
+    a.setAllMixChannel(-1);
+    CHECK(a.allMixChannel() == 0);
+    a.setAllMixChannel(8);
+    CHECK(a.allMixChannel() == 8 && a.allMixWarning().isEmpty());  // free channel
+    a.setAllMixChannel(1);
+    CHECK(!a.allMixWarning().isEmpty());  // slot 1 sends to ch 1 by default
+    {
+      AppState b;
+      CHECK(b.applySettings(a.settingsJson()) && b.allMixChannel() == 1);
+      QJsonObject file = a.settingsJson();
+      QJsonObject audio = file.value(QStringLiteral("audio")).toObject();
+      audio.remove(QStringLiteral("allMix"));
+      file[QStringLiteral("audio")] = audio;
+      CHECK(b.applySettings(file) && b.allMixChannel() == 0);
+      for (const QJsonValue& bad : {QJsonValue(0), QJsonValue(33), QJsonValue(1.5), QJsonValue(QStringLiteral("1"))}) {
+        audio[QStringLiteral("allMix")] = bad;
+        file[QStringLiteral("audio")] = audio;
+        CHECK(!b.applySettings(file));
+      }
+    }
+    a.setAllMixChannel(0);
     // The recording folder: not chosen at first, kept over a restart, never a wrong type.
     CHECK(a.recordFolder().isEmpty());
     CHECK(!a.settingsJson().value(QStringLiteral("audio")).toObject().contains(QStringLiteral("recordFolder")));

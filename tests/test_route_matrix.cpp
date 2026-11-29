@@ -1,3 +1,4 @@
+#include <cstdint>
 #include <vector>
 
 #include "check.h"
@@ -56,4 +57,14 @@ void testRouteMatrix() {
   }
   CHECK_NEAR(RouteMatrix::dbToLinear(0.0f), 1.0, 1e-6);
   CHECK_NEAR(RouteMatrix::dbToLinear(-20.0f), 0.1, 1e-6);
+  {  // which slots already use the channel the all-mix goes to
+    const std::vector<std::uint32_t> masks{0b0001, 0b0110, 0, 0b0100};
+    CHECK(slotsOnChannel(masks, 0) == std::vector<int>({0}));
+    CHECK(slotsOnChannel(masks, 2) == std::vector<int>({1, 3}));
+    CHECK(slotsOnChannel(masks, 3).empty());   // free: no warning
+    CHECK(slotsOnChannel(masks, -1).empty());  // all-mix off
+    CHECK(slotsOnChannel(masks, 32).empty());
+    CHECK(slotsOnChannel({}, 0).empty());
+    CHECK(slotsOnChannel({0x80000000u}, 31) == std::vector<int>({0}));
+  }
 }
