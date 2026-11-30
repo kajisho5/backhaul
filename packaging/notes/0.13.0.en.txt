@@ -1,0 +1,6 @@
+Added support for 44.1 kHz / 96 kHz sound devices, a check of the venue's video rate, and the sharing person's mouse pointer on slides.
+- An ASIO device is now used at the rate it is set to (44.1 / 48 / 88.2 / 96 kHz). Before, the app tried to switch the device to 48 kHz. Inside the app everything stays at 48 kHz; only the path to the device is converted (under 1 ms of delay). 176.4 / 192 kHz are not supported.
+- If the device's rate changes during the show, the reason is shown in red and the device is opened again by itself (the sound drops out briefly meanwhile). Settings > Sound output now shows the device's real rate.
+- Added "Venue frame rate" (Not set / 59.94 Hz / 60.00 Hz / 50 Hz) to Settings > Video output. A mark and a warning show when a monitor used for output runs at a different refresh rate. The app does not change the rate itself; it shows a button to open the Windows display settings and how to change it. The pre-show check shows it too.
+- Added "Mouse pointer (of the person sharing)" (Hide / Show arrow) to the slide output. A white arrow is drawn where Zoom says the pointer is. It is never drawn into the picture itself or into snapshots. Off by default.
+- Fixed "Operation screen (this PC's screen)" staying in English in Settings > Video output when the language is Japanese.
