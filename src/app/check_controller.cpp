@@ -73,6 +73,7 @@ ShowFacts CheckController::gather() const {
   f.inputChosen = !app_.micDeviceName().isEmpty();
   f.inputRunning = audio_ != nullptr && audio_->micIndex() > 0;
   app_.outputMonitors(&f.monitorsChosen, &f.monitorsMissing);
+  app_.lossImageCounts(&f.lossImagesChosen, &f.lossImagesMissing);
   const SystemFacts system = system_();
   f.power = system.power;
   f.notifications = system.notifications;
@@ -126,6 +127,7 @@ QString CheckController::nameOf(CheckId id) const {
     case CheckId::SpareOutput: return T("予備の音声機器");
     case CheckId::AudioInput: return T("入力の機器");
     case CheckId::VideoOutputs: return T("映像の出力先");
+    case CheckId::LossImage: return T("回線切れの差し替え画像");
     case CheckId::Power: return T("電源とスリープ");
     case CheckId::Notifications: return T("Windowsの通知");
     case CheckId::Update: return T("更新");
@@ -166,6 +168,8 @@ QString CheckController::textOf(const CheckItem& item, const ShowFacts& f) const
     case CheckReason::NoOutputChosen: return T("出力先のモニターが決まっていません");
     case CheckReason::OnMains: return awake.isEmpty() ? T("電源につながっています") : T("電源につながっています。") + awake;
     case CheckReason::OnBattery: return awake.isEmpty() ? T("バッテリーで動いています。電源をつないでください") : T("バッテリーで動いています。電源をつないでください。") + awake;
+    case CheckReason::LossImagesGood: return T("差し替え画像を出せます");
+    case CheckReason::LossImagesMissing: return T("差し替え画像が見つからない枠が %1つあります。見つかるまでは名前カードを出します").arg(f.lossImagesMissing);
     case CheckReason::NotificationsHeld: return T("いまは通知が出ない状態です");
     case CheckReason::NotificationsShown: return T("通知が出る状態です。Windowsの「応答不可」をオンにしてください");
     case CheckReason::UpToDate: return updates_ != nullptr ? T("最新です（%1）").arg(updates_->currentVersion()) : QString();

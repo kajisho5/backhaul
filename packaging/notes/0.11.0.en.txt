@@ -1,0 +1,5 @@
+A slot that loses its connection can now show an image you chose beforehand.
+- Added "Image" to a slot's "On connection loss" setting (before: "Freeze" and "Name card"). Choose a PNG or JPEG with "Choose image..."; when that slot loses its connection, the image is shown instead of the name card. The slot tile and the monitor show the same image.
+- Images up to 8192 pixels on each side and 32 MB are accepted. An unreadable or too-large image is not used and the reason is shown (the name card is shown instead). The name card is also shown if the image file can no longer be found.
+- Added "Stand-in image on connection loss" to the pre-show check. It warns when a chosen image cannot be found.
+- While the show lock is on, only "Choose image..." and "Remove" are off. A slide slot (screen share) cannot take an image.

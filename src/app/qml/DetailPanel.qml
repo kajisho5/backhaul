@@ -27,6 +27,12 @@ Item {
                 required property double gainDb
                 required property int delayMs
                 required property bool freezeOnLoss
+                required property int lossPolicy
+                required property bool lossImageSet
+                required property string lossImageName
+                required property string lossImageLine
+                required property bool lossImageProblem
+                required property string lossImageUrl
                 required property bool isShare
                 required property bool held
                 required property bool autoLevel
@@ -216,15 +222,61 @@ Item {
                 }
                 Rectangle { visible: !one.isShare && app.playsAudio; Layout.fillWidth: true; Layout.preferredHeight: 1; Layout.topMargin: 4; color: Theme.line }
 
+                // Label above the bar: three options are too wide to share a row with the label in a 300px panel.
+                Text { Layout.fillWidth: true; Layout.topMargin: 8; text: qsTr("回線切れ時"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
+                ChoiceBar {  // a slide has no name card or image: it holds the last picture or goes black
+                    Layout.fillWidth: true
+                    Layout.topMargin: 4
+                    Accessible.name: qsTr("回線切れ時")
+                    options: one.isShare ? [qsTr("静止"), qsTr("黒")] : [qsTr("静止"), qsTr("名前カード"), qsTr("画像")]
+                    current: one.isShare ? (one.freezeOnLoss ? 0 : 1) : one.lossPolicy
+                    onPicked: (index) => { if (one.isShare) app.setFreezeOnLoss(one.index, index === 0); else app.setLossPolicy(one.index, index) }
+                }
+                // The stand-in image: what was chosen, whether it can be shown, and where to change it.
                 RowLayout {
+                    visible: !one.isShare && one.lossPolicy === 2
                     Layout.fillWidth: true
                     Layout.topMargin: 8
-                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; wrapMode: Text.WordWrap; text: qsTr("回線切れ時"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
-                    Segmented {
-                        firstText: qsTr("静止")
-                        secondText: one.isShare ? qsTr("黒") : qsTr("名前カード")
-                        first: one.freezeOnLoss
-                        onChosen: (first) => app.setFreezeOnLoss(one.index, first)
+                    spacing: 10
+                    Rectangle {
+                        Layout.preferredWidth: 64
+                        Layout.preferredHeight: 36
+                        color: Theme.picture
+                        border.width: 1
+                        border.color: Theme.line
+                        Image {
+                            anchors.fill: parent
+                            anchors.margins: 1
+                            source: one.lossImageUrl
+                            fillMode: Image.PreserveAspectFit
+                            asynchronous: true
+                            sourceSize.width: 128
+                            sourceSize.height: 72
+                        }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Text { Layout.fillWidth: true; elide: Text.ElideMiddle; text: one.lossImageName; color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
+                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: one.lossImageLine; color: one.lossImageProblem ? Theme.lost : Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(11) }
+                    }
+                }
+                RowLayout {
+                    visible: !one.isShare && one.lossPolicy === 2
+                    Layout.fillWidth: true
+                    Layout.topMargin: 6
+                    spacing: 8
+                    PlainButton {
+                        Layout.fillWidth: true
+                        text: qsTr("画像を選ぶ…")
+                        enabled: !app.locked
+                        onClicked: app.chooseLossImage(one.index)
+                    }
+                    PlainButton {
+                        Layout.fillWidth: true
+                        text: qsTr("外す")
+                        enabled: !app.locked && one.lossImageSet
+                        onClicked: app.removeLossImage(one.index)
                     }
                 }
             }

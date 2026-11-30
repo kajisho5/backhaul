@@ -9,7 +9,7 @@ namespace backhaul {
 
 enum class CheckLevel { Ok, Warn, Bad };  // Warn: the show can go on; Bad: it will not work like this
 
-enum class CheckId { Internet, Licence, ZoomSignIn, MeetingId, AudioOutput, SpareOutput, AudioInput, VideoOutputs, Power, Notifications, Update };
+enum class CheckId { Internet, Licence, ZoomSignIn, MeetingId, AudioOutput, SpareOutput, AudioInput, VideoOutputs, LossImage, Power, Notifications, Update };
 
 enum class CheckReason {
   // Internet
@@ -26,6 +26,8 @@ enum class CheckReason {
   SpareReady, SpareInUse, SpareNotThere, NoSpare,
   // Monitors
   OutputsGood, OutputMissing, NoOutputChosen,
+  // Stand-in images for a dropped line
+  LossImagesGood, LossImagesMissing,
   // Power
   OnMains, OnBattery,
   // Windows notifications
@@ -51,6 +53,7 @@ struct ShowFacts {
   bool spareChosen = false, spareThere = false, onSpare = false;
   bool inputChosen = false, inputRunning = false;
   int monitorsChosen = 0, monitorsMissing = 0;
+  int lossImagesChosen = 0, lossImagesMissing = 0;  // slots set to show a stand-in image, and of those the ones whose file is not usable
   int power = -1;          // -1 unknown, 0 battery, 1 mains
   int notifications = -1;  // -1 unknown, 0 held back, 1 shown
   int update = 0;          // 0 unknown, 1 up to date, 2 a newer version is waiting

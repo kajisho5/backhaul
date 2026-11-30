@@ -1,6 +1,8 @@
 #include "slot_model.h"
 #include "dictionary_translator.h"
 
+#include <QFileInfo>
+#include <QUrl>
 #include <algorithm>
 
 #include "core/slot_order.h"
@@ -58,6 +60,7 @@ QVariant SlotModel::data(const QModelIndex& index, int role) const {
         case VideoOut::Live: return QStringLiteral("live");
         case VideoOut::NameCard: return QStringLiteral("card");
         case VideoOut::Freeze: return QStringLiteral("freeze");
+        case VideoOut::Image: return QStringLiteral("image");
       }
       return {};
     case IsShareRole: return share;
@@ -65,6 +68,7 @@ QVariant SlotModel::data(const QModelIndex& index, int role) const {
       if (d.video == VideoOut::Live && r.width > 0) return QStringLiteral("%1×%2").arg(r.width).arg(r.height);
       if (d.video == VideoOut::NameCard) return T("名前カード");
       if (d.video == VideoOut::Freeze) return T("静止");
+      if (d.video == VideoOut::Image) return T("差し替え画像");
       return share ? T("共有なし") : T("映像なし");
     case DetailTextRole:
       if (d.video != VideoOut::Live) return QString();
@@ -85,6 +89,14 @@ QVariant SlotModel::data(const QModelIndex& index, int role) const {
     case ContrastRole: return r.colour.contrastPct;
     case OnAirRole: return !r.display.isEmpty();
     case RotationRole: return static_cast<int>(r.rotation);
+    case LossPolicyRole:
+      return r.situation.onDisconnect == backhaul::DisconnectPolicy::Freeze ? 0
+             : r.situation.onDisconnect == backhaul::DisconnectPolicy::NameCard ? 1 : 2;
+    case LossImageSetRole: return !r.lossImage.isEmpty();
+    case LossImageNameRole: return QFileInfo(r.lossImage).fileName();
+    case LossImageLineRole: return r.lossImage.isEmpty() ? QString() : replaceImageLine(r.lossInfo);
+    case LossImageProblemRole: return !r.lossImage.isEmpty() && !r.lossInfo.usable();
+    case LossImageUrlRole: return r.lossInfo.usable() ? QUrl::fromLocalFile(r.lossImage).toString() : QString();
     case GridRowRole:
     case GridColumnRole: {
       int before = 0;  // tiles of the same kind earlier in the list
@@ -111,6 +123,8 @@ QHash<int, QByteArray> SlotModel::roleNames() const {
       {AutoLevelRole, "autoLevel"}, {AutoTargetRole, "autoTargetDb"},
       {BrightnessRole, "brightnessPct"}, {ContrastRole, "contrastPct"},
       {OnAirRole, "onAir"},         {RotationRole, "rotation"},
+      {LossPolicyRole, "lossPolicy"}, {LossImageSetRole, "lossImageSet"}, {LossImageNameRole, "lossImageName"},
+      {LossImageLineRole, "lossImageLine"}, {LossImageProblemRole, "lossImageProblem"}, {LossImageUrlRole, "lossImageUrl"},
   };
 }
 

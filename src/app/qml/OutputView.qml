@@ -22,6 +22,7 @@ Rectangle {
             required property string number
             required property string label
             required property string videoOut
+            required property string lossImageUrl
             required property bool crop
             required property int rotation
             required property bool isShare
@@ -87,6 +88,15 @@ Rectangle {
                     font.pixelSize: standby.noteSize
                     font.letterSpacing: standby.noteSize * 0.08
                 }
+            }
+            Image {
+                anchors.fill: parent
+                visible: one.videoOut === "image"
+                source: one.lossImageUrl
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                sourceSize.width: 1920
+                sourceSize.height: 1080
             }
             Rectangle {
                 anchors.fill: parent

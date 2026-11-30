@@ -13,6 +13,9 @@ SlotDecision decide(const SlotSituation& s) {
       // A share has no name card: hold the last slide if asked to, otherwise black.
       d.video = (s.onDisconnect == DisconnectPolicy::Freeze && s.hasLastFrame) ? VideoOut::Freeze
                                                                                : VideoOut::Black;
+    } else if (s.onDisconnect == DisconnectPolicy::Image) {
+      // The chosen picture; when it cannot be shown, the name card (never a silent black).
+      d.video = s.imageUsable ? VideoOut::Image : VideoOut::NameCard;
     } else {
       d.video = (s.onDisconnect == DisconnectPolicy::Freeze && s.hasLastFrame) ? VideoOut::Freeze
                                                                                : VideoOut::NameCard;

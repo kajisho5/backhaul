@@ -241,6 +241,7 @@ RowLayout {
                         required property int index
                         required property string label
                         required property bool freezeOnLoss
+                        required property int lossPolicy
                         readonly property string side: !root.twoShot ? "" : (index === app.twoShotLeft ? qsTr("左：") : qsTr("右："))
                         visible: root.twoShot ? index < 2 : index === app.roleRow
                         Layout.fillWidth: true
@@ -256,11 +257,11 @@ RowLayout {
                         RowLayout {
                             Layout.fillWidth: true
                             Text { Layout.fillWidth: true; text: root.slide ? qsTr("共有が止まったとき") : one.side + qsTr("回線切れ時"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
-                            Segmented {
-                                firstText: root.slide ? qsTr("最後の画面で静止") : qsTr("静止")
-                                secondText: root.slide ? qsTr("黒") : qsTr("名前カード")
-                                first: one.freezeOnLoss
-                                onChosen: (first) => app.setFreezeOnLoss(one.index, first)
+                            ChoiceBar {
+                                Accessible.name: qsTr("回線切れ時")
+                                options: root.slide ? [qsTr("最後の画面で静止"), qsTr("黒")] : [qsTr("静止"), qsTr("名前カード"), qsTr("画像")]
+                                current: root.slide ? (one.freezeOnLoss ? 0 : 1) : one.lossPolicy
+                                onPicked: (index) => { if (root.slide) app.setFreezeOnLoss(one.index, index === 0); else app.setLossPolicy(one.index, index) }
                             }
                         }
                     }

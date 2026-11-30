@@ -177,6 +177,7 @@ ColumnLayout {
                         required property string label
                         required property string zoomName
                         required property bool freezeOnLoss
+                        required property int lossPolicy
                         required property bool isShare
                         visible: app.selected === index
                         width: stack.width
@@ -204,12 +205,11 @@ ColumnLayout {
                             ColumnLayout {
                                 spacing: 6
                                 Text { text: qsTr("回線が切れたとき"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
-                                Segmented {
-                                    implicitHeight: 38
-                                    firstText: qsTr("最後の映像で静止")
-                                    secondText: one.isShare ? qsTr("黒") : qsTr("名前カード")
-                                    first: one.freezeOnLoss
-                                    onChosen: (first) => app.setFreezeOnLoss(one.index, first)
+                                ChoiceBar {
+                                    Accessible.name: qsTr("回線が切れたとき")
+                                    options: one.isShare ? [qsTr("最後の映像で静止"), qsTr("黒")] : [qsTr("最後の映像で静止"), qsTr("名前カード"), qsTr("画像")]
+                                    current: one.isShare ? (one.freezeOnLoss ? 0 : 1) : one.lossPolicy
+                                    onPicked: (index) => { if (one.isShare) app.setFreezeOnLoss(one.index, index === 0); else app.setLossPolicy(one.index, index) }
                                 }
                             }
                         }
