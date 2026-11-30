@@ -1134,7 +1134,7 @@ int main(int argc, char* argv[]) {
 
     // The monitor table is written in C++: it follows a language switch once it is retranslated.
     AppState shown;
-    shown.setScreens({{QStringLiteral("a"), QStringLiteral("Sample Monitor A"), QStringLiteral("1920×1080")}}, QStringLiteral("a"));
+    shown.setScreens({{QStringLiteral("a"), QStringLiteral("Sample Monitor A"), QStringLiteral("1920×1080"), {}}}, QStringLiteral("a"));
     const QModelIndex operatorRow = shown.displays()->index(0);
     QCoreApplication::installTranslator(&english);
     shown.retranslateTexts();
