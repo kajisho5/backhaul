@@ -34,6 +34,7 @@
 #include "project_controller.h"
 #include "return_controller.h"
 #include "settings_saver.h"
+#include "snapshot_controller.h"
 #include "system_facts.h"
 #include "update/updater.h"
 #include "update_controller.h"
@@ -187,6 +188,7 @@ int main(int argc, char* argv[]) {
     audio.startSaved();
   }
 
+  SnapshotController snapshots(state, frames);
   ReturnController returning(state, frames, demo ? nullptr : backhaul::makeVideoInput());
   returning.setSender([&meeting](const std::uint8_t* i420, int width, int height) {
     return meeting.sendVideo(i420, width, height);
@@ -250,6 +252,7 @@ int main(int argc, char* argv[]) {
   }
   engine.rootContext()->setContextProperty(QStringLiteral("meeting"), &meeting);
   engine.rootContext()->setContextProperty(QStringLiteral("audio"), &audio);
+  engine.rootContext()->setContextProperty(QStringLiteral("snapshots"), &snapshots);
   engine.rootContext()->setContextProperty(QStringLiteral("returning"), &returning);
   engine.rootContext()->setContextProperty(QStringLiteral("licence"), &licence);
   engine.rootContext()->setContextProperty(QStringLiteral("plugins"), &plugins);

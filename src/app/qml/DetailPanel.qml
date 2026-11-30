@@ -74,6 +74,27 @@ Item {
                     }
                 }
 
+                // Saves this slot's newest picture as a PNG next to the recordings. Not a change to the
+                // set-up, so it stays usable while locked; off while the slot has no picture.
+                PlainButton {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 8
+                    text: qsTr("スナップショットを保存")
+                    textSize: 13
+                    implicitHeight: 40
+                    enabled: snapshots.ready[one.index] === true
+                    onClicked: snapshots.save(one.index)
+                }
+                Text {
+                    visible: text.length > 0
+                    Layout.fillWidth: true
+                    Layout.topMargin: 4
+                    wrapMode: Text.WrapAnywhere
+                    text: snapshots.texts[one.index] || ""
+                    color: snapshots.failed[one.index] === true ? Theme.lost : Theme.mute
+                    font.family: app.sansFamily; font.pixelSize: Theme.px(12)
+                }
+
                 Stepper {
                     Layout.fillWidth: true
                     Layout.topMargin: 8

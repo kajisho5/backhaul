@@ -15,6 +15,7 @@ add_library(backhaul_core STATIC
   nv12.cpp
   plane_rotate.cpp
   osc.cpp
+  png_writer.cpp
   output_limiter.cpp
   preshow_check.cpp
   project_template.cpp

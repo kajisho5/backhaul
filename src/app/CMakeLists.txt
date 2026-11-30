@@ -20,6 +20,7 @@ add_library(backhaul_app_state STATIC
   project_controller.cpp project_controller.h
   file_pick.cpp file_pick.h
   settings_saver.cpp settings_saver.h
+  snapshot_controller.cpp snapshot_controller.h
   slot_model.cpp slot_model.h
   check_controller.cpp check_controller.h
   log_controller.cpp log_controller.h
@@ -175,6 +176,13 @@ if(BUILD_TESTING)
   backhaul_warnings(plugin_controller_tests app)
   add_test(NAME plugin_controller_tests COMMAND plugin_controller_tests)
   set_tests_properties(plugin_controller_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+  add_executable(snapshot_controller_tests ${CMAKE_SOURCE_DIR}/tests/app/test_snapshot_controller.cpp)
+  target_include_directories(snapshot_controller_tests PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+  target_link_libraries(snapshot_controller_tests PRIVATE backhaul_app_state)
+  backhaul_warnings(snapshot_controller_tests app)
+  add_test(NAME snapshot_controller_tests COMMAND snapshot_controller_tests)
+  set_tests_properties(snapshot_controller_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
   add_executable(update_controller_tests ${CMAKE_SOURCE_DIR}/tests/app/test_update_controller.cpp)
   target_include_directories(update_controller_tests PRIVATE ${CMAKE_SOURCE_DIR}/tests)

@@ -30,6 +30,7 @@ void testShowLog();
 void testShowReport();
 void testOsc();
 void testOutputLimiter();
+void testPngWriter();
 void testSlotOutput();
 void testSlotRecorder();
 void testTestTone();
@@ -67,6 +68,7 @@ int main() {
   testShowReport();
   testOsc();
   testOutputLimiter();
+  testPngWriter();
   testSlotOutput();
   testSlotRecorder();
   testTestTone();
