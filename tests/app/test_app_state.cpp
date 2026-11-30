@@ -228,6 +228,24 @@ int main(int argc, char* argv[]) {
       CHECK(!refuses.applySettings(wrong) && refuses.rejoins());
     }
     a.setRejoins(true);
+    // The notice for someone coming into a slot: off unless switched on, and written only when on.
+    CHECK(!a.tellsArrivals() && !a.settingsJson().contains(QStringLiteral("tellsArrivals")));
+    a.setTellsArrivals(true);
+    CHECK(a.settingsJson().value(QStringLiteral("tellsArrivals")).toBool());
+    {
+      AppState on;
+      CHECK(on.applySettings(a.settingsJson()) && on.tellsArrivals());
+      QJsonObject wrong = a.settingsJson();
+      wrong[QStringLiteral("tellsArrivals")] = QStringLiteral("yes");
+      AppState refuses;
+      refuses.loadDefaults();
+      CHECK(!refuses.applySettings(wrong) && !refuses.tellsArrivals());
+    }
+    a.setTellsArrivals(false);
+    {
+      AppState old;  // a file written before the setting existed: off
+      CHECK(old.applySettings(a.settingsJson()) && !old.tellsArrivals());
+    }
     // The protection of the outputs: on unless switched off; older files without it mean on.
     CHECK(a.limitOutputs());
     a.setLimitOutputs(false);
@@ -300,6 +318,39 @@ int main(int argc, char* argv[]) {
       CHECK(!again.applySettings(wrong));
     }
     a.setHeld(0, false);
+    // Turning a slot's picture: as it comes unless set, written only when turned (so older files
+    // load as before), kept over a restart, bad values refused, locked or not alike.
+    {
+      CHECK(a.slotList()->rows()[0].rotation == backhaul::Rotation::None);
+      CHECK(!a.settingsJson().value(QStringLiteral("slots")).toArray()[0].toObject().contains(QStringLiteral("rotation")));
+      a.setRotation(0, 1);
+      a.setRotation(1, 2);
+      a.setRotation(0, 7);   // not a choice: nothing changes
+      a.setRotation(-1, 1);  // a row that does not exist
+      a.setRotation(5000, 1);
+      CHECK(a.slotList()->rows()[0].rotation == backhaul::Rotation::Right90);
+      AppState again;
+      CHECK(again.applySettings(a.settingsJson()));
+      CHECK(again.slotList()->rows()[0].rotation == backhaul::Rotation::Right90);
+      CHECK(again.slotList()->rows()[1].rotation == backhaul::Rotation::Left90);
+      CHECK(again.slotList()->data(again.slotList()->index(1), SlotModel::RotationRole).toInt() == 2);
+      a.setLocked(true);
+      a.setRotation(0, 2);
+      CHECK(a.slotList()->rows()[0].rotation == backhaul::Rotation::Left90);
+      a.setLocked(false);
+      for (const QJsonValue& bad : {QJsonValue(QStringLiteral("up")), QJsonValue(1)}) {
+        QJsonObject wrong = a.settingsJson();
+        QJsonArray slotArray = wrong.value(QStringLiteral("slots")).toArray();
+        QJsonObject first = slotArray[0].toObject();
+        first[QStringLiteral("rotation")] = bad;
+        slotArray[0] = first;
+        wrong[QStringLiteral("slots")] = slotArray;
+        AppState refuses;
+        CHECK(!refuses.applySettings(wrong));
+      }
+      a.setRotation(0, 0);
+      a.setRotation(1, 0);
+    }
     // Automatic level: off and -20 dBFS unless set; kept over a restart; written only when set,
     // so a file from before this existed (no such fields) loads as off.
     {
@@ -338,6 +389,48 @@ int main(int argc, char* argv[]) {
       a.nudgeAutoTarget(0, 20);
       CHECK(a.slotList()->rows()[0].autoTargetDb == -10);
       a.nudgeAutoTarget(0, -10);
+    }
+    // Picture brightness and contrast: standard unless moved, a few percent a step, kept in a narrow
+    // range, written only when moved so a file from before this loads as standard.
+    {
+      CHECK(a.slotList()->rows()[0].colour.brightnessPct == 0 && a.slotList()->rows()[0].colour.contrastPct == 100);
+      const QJsonObject plain = a.settingsJson().value(QStringLiteral("slots")).toArray()[0].toObject();
+      CHECK(!plain.contains(QStringLiteral("brightnessPct")) && !plain.contains(QStringLiteral("contrastPct")));
+      a.nudgeBrightness(0, 3);
+      a.nudgeContrast(0, -2);
+      CHECK(a.slotList()->rows()[0].colour.brightnessPct == 6 && a.slotList()->rows()[0].colour.contrastPct == 96);
+      CHECK(a.slotList()->rows()[1].colour.brightnessPct == 0 && a.slotList()->rows()[1].colour.contrastPct == 100);
+      AppState again;
+      CHECK(again.applySettings(a.settingsJson()));
+      CHECK(again.slotList()->rows()[0].colour.brightnessPct == 6 && again.slotList()->rows()[0].colour.contrastPct == 96);
+      CHECK(again.slotList()->rows()[1].colour.brightnessPct == 0 && again.slotList()->rows()[1].colour.contrastPct == 100);
+      a.nudgeBrightness(0, 1000);
+      a.nudgeContrast(0, 1000);
+      CHECK(a.slotList()->rows()[0].colour.brightnessPct == 20 && a.slotList()->rows()[0].colour.contrastPct == 120);
+      a.nudgeBrightness(0, -1000);
+      a.nudgeContrast(0, -1000);
+      CHECK(a.slotList()->rows()[0].colour.brightnessPct == -20 && a.slotList()->rows()[0].colour.contrastPct == 80);
+      a.nudgeBrightness(5000, 1);  // a row that does not exist is ignored
+      a.nudgeContrast(-1, 1);
+      auto withField = [&a](const QString& key, const QJsonValue& value) {
+        QJsonObject changed = a.settingsJson();
+        QJsonArray slotArray = changed.value(QStringLiteral("slots")).toArray();
+        QJsonObject first = slotArray[0].toObject();
+        first[key] = value;
+        slotArray[0] = first;
+        changed[QStringLiteral("slots")] = slotArray;
+        return changed;
+      };
+      AppState bad;
+      CHECK(!bad.applySettings(withField(QStringLiteral("brightnessPct"), 21)));
+      CHECK(!bad.applySettings(withField(QStringLiteral("brightnessPct"), QStringLiteral("bright"))));
+      CHECK(!bad.applySettings(withField(QStringLiteral("contrastPct"), 79)));
+      CHECK(!bad.applySettings(withField(QStringLiteral("contrastPct"), 121)));
+      a.nudgeBrightness(0, 10);
+      a.nudgeContrast(0, 10);
+      CHECK(a.slotList()->rows()[0].colour.brightnessPct == 0 && a.slotList()->rows()[0].colour.contrastPct == 100);
+      const QJsonObject back = a.settingsJson().value(QStringLiteral("slots")).toArray()[0].toObject();
+      CHECK(!back.contains(QStringLiteral("brightnessPct")) && !back.contains(QStringLiteral("contrastPct")));
     }
     // Colour bars are never kept: a restart always comes back with the pictures.
     a.setTestPicture(true);

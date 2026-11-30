@@ -5,6 +5,8 @@
 #include <QString>
 #include <QVector>
 
+#include "core/colour_adjust.h"
+#include "core/aspect_fit.h"
 #include "core/slot_output.h"
 
 struct SlotRow {
@@ -17,12 +19,14 @@ struct SlotRow {
   int height = 0;
   int fps = 0;
   bool cropTo169 = false;  // slide only: cut to 16:9
+  backhaul::Rotation rotation = backhaul::Rotation::None;  // the picture is turned a quarter before it is shown
   double level = 0.0;      // meter, 0..1
   double gainDb = 0.0;
   bool held = false;     // the operator keeps this slot's sound from going out (it still arrives)
   int delayMs = 0;
   bool autoLevel = false;  // the sound is brought to a target loudness by itself (AutoLevel)
   int autoTargetDb = -20;  // that target, dBFS (RMS)
+  backhaul::ColourAdjust colour;  // brightness and contrast of this slot's picture (standard: none)
   QString display;       // e.g. "HDMI 2"
   quint32 channels = 0;  // audio output channels: bit 0 = ch 1, bit 1 = ch 2, ...
 };
@@ -54,7 +58,10 @@ class SlotModel : public QAbstractListModel {
     HeldRole,        // the operator keeps its sound from going out
     AutoLevelRole,   // the sound is brought to a target loudness by itself
     AutoTargetRole,  // ...this one, dBFS
+    BrightnessRole,  // picture brightness, percent (-20..+20)
+    ContrastRole,    // picture contrast, percent (80..120)
     OnAirRole,       // its picture is on a monitor that is an output (the tally)
+    RotationRole,    // 0 = as it comes, 1 = turned right, 2 = turned left
   };
 
   explicit SlotModel(QObject* parent = nullptr);

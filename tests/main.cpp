@@ -2,10 +2,12 @@
 
 #include "check.h"
 
+void testArrivalNotice();
 void testAspectFit();
 void testAudioMixer();
 void testAutoLevel();
 void testChannelProfile();
+void testColourAdjust();
 void testDelayLine();
 void testEffectChain();
 void testLineQuality();
@@ -15,6 +17,7 @@ void testMicFeed();
 void testNameMatch();
 void testSlotOrder();
 void testNv12();
+void testPlaneRotate();
 void testPreshowCheck();
 void testProjectTemplate();
 void testQualityPolicy();
@@ -27,6 +30,7 @@ void testShowLog();
 void testShowReport();
 void testOsc();
 void testOutputLimiter();
+void testPngWriter();
 void testSlotOutput();
 void testSlotRecorder();
 void testTestTone();
@@ -36,10 +40,12 @@ void testWavWriter();
 void testYuv();
 
 int main() {
+  testArrivalNotice();
   testAspectFit();
   testAudioMixer();
   testAutoLevel();
   testChannelProfile();
+  testColourAdjust();
   testDelayLine();
   testEffectChain();
   testLineQuality();
@@ -49,6 +55,7 @@ int main() {
   testNameMatch();
   testSlotOrder();
   testNv12();
+  testPlaneRotate();
   testPreshowCheck();
   testProjectTemplate();
   testQualityPolicy();
@@ -61,6 +68,7 @@ int main() {
   testShowReport();
   testOsc();
   testOutputLimiter();
+  testPngWriter();
   testSlotOutput();
   testSlotRecorder();
   testTestTone();

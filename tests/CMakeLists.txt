@@ -1,10 +1,12 @@
 add_executable(core_tests
   check.h
   main.cpp
+  test_arrival_notice.cpp
   test_aspect_fit.cpp
   test_audio_mixer.cpp
   test_auto_level.cpp
   test_channel_profile.cpp
+  test_colour_adjust.cpp
   test_delay_line.cpp
   test_effect_chain.cpp
   test_line_quality.cpp
@@ -14,8 +16,10 @@ add_executable(core_tests
   test_name_match.cpp
   test_slot_order.cpp
   test_nv12.cpp
+  test_plane_rotate.cpp
   test_osc.cpp
   test_output_limiter.cpp
+  test_png_writer.cpp
   test_preshow_check.cpp
   test_project_template.cpp
   test_quality_policy.cpp

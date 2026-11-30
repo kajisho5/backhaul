@@ -6,6 +6,7 @@
 #include <QSaveFile>
 
 #include <cstring>
+#include <optional>
 #include <string>
 
 #include "app_state.h"
@@ -134,6 +135,7 @@ void LogController::lookAtMeeting() {
   if (in == wasIn_) return;
   wasIn_ = in;
   if (in) {
+    arrivals_.joined(nowMs());
     note(LogKind::MeetingJoined, app_.meetingName_);
     // The list may have come before the meeting counted as joined. Not after a drop: the
     // list on the screen is then still the old one, kept so that people return to their
@@ -143,6 +145,7 @@ void LogController::lookAtMeeting() {
     return;
   }
   // Who was there is forgotten without a line each: this PC went, not they.
+  arrivals_.left();
   people_.clear();
   listed_ = false;
   afterDrop_ = meeting_.rejoining();
@@ -208,6 +211,18 @@ void LogController::lookAtSlots() {
     if (now == SlotWas::Out && before == SlotWas::There) note(LogKind::SlotLost, r.zoomName, number);
     else if (before == SlotWas::Out && now == SlotWas::There) note(LogKind::SlotBack, r.zoomName, number);
     else if (before == SlotWas::Out && now == SlotWas::Nobody) note(LogKind::SlotFree, r.zoomName, number);
+    // Somebody new in an empty slot. (Not a person who was out of reach and is back: that is
+    // the same person, and the log has its own line for it.)
+    if (before == SlotWas::Nobody && now == SlotWas::There) {
+      arrivals_.setEnabled(app_.tellsArrivals());
+      const std::optional<backhaul::ArrivalNotice> told = arrivals_.arrived(nowMs(), r.zoomName.toStdString());
+      if (told) {
+        const QString who = QString::fromStdString(told->who);
+        if (who.isEmpty()) emit arrivalNotice(T("だれかが枠に入りました"));
+        else if (told->others > 0) emit arrivalNotice(T("%1 ほか%2人が入りました").arg(who).arg(told->others));
+        else emit arrivalNotice(T("%1 が入りました").arg(who));
+      }
+    }
   }
 }
 

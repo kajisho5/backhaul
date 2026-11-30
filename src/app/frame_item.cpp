@@ -4,6 +4,7 @@
 #include <QSGSimpleTextureNode>
 
 #include "core/aspect_fit.h"
+#include "core/plane_rotate.h"
 #include "frame_store.h"
 
 namespace {
@@ -36,9 +37,30 @@ void FrameItem::setCrop(bool crop) {
   update();
 }
 
+void FrameItem::setRotation(int rotation) {
+  if (rotation < 0 || rotation > 2 || rotation == rotation_) return;
+  rotation_ = rotation;
+  emit rotationChanged();
+  update();
+}
+
 QSGNode* FrameItem::updatePaintNode(QSGNode* old, UpdatePaintNodeData*) {
   auto* node = static_cast<QSGSimpleTextureNode*>(old);
-  const QImage image = g_store != nullptr ? g_store->latest(slot_) : QImage();
+  QImage image = g_store != nullptr ? g_store->latest(slot_) : QImage();
+  if (rotation_ != 0 && !image.isNull()) {
+    // Turned on the processor with the same plane routine the tests cover (one 4-byte unit per pixel).
+    const QImage source = image.format() == QImage::Format_RGB32 ? image : image.convertToFormat(QImage::Format_RGB32);
+    const auto turn = rotation_ == 1 ? backhaul::Rotation::Right90 : backhaul::Rotation::Left90;
+    QImage turned(backhaul::rotatedWidth(source.width(), source.height(), turn),
+                  backhaul::rotatedHeight(source.width(), source.height(), turn), QImage::Format_RGB32);
+    if (turned.isNull() || !backhaul::rotatePlane(source.constBits(), static_cast<int>(source.bytesPerLine()), source.width(),
+                                                  source.height(), 4, turn, turned.bits(),
+                                                  static_cast<int>(turned.bytesPerLine()))) {
+      image = QImage();  // cannot be turned: show nothing rather than a picture lying the wrong way
+    } else {
+      image = turned;
+    }
+  }
   const int w = static_cast<int>(width());
   const int h = static_cast<int>(height());
   if (image.isNull() || window() == nullptr || w <= 0 || h <= 0) {

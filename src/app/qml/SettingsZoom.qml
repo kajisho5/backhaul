@@ -467,6 +467,27 @@ ColumnLayout {
                     onChosen: (first) => app.rejoins = first
                 }
             }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: 28
+                spacing: 10
+                Text { text: qsTr("入室を知らせる"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(15); font.bold: true }
+                Text {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: qsTr("枠に新しい人が入ったとき、画面の上に名前を数秒だけ出します。音は鳴らしません。会場へ出す音には何も混ざりません。")
+                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
+                }
+                Segmented {
+                    implicitHeight: 38
+                    Accessible.name: qsTr("入室を知らせる")
+                    firstText: qsTr("入")
+                    secondText: qsTr("切")
+                    first: app.tellsArrivals
+                    onChosen: (first) => app.tellsArrivals = first
+                }
+            }
         }
 
         // Where the connection stands

@@ -7,6 +7,7 @@
 #include <cmath>
 #include <vector>
 
+#include "core/colour_adjust.h"
 #include "core/route_matrix.h"
 #include "core/slot_order.h"
 
@@ -300,9 +301,31 @@ void AppState::setHeld(int row, bool held) {
   edited(row);
 }
 
+void AppState::setRotation(int row, int rotation) {
+  if (rotation < 0 || rotation > 2) return;
+  const auto value = static_cast<backhaul::Rotation>(rotation);
+  if (row < 0 || row >= slots_.rows().size() || slots_.rows()[row].rotation == value) return;
+  slots_.update(row, [value](SlotRow& r) { r.rotation = value; });
+  edited(row);
+}
+
 void AppState::setAutoLevel(int row, bool on) {
   if (row < 0 || row >= slots_.rows().size() || slots_.rows()[row].autoLevel == on) return;
   slots_.update(row, [on](SlotRow& r) { r.autoLevel = on; });
+  edited(row);
+}
+
+void AppState::nudgeBrightness(int row, int steps) {
+  slots_.update(row, [steps](SlotRow& r) {
+    r.colour.brightnessPct = backhaul::clampBrightnessPct(static_cast<double>(r.colour.brightnessPct) + static_cast<double>(backhaul::kColourStepPct) * steps);
+  });
+  edited(row);
+}
+
+void AppState::nudgeContrast(int row, int steps) {
+  slots_.update(row, [steps](SlotRow& r) {
+    r.colour.contrastPct = backhaul::clampContrastPct(static_cast<double>(r.colour.contrastPct) + static_cast<double>(backhaul::kColourStepPct) * steps);
+  });
   edited(row);
 }
 
@@ -522,9 +545,15 @@ QJsonObject AppState::settingsJson() const {
     slot[QStringLiteral("gainDb")] = r.gainDb;
     slot[QStringLiteral("delayMs")] = r.delayMs;
     if (r.held) slot[QStringLiteral("held")] = true;
+    // Only written when turned, so a file of a slot left as it comes stays as it was.
+    if (r.rotation != backhaul::Rotation::None)
+      slot[QStringLiteral("rotation")] = r.rotation == backhaul::Rotation::Right90 ? QStringLiteral("right") : QStringLiteral("left");
     // Only written when switched on or moved, so a file without them stays as it was.
     if (r.autoLevel) slot[QStringLiteral("autoLevel")] = true;
     if (r.autoTargetDb != kDefaultAutoTargetDb) slot[QStringLiteral("autoTargetDb")] = r.autoTargetDb;
+    // Only written when moved from the standard, so a file without them stays as it was.
+    if (r.colour.brightnessPct != 0) slot[QStringLiteral("brightnessPct")] = r.colour.brightnessPct;
+    if (r.colour.contrastPct != backhaul::kDefaultContrastPct) slot[QStringLiteral("contrastPct")] = r.colour.contrastPct;
     slot[QStringLiteral("channels")] = channels;
     if (isShare(r)) slot[QStringLiteral("cropTo169")] = r.cropTo169;
     slotArray.push_back(slot);
@@ -586,6 +615,7 @@ QJsonObject AppState::settingsJson() const {
   if (!pluginSettings_.isEmpty()) root[QStringLiteral("plugins")] = pluginSettings_;
   root[QStringLiteral("language")] = language_;
   if (!checksUpdates_) root[QStringLiteral("checksUpdates")] = false;
+  if (tellsArrivals_) root[QStringLiteral("tellsArrivals")] = true;
   if (oscPort_ != kDefaultOscPort || !oscAllow_.isEmpty()) {
     QJsonObject osc;
     osc[QStringLiteral("port")] = oscPort_;
@@ -722,6 +752,13 @@ bool AppState::applySettings(const QJsonObject& settings) {
     const QJsonValue held = slot.value(QStringLiteral("held"));  // absent in older files and when not held
     if (!held.isUndefined() && !held.isBool()) return false;
     r.held = held.toBool(false);
+    const QJsonValue rotation = slot.value(QStringLiteral("rotation"));  // absent in older files and when not turned
+    if (!rotation.isUndefined()) {
+      if (!rotation.isString()) return false;
+      if (rotation.toString() == QStringLiteral("right")) r.rotation = backhaul::Rotation::Right90;
+      else if (rotation.toString() == QStringLiteral("left")) r.rotation = backhaul::Rotation::Left90;
+      else return false;
+    }
     const QJsonValue autoLevel = slot.value(QStringLiteral("autoLevel"));  // absent in older files and when off
     if (!autoLevel.isUndefined() && !autoLevel.isBool()) return false;
     r.autoLevel = autoLevel.toBool(false);
@@ -730,6 +767,18 @@ bool AppState::applySettings(const QJsonObject& settings) {
       const double t = autoTarget.toDouble(0.0);
       if (!autoTarget.isDouble() || !(t >= kMinAutoTargetDb && t <= kMaxAutoTargetDb)) return false;
       r.autoTargetDb = static_cast<int>(std::lround(t));
+    }
+    const QJsonValue brightness = slot.value(QStringLiteral("brightnessPct"));  // absent in older files and when standard
+    if (!brightness.isUndefined()) {
+      const double b = brightness.toDouble(0.0);
+      if (!brightness.isDouble() || !(b >= backhaul::kMinBrightnessPct && b <= backhaul::kMaxBrightnessPct)) return false;
+      r.colour.brightnessPct = backhaul::clampBrightnessPct(b);
+    }
+    const QJsonValue contrast = slot.value(QStringLiteral("contrastPct"));
+    if (!contrast.isUndefined()) {
+      const double c = contrast.toDouble(0.0);
+      if (!contrast.isDouble() || !(c >= backhaul::kMinContrastPct && c <= backhaul::kMaxContrastPct)) return false;
+      r.colour.contrastPct = backhaul::clampContrastPct(c);
     }
     const QJsonArray channelArray = channels.toArray();
     for (const QJsonValue& ch : channelArray) {
@@ -838,6 +887,13 @@ bool AppState::applySettings(const QJsonObject& settings) {
     if (!checksValue.isBool()) return false;
     checksUpdates = checksValue.toBool();
   }
+  // The notice when someone comes into a slot: absent in older files and when off.
+  bool tellsArrivals = false;
+  const QJsonValue arrivalsValue = settings.value(QStringLiteral("tellsArrivals"));
+  if (!arrivalsValue.isUndefined()) {
+    if (!arrivalsValue.isBool()) return false;
+    tellsArrivals = arrivalsValue.toBool();
+  }
   // Remote control by OSC: absent in files written before it existed.
   int oscPort = kDefaultOscPort;
   QString oscAllow;
@@ -913,6 +969,7 @@ bool AppState::applySettings(const QJsonObject& settings) {
   returnAsShare_ = returnAsShare;
   returnInAll_ = returnInAll;
   checksUpdates_ = checksUpdates;
+  tellsArrivals_ = tellsArrivals;
   oscPort_ = oscPort;
   oscAllow_ = oscAllow;
   textSize_ = textSize;
@@ -1143,6 +1200,13 @@ void AppState::setLanguage(const QString& language) {
   if (language == language_ || (language != QStringLiteral("en") && language != QStringLiteral("ja"))) return;
   language_ = language;
   emit languageChanged();
+  emit changed();
+  emit settingsEdited();
+}
+
+void AppState::setTellsArrivals(bool on) {
+  if (on == tellsArrivals_) return;
+  tellsArrivals_ = on;
   emit changed();
   emit settingsEdited();
 }

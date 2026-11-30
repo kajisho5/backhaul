@@ -34,6 +34,7 @@
 #include "project_controller.h"
 #include "return_controller.h"
 #include "settings_saver.h"
+#include "snapshot_controller.h"
 #include "system_facts.h"
 #include "update/updater.h"
 #include "update_controller.h"
@@ -81,6 +82,8 @@ int main(int argc, char* argv[]) {
   args.addOption(lockOpt);
   const QCommandLineOption recoverOpt(QStringLiteral("recover"), QStringLiteral("For pictures: show the \"coming back\" strip with sample lines."));
   args.addOption(recoverOpt);
+  const QCommandLineOption arrivalOpt(QStringLiteral("arrival-sample"), QStringLiteral("For pictures: show the \"someone came in\" strip with a sample name."));
+  args.addOption(arrivalOpt);
   const QCommandLineOption oscOpt(QStringLiteral("osc-sample"), QStringLiteral("For pictures: switch OSC remote control on with sample settings."));
   args.addOption(oscOpt);
   const QCommandLineOption roleOpt(QStringLiteral("role"),
@@ -185,6 +188,7 @@ int main(int argc, char* argv[]) {
     audio.startSaved();
   }
 
+  SnapshotController snapshots(state, frames);
   ReturnController returning(state, frames, demo ? nullptr : backhaul::makeVideoInput());
   returning.setSender([&meeting](const std::uint8_t* i420, int width, int height) {
     return meeting.sendVideo(i420, width, height);
@@ -248,6 +252,7 @@ int main(int argc, char* argv[]) {
   }
   engine.rootContext()->setContextProperty(QStringLiteral("meeting"), &meeting);
   engine.rootContext()->setContextProperty(QStringLiteral("audio"), &audio);
+  engine.rootContext()->setContextProperty(QStringLiteral("snapshots"), &snapshots);
   engine.rootContext()->setContextProperty(QStringLiteral("returning"), &returning);
   engine.rootContext()->setContextProperty(QStringLiteral("licence"), &licence);
   engine.rootContext()->setContextProperty(QStringLiteral("plugins"), &plugins);
@@ -323,6 +328,7 @@ int main(int argc, char* argv[]) {
   }
 
   if (args.isSet(recoverOpt)) window->setProperty("recoverSample", true);
+  if (args.isSet(arrivalOpt)) window->setProperty("arrivalSample", true);
   if (args.isSet(lockOpt)) state.setLocked(true);
   if (args.isSet(textSizeOpt)) state.setTextSize(args.value(textSizeOpt));
   if (args.isSet(contrastOpt)) state.setHighContrast(true);

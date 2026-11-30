@@ -8,6 +8,7 @@ RowLayout {
     property string label: ""
     property string valueText: ""
     property string unit: ""
+    property int labelWidth: 40  // wider for a long label
     signal step(int direction)
     spacing: 10
 
@@ -16,7 +17,7 @@ RowLayout {
         color: Theme.mute
         font.family: app.sansFamily
         font.pixelSize: Theme.px(13)
-        Layout.preferredWidth: Math.round(40 * Theme.textScale)
+        Layout.preferredWidth: Math.round(root.labelWidth * Theme.textScale)
     }
     PlainButton {
         text: "−"

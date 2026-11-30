@@ -3,6 +3,7 @@
 #pragma once
 
 #include <QHash>
+#include <QVector>
 #include <QMutex>
 #include <QObject>
 #include <QString>
@@ -11,6 +12,7 @@
 #include <functional>
 #include <memory>
 
+#include "core/colour_adjust.h"
 #include "core/line_quality.h"
 #include "credential_store.h"
 #include "meeting/meeting_client.h"
@@ -130,6 +132,7 @@ class MeetingController : public QObject, public backhaul::MeetingEvents {
  private:
   void applyParticipants();
   void applyShares();
+  void refreshColour();
   void putFrame(int slot, const backhaul::VideoFrame& frame);
   void updateWants();
   void everySecond();
@@ -177,6 +180,7 @@ class MeetingController : public QObject, public backhaul::MeetingEvents {
   // Read on the video thread.
   QMutex routeMutex_;
   QHash<quint32, int> slotByUser_;
+  QVector<backhaul::ColourAdjust> colour_;  // brightness / contrast per slot, a copy for the video thread
   backhaul::AudioMixer* mixer_ = nullptr;
   std::atomic<bool> audio_{true};  // false: this PC's role leaves the sound to another PC
 };

@@ -1,8 +1,10 @@
 add_library(backhaul_core STATIC
+  arrival_notice.cpp
   aspect_fit.cpp
   audio_mixer.cpp
   auto_level.cpp
   channel_profile.cpp
+  colour_adjust.cpp
   delay_line.cpp
   effect_chain.cpp
   line_quality.cpp
@@ -11,7 +13,9 @@ add_library(backhaul_core STATIC
   name_match.cpp
   menu_rules.cpp
   nv12.cpp
+  plane_rotate.cpp
   osc.cpp
+  png_writer.cpp
   output_limiter.cpp
   preshow_check.cpp
   project_template.cpp

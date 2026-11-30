@@ -65,6 +65,7 @@ class AppState : public QObject {
   Q_PROPERTY(bool testPicture READ testPicture WRITE setTestPicture NOTIFY changed)
   // Whether this PC joins the meeting again by itself after the line dropped.
   Q_PROPERTY(bool rejoins READ rejoins WRITE setRejoins NOTIFY changed)
+  Q_PROPERTY(bool tellsArrivals READ tellsArrivals WRITE setTellsArrivals NOTIFY changed)  // a short notice when someone comes into a slot
   Q_PROPERTY(bool sendsVideo READ sendsVideo NOTIFY roleChanged)
   Q_PROPERTY(bool receivesVideo READ receivesVideo NOTIFY roleChanged)
   Q_PROPERTY(int audioChannels MEMBER audioChannels_ NOTIFY changed)
@@ -199,6 +200,8 @@ class AppState : public QObject {
   void outputMonitors(int* chosen, int* missing) const;
   bool rejoins() const { return rejoins_; }
   void setRejoins(bool on);
+  bool tellsArrivals() const { return tellsArrivals_; }
+  void setTellsArrivals(bool on);
   void setChecksUpdates(bool on);
   bool receivesVideo() const { return backhaul::receivesVideo(role_); }
   // Slides that are not 16:9: true cuts them to 16:9, false shows all with black bars.
@@ -258,9 +261,16 @@ class AppState : public QObject {
   Q_INVOKABLE void setFreezeOnLoss(int row, bool freeze);
   // Keeps a slot's sound from going out, or lets it out again.
   Q_INVOKABLE void setHeld(int row, bool held);
+  // Turns a slot's picture a quarter before it is shown: 0 = as it comes, 1 = right, 2 = left
+  // (a phone held upright, shown on a wide output). Anything else changes nothing. Like the
+  // items above, it is allowed while the show lock is on.
+  Q_INVOKABLE void setRotation(int row, int rotation);
   // Automatic level of a slot's sound: off unless switched on; the target moves in steps of
   // 1 dB within -30..-10 dBFS. The same rule as the level above: allowed while the show lock is on.
   Q_INVOKABLE void setAutoLevel(int row, bool on);
+  // Picture brightness / contrast of one slot, a few percent per step, kept within a narrow range.
+  Q_INVOKABLE void nudgeBrightness(int row, int steps);
+  Q_INVOKABLE void nudgeContrast(int row, int steps);
   Q_INVOKABLE void nudgeAutoTarget(int row, int steps);
   // Puts participant `participantRow` into the selected slot (replacing whoever was there).
   Q_INVOKABLE void assignToSelected(int participantRow);
@@ -352,6 +362,7 @@ class AppState : public QObject {
   int oscPort_ = kDefaultOscPort;
   QString oscAllow_;
   bool rejoins_ = true;
+  bool tellsArrivals_ = false;  // off at first; written to the settings only when on
   bool locked_ = false;
   QString roleScreen_;
   bool twoShotSwapped_ = false, twoShotFill_ = true, twoShotSolo_ = false;
