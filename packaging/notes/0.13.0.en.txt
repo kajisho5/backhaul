@@ -4,3 +4,5 @@ Added support for 44.1 kHz / 96 kHz sound devices, a check of the venue's video 
 - Added "Venue frame rate" (Not set / 59.94 Hz / 60.00 Hz / 50 Hz) to Settings > Video output. A mark and a warning show when a monitor used for output runs at a different refresh rate. The app does not change the rate itself; it shows a button to open the Windows display settings and how to change it. The pre-show check shows it too.
 - Added "Mouse pointer (of the person sharing)" (Hide / Show arrow) to the slide output. A white arrow is drawn where Zoom says the pointer is. It is never drawn into the picture itself or into snapshots. Off by default.
 - Fixed "Operation screen (this PC's screen)" staying in English in Settings > Video output when the language is Japanese.
+- Fixed the "On connection loss" / "When sharing stops" label running under the choice on the role screens in English (the choice now sits below the label).
+- Fixed "Assigned" / "Output" at the right of Settings > Video output running into the choice when the text size is "Extra large".

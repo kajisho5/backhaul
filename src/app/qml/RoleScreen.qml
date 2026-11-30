@@ -254,9 +254,11 @@ RowLayout {
                             maxLength: 40
                             onEdited: (text) => app.setLabel(one.index, text)
                         }
-                        RowLayout {
+                        // Label above the choice: the choice is too wide to share a row with a long label (English).
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            Text { Layout.fillWidth: true; text: root.slide ? qsTr("共有が止まったとき") : one.side + qsTr("回線切れ時"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
+                            spacing: 4
+                            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: root.slide ? qsTr("共有が止まったとき") : one.side + qsTr("回線切れ時"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
                             ChoiceBar {
                                 Accessible.name: qsTr("回線切れ時")
                                 options: root.slide ? [qsTr("最後の画面で静止"), qsTr("黒")] : [qsTr("静止"), qsTr("名前カード"), qsTr("画像")]

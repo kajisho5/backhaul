@@ -239,8 +239,11 @@ ColumnLayout {
                     onPicked: (index) => app.setDisplayChoice(line.index, index)
                 }
             }
+            // Wide enough for the longest of its words at the chosen text size (a fixed width ran into the choice at "xlarge").
+            TextMetrics { id: assigned; font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true; text: qsTr("割り当て済み") }
+            TextMetrics { id: outputting; font: assigned.font; text: qsTr("出力中") }
             Text {
-                Layout.preferredWidth: 72
+                Layout.preferredWidth: Math.max(72, Math.ceil(Math.max(assigned.advanceWidth, outputting.advanceWidth)) + 4)
                 horizontalAlignment: Text.AlignRight
                 text: line.isOperator ? "—" : (line.slot >= 0 ? (app.demo ? qsTr("割り当て済み") : qsTr("出力中")) : qsTr("黒"))
                 color: line.slot >= 0 && !line.isOperator && !app.demo ? Theme.ok : Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true
