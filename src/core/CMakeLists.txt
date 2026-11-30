@@ -3,6 +3,7 @@ add_library(backhaul_core STATIC
   audio_mixer.cpp
   auto_level.cpp
   channel_profile.cpp
+  colour_adjust.cpp
   delay_line.cpp
   effect_chain.cpp
   line_quality.cpp

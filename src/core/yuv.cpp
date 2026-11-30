@@ -21,7 +21,7 @@ constexpr Matrix kFull{65536, 0, 103206, 12276, 30679, 121609};      // 1, 1.574
 }  // namespace
 
 void i420ToBgra(const std::uint8_t* y, const std::uint8_t* u, const std::uint8_t* v, int width, int height,
-                bool limitedRange, std::uint8_t* out) {
+                bool limitedRange, std::uint8_t* out, const std::uint8_t* lumaMap) {
   if (width <= 0 || height <= 0) return;
   const Matrix& m = limitedRange ? kLimited : kFull;
   const int chromaWidth = (width + 1) / 2;
@@ -31,7 +31,8 @@ void i420ToBgra(const std::uint8_t* y, const std::uint8_t* u, const std::uint8_t
     const std::uint8_t* vRow = v + static_cast<std::ptrdiff_t>(row / 2) * chromaWidth;
     std::uint8_t* dst = out + static_cast<std::ptrdiff_t>(row) * width * 4;
     for (int col = 0; col < width; ++col) {
-      const int luma = (static_cast<int>(yRow[col]) - m.yOffset) * m.yScale;
+      const int sample = lumaMap != nullptr ? lumaMap[yRow[col]] : yRow[col];
+      const int luma = (sample - m.yOffset) * m.yScale;
       const int cb = static_cast<int>(uRow[col / 2]) - 128;
       const int cr = static_cast<int>(vRow[col / 2]) - 128;
       dst[0] = clamp8((luma + m.bu * cb + 32768) >> 16);

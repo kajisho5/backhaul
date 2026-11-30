@@ -261,6 +261,9 @@ class AppState : public QObject {
   // Automatic level of a slot's sound: off unless switched on; the target moves in steps of
   // 1 dB within -30..-10 dBFS. The same rule as the level above: allowed while the show lock is on.
   Q_INVOKABLE void setAutoLevel(int row, bool on);
+  // Picture brightness / contrast of one slot, a few percent per step, kept within a narrow range.
+  Q_INVOKABLE void nudgeBrightness(int row, int steps);
+  Q_INVOKABLE void nudgeContrast(int row, int steps);
   Q_INVOKABLE void nudgeAutoTarget(int row, int steps);
   // Puts participant `participantRow` into the selected slot (replacing whoever was there).
   Q_INVOKABLE void assignToSelected(int participantRow);

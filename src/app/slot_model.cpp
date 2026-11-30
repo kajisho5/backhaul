@@ -81,6 +81,8 @@ QVariant SlotModel::data(const QModelIndex& index, int role) const {
     case HeldRole: return r.held;
     case AutoLevelRole: return r.autoLevel;
     case AutoTargetRole: return r.autoTargetDb;
+    case BrightnessRole: return r.colour.brightnessPct;
+    case ContrastRole: return r.colour.contrastPct;
     case OnAirRole: return !r.display.isEmpty();
     case GridRowRole:
     case GridColumnRole: {
@@ -106,6 +108,7 @@ QHash<int, QByteArray> SlotModel::roleNames() const {
       {FreezeOnLossRole, "freezeOnLoss"}, {GridRowRole, "gridRow"}, {GridColumnRole, "gridColumn"},
       {CropRole, "crop"},           {HeldRole, "held"},
       {AutoLevelRole, "autoLevel"}, {AutoTargetRole, "autoTargetDb"},
+      {BrightnessRole, "brightnessPct"}, {ContrastRole, "contrastPct"},
       {OnAirRole, "onAir"},
   };
 }

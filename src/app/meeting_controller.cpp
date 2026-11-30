@@ -11,6 +11,7 @@
 #include "app_state.h"
 #include "licence_controller.h"
 #include "core/audio_mixer.h"
+#include "core/colour_adjust.h"
 #include "core/name_match.h"
 #include "core/quality_policy.h"
 #include "core/recovery.h"
@@ -60,6 +61,16 @@ MeetingController::MeetingController(AppState& app, FrameStore& frames, std::uni
     frames_.move(from, to, static_cast<int>(app_.slotList()->rows().size()));
     applyParticipants();
   });
+  // The picture of a slot is adjusted as it arrives, so keep a copy of the settings the video thread may read.
+  auto* slotModel = app_.slotList();
+  connect(slotModel, &QAbstractItemModel::dataChanged, this, [this](const QModelIndex&, const QModelIndex&, const QList<int>& roles) {
+    if (roles.isEmpty() || roles.contains(SlotModel::BrightnessRole) || roles.contains(SlotModel::ContrastRole)) refreshColour();
+  });
+  connect(slotModel, &QAbstractItemModel::rowsInserted, this, [this] { refreshColour(); });
+  connect(slotModel, &QAbstractItemModel::rowsRemoved, this, [this] { refreshColour(); });
+  connect(slotModel, &QAbstractItemModel::rowsMoved, this, [this] { refreshColour(); });
+  connect(slotModel, &QAbstractItemModel::modelReset, this, [this] { refreshColour(); });
+  refreshColour();
   audio_ = app_.playsAudio();
   connect(&app_, &AppState::roleChanged, this, [this] {
     audio_ = app_.playsAudio();
@@ -642,12 +653,29 @@ void MeetingController::onShareFrame(std::uint32_t sourceId, const backhaul::Vid
   if (sourceId != 0 && sourceId == shareSource_.load()) putFrame(shareSlot_.load(), frame);
 }
 
+void MeetingController::refreshColour() {
+  QVector<backhaul::ColourAdjust> now;
+  for (const SlotRow& r : app_.slotList()->rows()) now.push_back(r.colour);
+  const QMutexLocker lock(&routeMutex_);
+  colour_ = std::move(now);
+}
+
 void MeetingController::putFrame(int slot, const backhaul::VideoFrame& frame) {
   if (slot < 0 || frame.width <= 0 || frame.height <= 0 || frame.width > 8192 || frame.height > 8192) return;
   QImage image(frame.width, frame.height, QImage::Format_RGB32);
   if (image.isNull()) return;
   if (image.bytesPerLine() == frame.width * 4) {
-    backhaul::i420ToBgra(frame.y, frame.u, frame.v, frame.width, frame.height, frame.limitedRange, image.bits());
+    backhaul::ColourAdjust colour;
+    {
+      const QMutexLocker lock(&routeMutex_);
+      if (slot < colour_.size()) colour = colour_[slot];
+    }
+    // The standard values skip the adjustment altogether: the picture is converted exactly as before.
+    std::uint8_t lumaMap[256];
+    const bool adjust = !backhaul::isNeutral(colour);
+    if (adjust) backhaul::buildLumaMap(colour, frame.limitedRange, lumaMap);
+    backhaul::i420ToBgra(frame.y, frame.u, frame.v, frame.width, frame.height, frame.limitedRange, image.bits(),
+                         adjust ? lumaMap : nullptr);
   } else {
     return;  // RGB32 rows are never padded; refuse rather than write past a row
   }
