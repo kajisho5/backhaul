@@ -81,6 +81,8 @@ int main(int argc, char* argv[]) {
   args.addOption(lockOpt);
   const QCommandLineOption recoverOpt(QStringLiteral("recover"), QStringLiteral("For pictures: show the \"coming back\" strip with sample lines."));
   args.addOption(recoverOpt);
+  const QCommandLineOption arrivalOpt(QStringLiteral("arrival-sample"), QStringLiteral("For pictures: show the \"someone came in\" strip with a sample name."));
+  args.addOption(arrivalOpt);
   const QCommandLineOption oscOpt(QStringLiteral("osc-sample"), QStringLiteral("For pictures: switch OSC remote control on with sample settings."));
   args.addOption(oscOpt);
   const QCommandLineOption roleOpt(QStringLiteral("role"),
@@ -323,6 +325,7 @@ int main(int argc, char* argv[]) {
   }
 
   if (args.isSet(recoverOpt)) window->setProperty("recoverSample", true);
+  if (args.isSet(arrivalOpt)) window->setProperty("arrivalSample", true);
   if (args.isSet(lockOpt)) state.setLocked(true);
   if (args.isSet(textSizeOpt)) state.setTextSize(args.value(textSizeOpt));
   if (args.isSet(contrastOpt)) state.setHighContrast(true);

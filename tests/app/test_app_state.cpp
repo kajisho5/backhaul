@@ -228,6 +228,24 @@ int main(int argc, char* argv[]) {
       CHECK(!refuses.applySettings(wrong) && refuses.rejoins());
     }
     a.setRejoins(true);
+    // The notice for someone coming into a slot: off unless switched on, and written only when on.
+    CHECK(!a.tellsArrivals() && !a.settingsJson().contains(QStringLiteral("tellsArrivals")));
+    a.setTellsArrivals(true);
+    CHECK(a.settingsJson().value(QStringLiteral("tellsArrivals")).toBool());
+    {
+      AppState on;
+      CHECK(on.applySettings(a.settingsJson()) && on.tellsArrivals());
+      QJsonObject wrong = a.settingsJson();
+      wrong[QStringLiteral("tellsArrivals")] = QStringLiteral("yes");
+      AppState refuses;
+      refuses.loadDefaults();
+      CHECK(!refuses.applySettings(wrong) && !refuses.tellsArrivals());
+    }
+    a.setTellsArrivals(false);
+    {
+      AppState old;  // a file written before the setting existed: off
+      CHECK(old.applySettings(a.settingsJson()) && !old.tellsArrivals());
+    }
     // The protection of the outputs: on unless switched off; older files without it mean on.
     CHECK(a.limitOutputs());
     a.setLimitOutputs(false);

@@ -65,6 +65,7 @@ class AppState : public QObject {
   Q_PROPERTY(bool testPicture READ testPicture WRITE setTestPicture NOTIFY changed)
   // Whether this PC joins the meeting again by itself after the line dropped.
   Q_PROPERTY(bool rejoins READ rejoins WRITE setRejoins NOTIFY changed)
+  Q_PROPERTY(bool tellsArrivals READ tellsArrivals WRITE setTellsArrivals NOTIFY changed)  // a short notice when someone comes into a slot
   Q_PROPERTY(bool sendsVideo READ sendsVideo NOTIFY roleChanged)
   Q_PROPERTY(bool receivesVideo READ receivesVideo NOTIFY roleChanged)
   Q_PROPERTY(int audioChannels MEMBER audioChannels_ NOTIFY changed)
@@ -199,6 +200,8 @@ class AppState : public QObject {
   void outputMonitors(int* chosen, int* missing) const;
   bool rejoins() const { return rejoins_; }
   void setRejoins(bool on);
+  bool tellsArrivals() const { return tellsArrivals_; }
+  void setTellsArrivals(bool on);
   void setChecksUpdates(bool on);
   bool receivesVideo() const { return backhaul::receivesVideo(role_); }
   // Slides that are not 16:9: true cuts them to 16:9, false shows all with black bars.
@@ -352,6 +355,7 @@ class AppState : public QObject {
   int oscPort_ = kDefaultOscPort;
   QString oscAllow_;
   bool rejoins_ = true;
+  bool tellsArrivals_ = false;  // off at first; written to the settings only when on
   bool locked_ = false;
   QString roleScreen_;
   bool twoShotSwapped_ = false, twoShotFill_ = true, twoShotSolo_ = false;

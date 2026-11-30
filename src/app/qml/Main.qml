@@ -46,6 +46,9 @@ Window {
     property string settingsTab: "slots"
     // Set from the command line for pictures of the "coming back" strip.
     property bool recoverSample: false
+    // Set from the command line for pictures of the "someone came in" strip.
+    property bool arrivalSample: false
+    onArrivalSampleChanged: if (arrivalSample) result.show(qsTr("%1 が入りました").arg("Kakuu Ichiro"), false)
     // Every way into the settings and the role question goes through here: not while locked.
     function openSettings(page) {
         if (app.locked) return
@@ -116,6 +119,12 @@ Window {
         id: pictureMenuTimer
         interval: 300
         onTriggered: topBar.openAt(["file", "settings", "help"].indexOf(win.pictureMenu))
+    }
+    // Someone has come into a slot (only when switched on in the Zoom settings): told in
+    // the same strip, which goes away by itself.
+    Connections {
+        target: showLog
+        function onArrivalNotice(text) { result.show(text, false) }
     }
     Connections {
         target: project

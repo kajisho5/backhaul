@@ -2,6 +2,7 @@
 
 #include "check.h"
 
+void testArrivalNotice();
 void testAspectFit();
 void testAudioMixer();
 void testAutoLevel();
@@ -36,6 +37,7 @@ void testWavWriter();
 void testYuv();
 
 int main() {
+  testArrivalNotice();
   testAspectFit();
   testAudioMixer();
   testAutoLevel();
