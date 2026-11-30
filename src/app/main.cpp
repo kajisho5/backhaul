@@ -38,6 +38,7 @@
 #include "system_facts.h"
 #include "update/updater.h"
 #include "update_controller.h"
+#include "video/display_rates.h"
 #include "watchdog.h"
 
 int main(int argc, char* argv[]) {
@@ -288,6 +289,8 @@ int main(int argc, char* argv[]) {
     auto publishScreens = [&state, window] {
       QVector<AppState::ScreenInfo> list;
       const auto screens = QGuiApplication::screens();
+      // Windows keeps each output's rate as a fraction; the window system gives a rounded figure.
+      const std::vector<backhaul::DisplayRate> exact = backhaul::readDisplayRates();
       for (const QScreen* s : screens) {
         const int number = static_cast<int>(list.size()) + 1;
         // Some systems give no name; the position in the list is then the only handle.
@@ -296,16 +299,29 @@ int main(int argc, char* argv[]) {
         if (title.startsWith(QStringLiteral("\\\\.\\"))) title.remove(0, 4);  // "\\.\DISPLAY2" -> "DISPLAY2"
         if (!s->model().isEmpty() && s->model() != s->name()) title += QStringLiteral("（%1）").arg(s->model());
         const QSize pixels = s->size() * s->devicePixelRatio();
+        backhaul::RefreshRate rate = backhaul::approximateRate(s->refreshRate());
+        for (const backhaul::DisplayRate& d : exact) {
+          if (!s->name().isEmpty() && QString::fromStdWString(d.name) == s->name()) {
+            const backhaul::RefreshRate read = backhaul::exactRate(d.numerator, d.denominator);
+            if (backhaul::known(read)) rate = read;
+          }
+        }
         const QString mode = QStringLiteral("%1×%2・%3Hz")
                                  .arg(pixels.width())
                                  .arg(pixels.height())
-                                 .arg(QString::number(s->refreshRate(), 'g', 4));
-        list.push_back({key, title, mode});
+                                 .arg(QString::number(backhaul::known(rate) ? rate.hz : s->refreshRate(), 'g', 4));
+        list.push_back({key, title, mode, rate});
       }
       const int own = window->screen() != nullptr ? static_cast<int>(screens.indexOf(window->screen())) : -1;
       state.setScreens(list, own >= 0 ? list[own].key : QString());
     };
     publishScreens();
+    // Someone may change a monitor's rate in the Windows settings while the program runs.
+    const auto watchRate = [window, publishScreens](QScreen* s) {
+      QObject::connect(s, &QScreen::refreshRateChanged, window, publishScreens);
+    };
+    for (QScreen* s : QGuiApplication::screens()) watchRate(s);
+    QObject::connect(&qtApp, &QGuiApplication::screenAdded, window, watchRate);
     QObject::connect(&qtApp, &QGuiApplication::screenAdded, window, publishScreens);
     QObject::connect(&qtApp, &QGuiApplication::screenRemoved, window, publishScreens);
     QObject::connect(window, &QWindow::screenChanged, window, publishScreens);

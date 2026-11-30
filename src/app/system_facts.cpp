@@ -37,8 +37,18 @@ void keepAwake(bool on) {
   SetThreadExecutionState(on ? (ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED) : ES_CONTINUOUS);
 }
 
+bool canOpenDisplaySettings() { return true; }
+
+bool openDisplaySettings() {
+  // ShellExecute returns a value above 32 when it worked.
+  const HINSTANCE done = ShellExecuteW(nullptr, L"open", L"ms-settings:display", nullptr, nullptr, SW_SHOWNORMAL);
+  return reinterpret_cast<INT_PTR>(done) > 32;
+}
+
 #else
 
+bool canOpenDisplaySettings() { return false; }
+bool openDisplaySettings() { return false; }
 SystemFacts readSystemFacts() { return {}; }
 bool canKeepAwake() { return false; }
 void keepAwake(bool) {}

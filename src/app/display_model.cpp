@@ -16,13 +16,16 @@ QVariant DisplayModel::data(const QModelIndex& index, int role) const {
     case IsOperatorRole: return r.isOperator;
     case SlotRole: return r.slot;
     case SlotTextRole: return r.slotText;
+    case RateStateRole: return r.rateState;
+    case RateRoughRole: return r.rateRough;
   }
   return {};
 }
 
 QHash<int, QByteArray> DisplayModel::roleNames() const {
   return {{NumberRole, "number"},         {TitleRole, "title"}, {ModeRole, "mode"},
-          {IsOperatorRole, "isOperator"}, {SlotRole, "slot"},   {SlotTextRole, "slotText"}};
+          {IsOperatorRole, "isOperator"}, {SlotRole, "slot"},   {SlotTextRole, "slotText"},
+          {RateStateRole, "rateState"},   {RateRoughRole, "rateRough"}};
 }
 
 void DisplayModel::setRows(QVector<DisplayRow> rows) {

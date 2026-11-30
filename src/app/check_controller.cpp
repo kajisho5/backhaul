@@ -73,6 +73,7 @@ ShowFacts CheckController::gather() const {
   f.inputChosen = !app_.micDeviceName().isEmpty();
   f.inputRunning = audio_ != nullptr && audio_->micIndex() > 0;
   app_.outputMonitors(&f.monitorsChosen, &f.monitorsMissing);
+  f.monitorsOffRate = app_.outputsOffRate();
   app_.lossImageCounts(&f.lossImagesChosen, &f.lossImagesMissing);
   const SystemFacts system = system_();
   f.power = system.power;
@@ -166,6 +167,11 @@ QString CheckController::textOf(const CheckItem& item, const ShowFacts& f) const
     case CheckReason::OutputsGood: return T("モニター %1台に出します").arg(f.monitorsChosen);
     case CheckReason::OutputMissing: return T("出力先のモニターが %1台つながっていません").arg(f.monitorsMissing);
     case CheckReason::NoOutputChosen: return T("出力先のモニターが決まっていません");
+    case CheckReason::OutputRateDiffers:
+      return T("会場の方式（%1Hz）と周期が違うモニターが %2台あります（%3）")
+          .arg(app_.venueRateText())
+          .arg(f.monitorsOffRate)
+          .arg(app_.offRateNames().join(QStringLiteral("・")));
     case CheckReason::OnMains: return awake.isEmpty() ? T("電源につながっています") : T("電源につながっています。") + awake;
     case CheckReason::OnBattery: return awake.isEmpty() ? T("バッテリーで動いています。電源をつないでください") : T("バッテリーで動いています。電源をつないでください。") + awake;
     case CheckReason::LossImagesGood: return T("差し替え画像を出せます");

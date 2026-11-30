@@ -12,6 +12,7 @@
 #include "core/route_matrix.h"
 #include "core/slot_order.h"
 #include "file_pick.h"
+#include "system_facts.h"
 
 namespace {
 
@@ -674,6 +675,7 @@ QJsonObject AppState::settingsJson() const {
   }
   root[QStringLiteral("outputs")] = outputs;
   root[QStringLiteral("gridScreen")] = gridScreen_;
+  if (venueRate_ != backhaul::VenueRate::Any) root[QStringLiteral("venueRate")] = QString::fromLatin1(backhaul::venueRateKey(venueRate_));
   QJsonObject zoom;
   zoom[QStringLiteral("meetingId")] = meetingId_;
   zoom[QStringLiteral("name")] = joinName_;
@@ -909,6 +911,12 @@ bool AppState::applySettings(const QJsonObject& settings) {
   }
   const QJsonValue gridValue = settings.value(QStringLiteral("gridScreen"));
   if (!gridValue.isUndefined() && !gridValue.isString()) return false;
+  // The venue's frame rate: absent in older files and when not chosen.
+  backhaul::VenueRate venueRate = backhaul::VenueRate::Any;
+  const QJsonValue venueValue = settings.value(QStringLiteral("venueRate"));
+  if (!venueValue.isUndefined()) {
+    if (!venueValue.isString() || !backhaul::venueRateFromKey(venueValue.toString().toStdString(), &venueRate)) return false;
+  }
   // Zoom page: absent in older files.
   QString meetingId = meetingId_, joinName = joinName_;
   bool qualityAuto = qualityAuto_;
@@ -1051,6 +1059,7 @@ bool AppState::applySettings(const QJsonObject& settings) {
   slotByScreen_ = slotByScreen;
   pluginSettings_ = pluginsValue.toObject();
   gridScreen_ = gridValue.toString().left(kMaxZoomNameLength);
+  venueRate_ = venueRate;
   meetingId_ = meetingId;
   joinName_ = joinName;
   qualityAuto_ = qualityAuto;
@@ -1116,6 +1125,7 @@ void AppState::loadDefaults() {
   participants_.setRows({}, slotNumbers());
   slotByScreen_.clear();
   gridScreen_.clear();
+  venueRate_ = backhaul::VenueRate::Any;
   standbyText_ = QStringLiteral("SLIDE");
   pluginSettings_ = QJsonObject();
   videoDeviceName_.clear();
@@ -1190,6 +1200,18 @@ void AppState::refreshDisplays() {
     } else {
       r.slotText = T("出さない（黒）");
     }
+    // Checked against the venue's rate: the monitors that show something, the 2×2 grid's
+    // monitor included (it may show the grid at any time).
+    const bool used = !r.isOperator && (r.slot >= 0 || (pictures && !single && !gridScreen_.isEmpty() && s.key == gridScreen_));
+    if (venueRate_ != backhaul::VenueRate::Any && !r.isOperator) {
+      switch (backhaul::compareRate(venueRate_, s.rate, used)) {
+        case backhaul::RateMatch::NotChecked: r.rateState = QStringLiteral("unused"); break;
+        case backhaul::RateMatch::Same: r.rateState = QStringLiteral("same"); break;
+        case backhaul::RateMatch::Differs: r.rateState = QStringLiteral("differs"); break;
+        case backhaul::RateMatch::Unknown: r.rateState = QStringLiteral("unknown"); break;
+      }
+      r.rateRough = used && backhaul::known(s.rate) && !s.rate.exact;
+    }
     rows.push_back(r);
   }
   displays_.setRows(rows);
@@ -1244,8 +1266,63 @@ void AppState::setGridChoice(int choice) {
   const QString key = choice == 0 ? QString() : screens_[rows[choice - 1]].key;
   if (key == gridScreen_) return;
   gridScreen_ = key;
+  refreshDisplays();  // the grid's monitor is checked against the venue's rate
   emit changed();
   emit settingsEdited();
+}
+
+void AppState::setVenueRateChoice(int choice) {
+  if (locked_ || choice < 0 || choice > 3) return;
+  const auto rate = static_cast<backhaul::VenueRate>(choice);
+  if (rate == venueRate_) return;
+  venueRate_ = rate;
+  refreshDisplays();
+  emit changed();
+  emit settingsEdited();
+}
+
+QString AppState::venueRateText() const {
+  switch (venueRate_) {
+    case backhaul::VenueRate::Any: return QString();
+    case backhaul::VenueRate::Hz5994: return QStringLiteral("59.94");
+    case backhaul::VenueRate::Hz60: return QStringLiteral("60.00");
+    case backhaul::VenueRate::Hz50: return QStringLiteral("50");
+  }
+  return QString();
+}
+
+QStringList AppState::offRateNames() const {
+  QStringList names;
+  for (const DisplayRow& r : displays_.rows()) {
+    if (r.rateState == QStringLiteral("differs")) names.push_back(r.title);
+  }
+  return names;
+}
+
+QStringList AppState::offRateHz() const {
+  QStringList rates;
+  const auto& rows = displays_.rows();
+  for (int i = 0; i < rows.size() && i < screens_.size(); ++i) {
+    if (rows[i].rateState == QStringLiteral("differs")) rates.push_back(QString::number(screens_[i].rate.hz, 'g', 4));
+  }
+  return rates;
+}
+
+bool AppState::roughRates() const {
+  for (const DisplayRow& r : displays_.rows()) {
+    if (r.rateRough) return true;
+  }
+  return false;
+}
+
+int AppState::outputsOffRate() const { return static_cast<int>(offRateNames().size()); }
+
+bool AppState::canOpenDisplaySettings() const { return ::canOpenDisplaySettings(); }
+
+void AppState::openDisplaySettings() {
+  if (::openDisplaySettings()) return;
+  notice_ = T("Windowsの画面設定を開けませんでした。スタートから「設定」を開いてください");
+  emit changed();
 }
 
 void AppState::setMeetingId(const QString& text) {

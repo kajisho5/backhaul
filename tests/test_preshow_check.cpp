@@ -116,6 +116,16 @@ void testPreshowCheck() {
     f.monitorsChosen = 0;
     CHECK(is(checkBeforeShow(f), CheckId::VideoOutputs, Warn, NoOutputChosen));
   }
+  {  // a monitor that is not at the venue's rate: worth a look, not a stop
+    ShowFacts f = ready();
+    f.monitorsOffRate = 1;
+    CHECK(is(checkBeforeShow(f), CheckId::VideoOutputs, Warn, OutputRateDiffers));
+    f.monitorsMissing = 1;  // a missing monitor matters more
+    CHECK(is(checkBeforeShow(f), CheckId::VideoOutputs, Bad, OutputMissing));
+    f.monitorsMissing = 0;
+    f.monitorsOffRate = 0;
+    CHECK(is(checkBeforeShow(f), CheckId::VideoOutputs, Ok, OutputsGood));
+  }
   {  // stand-in images: said only when a slot uses one; a missing file is a warning, not a stop
     ShowFacts f = ready();
     CHECK(find(checkBeforeShow(f), CheckId::LossImage) == nullptr);

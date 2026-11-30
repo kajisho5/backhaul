@@ -9,6 +9,7 @@ void testAutoLevel();
 void testChannelProfile();
 void testColourAdjust();
 void testDelayLine();
+void testDisplayRate();
 void testEffectChain();
 void testLineQuality();
 void testLook();
@@ -49,6 +50,7 @@ int main() {
   testChannelProfile();
   testColourAdjust();
   testDelayLine();
+  testDisplayRate();
   testEffectChain();
   testLineQuality();
   testLook();

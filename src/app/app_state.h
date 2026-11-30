@@ -12,6 +12,7 @@
 #include <functional>
 
 #include "core/channel_profile.h"
+#include "core/display_rate.h"
 #include "core/look.h"
 #include "core/role.h"
 #include "display_model.h"
@@ -26,6 +27,16 @@ class AppState : public QObject {
   Q_PROPERTY(QStringList outputChoices READ outputChoices NOTIFY changed)
   Q_PROPERTY(QStringList gridChoices READ gridChoices NOTIFY changed)
   Q_PROPERTY(int gridChoice READ gridChoice NOTIFY changed)
+  // The venue's frame rate (see core/display_rate.h): 0 not chosen, 1 59.94Hz, 2 60.00Hz,
+  // 3 50Hz. The output monitors are checked against it; their rate is never changed from here.
+  Q_PROPERTY(int venueRate READ venueRateChoice WRITE setVenueRateChoice NOTIFY changed)
+  // The output monitors whose rate is not the venue's: their names, and their rates ("60").
+  Q_PROPERTY(QStringList offRateNames READ offRateNames NOTIFY changed)
+  Q_PROPERTY(QStringList offRateHz READ offRateHz NOTIFY changed)
+  // Some output monitor's rate could only be read as a rounded figure.
+  Q_PROPERTY(bool roughRates READ roughRates NOTIFY changed)
+  // Whether the Windows display settings can be opened from here (Windows only).
+  Q_PROPERTY(bool canOpenDisplaySettings READ canOpenDisplaySettings CONSTANT)
   Q_PROPERTY(QString meetingName MEMBER meetingName_ NOTIFY changed)
   Q_PROPERTY(bool connected MEMBER connected_ NOTIFY changed)
   Q_PROPERTY(QString elapsed MEMBER elapsed_ NOTIFY changed)
@@ -312,11 +323,26 @@ class AppState : public QObject {
   // The monitors this PC has right now. `operatorKey` is the one the operator screen is on.
   struct ScreenInfo {
     QString key, title, mode;
+    backhaul::RefreshRate rate;  // not known unless set
   };
   void setScreens(const QVector<ScreenInfo>& screens, const QString& operatorKey);
   QStringList outputChoices() const;
   QStringList gridChoices() const;
   int gridChoice() const;
+  int venueRateChoice() const { return static_cast<int>(venueRate_); }
+  void setVenueRateChoice(int choice);  // outside 0..3, or while the show lock is on, changes nothing
+  backhaul::VenueRate venueRate() const { return venueRate_; }
+  // "59.94", "60.00" or "50" (empty when not chosen), for the words on the screen.
+  QString venueRateText() const;
+  QStringList offRateNames() const;
+  QStringList offRateHz() const;
+  bool roughRates() const;
+  // How many monitors showing something are not at the venue's rate (the check before the show).
+  int outputsOffRate() const;
+  bool canOpenDisplaySettings() const;
+  // Opens the page of the Windows settings where the refresh rate is chosen. Says so in the
+  // notice when Windows would not open it.
+  Q_INVOKABLE void openDisplaySettings();
 
   // What is kept between runs: slots (names, routes, level, delay, behaviour) and the
   // audio output choice. Nothing about the current meeting.
@@ -407,6 +433,7 @@ class AppState : public QObject {
   // Remembered by monitor name, including monitors that are unplugged right now.
   QMap<QString, int> slotByScreen_;
   QString gridScreen_;
+  backhaul::VenueRate venueRate_ = backhaul::VenueRate::Any;
   QString meetingId_;
   QString joinName_ = T("会場（backhaul）");
   bool qualityAuto_ = true;
