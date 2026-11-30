@@ -149,6 +149,8 @@ const DictionaryEntry kEnglish[] = {
     {"未設定", "Not set"},
     {"音量", "Gain"},
     {"遅延", "Delay"},
+    {"音の遅延", "Sound delay"},
+    {"映像の遅延", "Picture delay"},
     {"明るさ", "Brightness"},
     {"コントラスト", "Contrast"},
     {"自動の音量そろえ", "Auto level"},

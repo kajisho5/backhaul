@@ -470,6 +470,52 @@ int main(int argc, char* argv[]) {
         a.removeLossImage(shareRow);
       }
     }
+    // Picture delay: none unless set, ten milliseconds a step up to 500, people only; kept over a
+    // restart, written only when set, and an out-of-range value in a file is refused.
+    {
+      CHECK(a.slotList()->rows()[0].videoDelayMs == 0);
+      const QJsonObject plain = a.settingsJson().value(QStringLiteral("slots")).toArray()[0].toObject();
+      CHECK(!plain.contains(QStringLiteral("videoDelayMs")));
+      a.nudgeVideoDelay(0, 3);
+      CHECK(a.slotList()->rows()[0].videoDelayMs == 30);
+      CHECK(slotData(a, 0, SlotModel::VideoDelayRole).toInt() == 30);
+      a.nudgeVideoDelay(0, 1000);
+      CHECK(a.slotList()->rows()[0].videoDelayMs == 500);
+      a.nudgeVideoDelay(0, -1000);
+      CHECK(a.slotList()->rows()[0].videoDelayMs == 0);
+      a.nudgeVideoDelay(0, 12);
+      AppState again;
+      CHECK(again.applySettings(a.settingsJson()));
+      CHECK(again.slotList()->rows()[0].videoDelayMs == 120 && again.slotList()->rows()[1].videoDelayMs == 0);
+      a.nudgeVideoDelay(5000, 1);  // a row that does not exist is ignored
+      a.nudgeVideoDelay(-1, 1);
+      for (const QJsonValue& wrong : {QJsonValue(-10), QJsonValue(510), QJsonValue(QStringLiteral("120")), QJsonValue(true)}) {
+        QJsonObject changed = a.settingsJson();
+        QJsonArray slotArray = changed.value(QStringLiteral("slots")).toArray();
+        QJsonObject first = slotArray[0].toObject();
+        first[QStringLiteral("videoDelayMs")] = wrong;
+        slotArray[0] = first;
+        changed[QStringLiteral("slots")] = slotArray;
+        AppState refuses;
+        CHECK(!refuses.applySettings(changed));
+      }
+      int shareRow = -1;
+      for (int i = 0; i < a.slotList()->rows().size(); ++i)
+        if (a.slotList()->rows()[i].situation.kind == backhaul::SlotKind::Share) shareRow = i;
+      if (shareRow >= 0) {
+        a.nudgeVideoDelay(shareRow, 5);  // a slide takes none
+        CHECK(a.slotList()->rows()[shareRow].videoDelayMs == 0);
+        QJsonObject changed = a.settingsJson();
+        QJsonArray slotArray = changed.value(QStringLiteral("slots")).toArray();
+        QJsonObject slide = slotArray[shareRow].toObject();
+        slide[QStringLiteral("videoDelayMs")] = 100;
+        slotArray[shareRow] = slide;
+        changed[QStringLiteral("slots")] = slotArray;
+        AppState refuses;
+        CHECK(!refuses.applySettings(changed));
+      }
+      a.nudgeVideoDelay(0, -1000);
+    }
     // Automatic level: off and -20 dBFS unless set; kept over a restart; written only when set,
     // so a file from before this existed (no such fields) loads as off.
     {

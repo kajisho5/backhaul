@@ -133,6 +133,7 @@ class MeetingController : public QObject, public backhaul::MeetingEvents {
   void applyParticipants();
   void applyShares();
   void refreshColour();
+  void refreshVideoDelay();  // tells the picture store how long each slot holds its pictures back
   void putFrame(int slot, const backhaul::VideoFrame& frame);
   void updateWants();
   void everySecond();

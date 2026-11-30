@@ -65,12 +65,14 @@ MeetingController::MeetingController(AppState& app, FrameStore& frames, std::uni
   auto* slotModel = app_.slotList();
   connect(slotModel, &QAbstractItemModel::dataChanged, this, [this](const QModelIndex&, const QModelIndex&, const QList<int>& roles) {
     if (roles.isEmpty() || roles.contains(SlotModel::BrightnessRole) || roles.contains(SlotModel::ContrastRole)) refreshColour();
+    if (roles.isEmpty() || roles.contains(SlotModel::VideoDelayRole)) refreshVideoDelay();
   });
-  connect(slotModel, &QAbstractItemModel::rowsInserted, this, [this] { refreshColour(); });
-  connect(slotModel, &QAbstractItemModel::rowsRemoved, this, [this] { refreshColour(); });
-  connect(slotModel, &QAbstractItemModel::rowsMoved, this, [this] { refreshColour(); });
-  connect(slotModel, &QAbstractItemModel::modelReset, this, [this] { refreshColour(); });
+  connect(slotModel, &QAbstractItemModel::rowsInserted, this, [this] { refreshColour(); refreshVideoDelay(); });
+  connect(slotModel, &QAbstractItemModel::rowsRemoved, this, [this] { refreshColour(); refreshVideoDelay(); });
+  connect(slotModel, &QAbstractItemModel::rowsMoved, this, [this] { refreshColour(); refreshVideoDelay(); });
+  connect(slotModel, &QAbstractItemModel::modelReset, this, [this] { refreshColour(); refreshVideoDelay(); });
   refreshColour();
+  refreshVideoDelay();
   audio_ = app_.playsAudio();
   connect(&app_, &AppState::roleChanged, this, [this] {
     audio_ = app_.playsAudio();
@@ -658,6 +660,12 @@ void MeetingController::refreshColour() {
   for (const SlotRow& r : app_.slotList()->rows()) now.push_back(r.colour);
   const QMutexLocker lock(&routeMutex_);
   colour_ = std::move(now);
+}
+
+void MeetingController::refreshVideoDelay() {
+  QVector<int> delays;
+  for (const SlotRow& r : app_.slotList()->rows()) delays.push_back(r.videoDelayMs);
+  frames_.setDelays(delays);
 }
 
 void MeetingController::putFrame(int slot, const backhaul::VideoFrame& frame) {

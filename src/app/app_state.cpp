@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "core/colour_adjust.h"
+#include "core/frame_delay.h"
 #include "core/route_matrix.h"
 #include "core/slot_order.h"
 #include "file_pick.h"
@@ -286,6 +287,14 @@ void AppState::nudgeGain(int row, int steps) {
 
 void AppState::nudgeDelay(int row, int steps) {
   slots_.update(row, [steps](SlotRow& r) { r.delayMs = std::clamp(r.delayMs + 10 * steps, 0, kMaxDelayMs); });
+  edited(row);
+}
+
+void AppState::nudgeVideoDelay(int row, int steps) {
+  if (row < 0 || row >= slots_.rows().size() || slots_.rows()[row].situation.kind == backhaul::SlotKind::Share) return;
+  slots_.update(row, [steps](SlotRow& r) {
+    r.videoDelayMs = backhaul::clampVideoDelayMs(static_cast<long long>(r.videoDelayMs) + static_cast<long long>(backhaul::kVideoDelayStepMs) * steps);
+  });
   edited(row);
 }
 
@@ -609,6 +618,7 @@ QJsonObject AppState::settingsJson() const {
     slot[QStringLiteral("gainDb")] = r.gainDb;
     slot[QStringLiteral("delayMs")] = r.delayMs;
     if (r.held) slot[QStringLiteral("held")] = true;
+    if (r.videoDelayMs != 0) slot[QStringLiteral("videoDelayMs")] = r.videoDelayMs;  // only when used, like the colour
     // Only written when turned, so a file of a slot left as it comes stays as it was.
     if (r.rotation != backhaul::Rotation::None)
       slot[QStringLiteral("rotation")] = r.rotation == backhaul::Rotation::Right90 ? QStringLiteral("right") : QStringLiteral("left");
@@ -841,6 +851,12 @@ bool AppState::applySettings(const QJsonObject& settings) {
       const double t = autoTarget.toDouble(0.0);
       if (!autoTarget.isDouble() || !(t >= kMinAutoTargetDb && t <= kMaxAutoTargetDb)) return false;
       r.autoTargetDb = static_cast<int>(std::lround(t));
+    }
+    const QJsonValue videoDelay = slot.value(QStringLiteral("videoDelayMs"));  // absent in older files and when none
+    if (!videoDelay.isUndefined()) {
+      const double v = videoDelay.toDouble(0.0);
+      if (!videoDelay.isDouble() || !(v >= 0.0 && v <= backhaul::kMaxVideoDelayMs) || r.situation.kind == backhaul::SlotKind::Share) return false;
+      r.videoDelayMs = backhaul::clampVideoDelayMs(std::lround(v));
     }
     const QJsonValue brightness = slot.value(QStringLiteral("brightnessPct"));  // absent in older files and when standard
     if (!brightness.isUndefined()) {
