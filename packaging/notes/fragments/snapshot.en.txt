@@ -1,0 +1,3 @@
+- Added "Save snapshot" to a slot's details. It saves the slot's current picture as one PNG image in the same folder as recordings.
+- The file name is only the date, time and slot number (for example 20261130-153000_2.png). A file that already exists is never replaced.
+- It works while the show lock is on, and is off for a slot that has no picture.

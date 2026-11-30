@@ -12,6 +12,7 @@ add_library(backhaul_core STATIC
   menu_rules.cpp
   nv12.cpp
   osc.cpp
+  png_writer.cpp
   output_limiter.cpp
   preshow_check.cpp
   project_template.cpp
