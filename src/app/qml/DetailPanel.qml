@@ -31,6 +31,8 @@ Item {
                 required property bool held
                 required property bool autoLevel
                 required property int autoTargetDb
+                required property int brightnessPct
+                required property int contrastPct
 
                 visible: app.selected === index
                 width: stack.width
@@ -149,6 +151,26 @@ Item {
                     valueText: one.delayMs.toString()
                     unit: "ms"
                     onStep: (direction) => app.nudgeDelay(one.index, direction)
+                }
+                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; Layout.topMargin: 4; color: Theme.line }
+                // The picture of this slot, a little brighter or flatter. The monitors and the tile show the same.
+                Stepper {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 8
+                    label: qsTr("明るさ")
+                    labelWidth: 92
+                    valueText: (one.brightnessPct > 0 ? "+" : "") + one.brightnessPct
+                    unit: "%"
+                    onStep: (direction) => app.nudgeBrightness(one.index, direction)
+                }
+                Stepper {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 4
+                    label: qsTr("コントラスト")
+                    labelWidth: 92
+                    valueText: one.contrastPct.toString()
+                    unit: "%"
+                    onStep: (direction) => app.nudgeContrast(one.index, direction)
                 }
                 Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; Layout.topMargin: 4; color: Theme.line }
 

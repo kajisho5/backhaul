@@ -7,6 +7,7 @@
 #include <cmath>
 #include <vector>
 
+#include "core/colour_adjust.h"
 #include "core/route_matrix.h"
 #include "core/slot_order.h"
 
@@ -306,6 +307,20 @@ void AppState::setAutoLevel(int row, bool on) {
   edited(row);
 }
 
+void AppState::nudgeBrightness(int row, int steps) {
+  slots_.update(row, [steps](SlotRow& r) {
+    r.colour.brightnessPct = backhaul::clampBrightnessPct(static_cast<double>(r.colour.brightnessPct) + static_cast<double>(backhaul::kColourStepPct) * steps);
+  });
+  edited(row);
+}
+
+void AppState::nudgeContrast(int row, int steps) {
+  slots_.update(row, [steps](SlotRow& r) {
+    r.colour.contrastPct = backhaul::clampContrastPct(static_cast<double>(r.colour.contrastPct) + static_cast<double>(backhaul::kColourStepPct) * steps);
+  });
+  edited(row);
+}
+
 void AppState::nudgeAutoTarget(int row, int steps) {
   slots_.update(row, [steps](SlotRow& r) { r.autoTargetDb = std::clamp(r.autoTargetDb + steps, kMinAutoTargetDb, kMaxAutoTargetDb); });
   edited(row);
@@ -525,6 +540,9 @@ QJsonObject AppState::settingsJson() const {
     // Only written when switched on or moved, so a file without them stays as it was.
     if (r.autoLevel) slot[QStringLiteral("autoLevel")] = true;
     if (r.autoTargetDb != kDefaultAutoTargetDb) slot[QStringLiteral("autoTargetDb")] = r.autoTargetDb;
+    // Only written when moved from the standard, so a file without them stays as it was.
+    if (r.colour.brightnessPct != 0) slot[QStringLiteral("brightnessPct")] = r.colour.brightnessPct;
+    if (r.colour.contrastPct != backhaul::kDefaultContrastPct) slot[QStringLiteral("contrastPct")] = r.colour.contrastPct;
     slot[QStringLiteral("channels")] = channels;
     if (isShare(r)) slot[QStringLiteral("cropTo169")] = r.cropTo169;
     slotArray.push_back(slot);
@@ -730,6 +748,18 @@ bool AppState::applySettings(const QJsonObject& settings) {
       const double t = autoTarget.toDouble(0.0);
       if (!autoTarget.isDouble() || !(t >= kMinAutoTargetDb && t <= kMaxAutoTargetDb)) return false;
       r.autoTargetDb = static_cast<int>(std::lround(t));
+    }
+    const QJsonValue brightness = slot.value(QStringLiteral("brightnessPct"));  // absent in older files and when standard
+    if (!brightness.isUndefined()) {
+      const double b = brightness.toDouble(0.0);
+      if (!brightness.isDouble() || !(b >= backhaul::kMinBrightnessPct && b <= backhaul::kMaxBrightnessPct)) return false;
+      r.colour.brightnessPct = backhaul::clampBrightnessPct(b);
+    }
+    const QJsonValue contrast = slot.value(QStringLiteral("contrastPct"));
+    if (!contrast.isUndefined()) {
+      const double c = contrast.toDouble(0.0);
+      if (!contrast.isDouble() || !(c >= backhaul::kMinContrastPct && c <= backhaul::kMaxContrastPct)) return false;
+      r.colour.contrastPct = backhaul::clampContrastPct(c);
     }
     const QJsonArray channelArray = channels.toArray();
     for (const QJsonValue& ch : channelArray) {

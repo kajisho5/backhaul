@@ -5,6 +5,7 @@
 #include <QString>
 #include <QVector>
 
+#include "core/colour_adjust.h"
 #include "core/slot_output.h"
 
 struct SlotRow {
@@ -23,6 +24,7 @@ struct SlotRow {
   int delayMs = 0;
   bool autoLevel = false;  // the sound is brought to a target loudness by itself (AutoLevel)
   int autoTargetDb = -20;  // that target, dBFS (RMS)
+  backhaul::ColourAdjust colour;  // brightness and contrast of this slot's picture (standard: none)
   QString display;       // e.g. "HDMI 2"
   quint32 channels = 0;  // audio output channels: bit 0 = ch 1, bit 1 = ch 2, ...
 };
@@ -54,6 +56,8 @@ class SlotModel : public QAbstractListModel {
     HeldRole,        // the operator keeps its sound from going out
     AutoLevelRole,   // the sound is brought to a target loudness by itself
     AutoTargetRole,  // ...this one, dBFS
+    BrightnessRole,  // picture brightness, percent (-20..+20)
+    ContrastRole,    // picture contrast, percent (80..120)
     OnAirRole,       // its picture is on a monitor that is an output (the tally)
   };
 

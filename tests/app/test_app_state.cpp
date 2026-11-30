@@ -339,6 +339,48 @@ int main(int argc, char* argv[]) {
       CHECK(a.slotList()->rows()[0].autoTargetDb == -10);
       a.nudgeAutoTarget(0, -10);
     }
+    // Picture brightness and contrast: standard unless moved, a few percent a step, kept in a narrow
+    // range, written only when moved so a file from before this loads as standard.
+    {
+      CHECK(a.slotList()->rows()[0].colour.brightnessPct == 0 && a.slotList()->rows()[0].colour.contrastPct == 100);
+      const QJsonObject plain = a.settingsJson().value(QStringLiteral("slots")).toArray()[0].toObject();
+      CHECK(!plain.contains(QStringLiteral("brightnessPct")) && !plain.contains(QStringLiteral("contrastPct")));
+      a.nudgeBrightness(0, 3);
+      a.nudgeContrast(0, -2);
+      CHECK(a.slotList()->rows()[0].colour.brightnessPct == 6 && a.slotList()->rows()[0].colour.contrastPct == 96);
+      CHECK(a.slotList()->rows()[1].colour.brightnessPct == 0 && a.slotList()->rows()[1].colour.contrastPct == 100);
+      AppState again;
+      CHECK(again.applySettings(a.settingsJson()));
+      CHECK(again.slotList()->rows()[0].colour.brightnessPct == 6 && again.slotList()->rows()[0].colour.contrastPct == 96);
+      CHECK(again.slotList()->rows()[1].colour.brightnessPct == 0 && again.slotList()->rows()[1].colour.contrastPct == 100);
+      a.nudgeBrightness(0, 1000);
+      a.nudgeContrast(0, 1000);
+      CHECK(a.slotList()->rows()[0].colour.brightnessPct == 20 && a.slotList()->rows()[0].colour.contrastPct == 120);
+      a.nudgeBrightness(0, -1000);
+      a.nudgeContrast(0, -1000);
+      CHECK(a.slotList()->rows()[0].colour.brightnessPct == -20 && a.slotList()->rows()[0].colour.contrastPct == 80);
+      a.nudgeBrightness(5000, 1);  // a row that does not exist is ignored
+      a.nudgeContrast(-1, 1);
+      auto withField = [&a](const QString& key, const QJsonValue& value) {
+        QJsonObject changed = a.settingsJson();
+        QJsonArray slotArray = changed.value(QStringLiteral("slots")).toArray();
+        QJsonObject first = slotArray[0].toObject();
+        first[key] = value;
+        slotArray[0] = first;
+        changed[QStringLiteral("slots")] = slotArray;
+        return changed;
+      };
+      AppState bad;
+      CHECK(!bad.applySettings(withField(QStringLiteral("brightnessPct"), 21)));
+      CHECK(!bad.applySettings(withField(QStringLiteral("brightnessPct"), QStringLiteral("bright"))));
+      CHECK(!bad.applySettings(withField(QStringLiteral("contrastPct"), 79)));
+      CHECK(!bad.applySettings(withField(QStringLiteral("contrastPct"), 121)));
+      a.nudgeBrightness(0, 10);
+      a.nudgeContrast(0, 10);
+      CHECK(a.slotList()->rows()[0].colour.brightnessPct == 0 && a.slotList()->rows()[0].colour.contrastPct == 100);
+      const QJsonObject back = a.settingsJson().value(QStringLiteral("slots")).toArray()[0].toObject();
+      CHECK(!back.contains(QStringLiteral("brightnessPct")) && !back.contains(QStringLiteral("contrastPct")));
+    }
     // Colour bars are never kept: a restart always comes back with the pictures.
     a.setTestPicture(true);
     {
