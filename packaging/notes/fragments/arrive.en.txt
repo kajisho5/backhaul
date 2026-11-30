@@ -1,2 +1,0 @@
-- Added "Tell when someone joins" (Settings > Zoom connection, off by default). When on, a name is shown at the top of the screen for a few seconds when someone new comes into a slot.
-- A person who blinks out and back is not announced again, and people who come together are grouped ("X and N more joined"). No sound is played.

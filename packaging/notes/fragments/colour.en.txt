@@ -1,2 +1,0 @@
-- Each slot's picture can now be adjusted a little: brightness (-20 to +20%) and contrast (80 to 120%), with the plus and minus buttons in the slot's detail panel.
-- At the standard values (0% and 100%) nothing is processed, so the picture is exactly as before. The slot tile and the monitor output get the same adjustment.

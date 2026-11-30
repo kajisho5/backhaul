@@ -1,2 +1,0 @@
-- Added "Orientation" (None / Turn right / Turn left) to the slot details, so a portrait picture from an upright phone can be turned to fill a wide output. The default is unchanged (no turn, black bars)
-- The orientation is saved in the settings file only when set; older files load as before
