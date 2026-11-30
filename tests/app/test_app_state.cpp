@@ -1131,6 +1131,18 @@ int main(int argc, char* argv[]) {
     CHECK(T("入力 %1-%2").arg(3).arg(4) == QStringLiteral("Input 3-4"));
     QCoreApplication::removeTranslator(&english);
     CHECK(T("会議に入る") == QString::fromUtf8("会議に入る"));
+
+    // The monitor table is written in C++: it follows a language switch once it is retranslated.
+    AppState shown;
+    shown.setScreens({{QStringLiteral("a"), QStringLiteral("Sample Monitor A"), QStringLiteral("1920×1080")}}, QStringLiteral("a"));
+    const QModelIndex operatorRow = shown.displays()->index(0);
+    QCoreApplication::installTranslator(&english);
+    shown.retranslateTexts();
+    CHECK(shown.displays()->data(operatorRow, DisplayModel::SlotTextRole).toString() == QStringLiteral("Operation screen (this PC's screen)"));
+    QCoreApplication::removeTranslator(&english);
+    CHECK(shown.displays()->data(operatorRow, DisplayModel::SlotTextRole).toString() == QStringLiteral("Operation screen (this PC's screen)"));  // not yet
+    shown.retranslateTexts();
+    CHECK(shown.displays()->data(operatorRow, DisplayModel::SlotTextRole).toString() == QString::fromUtf8("操作画面（このPCの画面）"));
   }
 
   {  // Names of the output channels, and what each output device remembers

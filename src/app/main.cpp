@@ -250,6 +250,7 @@ int main(int argc, char* argv[]) {
     } else {
       QCoreApplication::installTranslator(&english);
     }
+    state.retranslateTexts();  // texts the C++ side wrote follow too (the monitor table)
     engine.retranslate();  // texts already on screen follow at once
   };
   QObject::connect(&state, &AppState::languageChanged, &qtApp, applyLanguage);
