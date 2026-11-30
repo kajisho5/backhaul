@@ -11,6 +11,7 @@ add_library(backhaul_core STATIC
   name_match.cpp
   menu_rules.cpp
   nv12.cpp
+  plane_rotate.cpp
   osc.cpp
   output_limiter.cpp
   preshow_check.cpp

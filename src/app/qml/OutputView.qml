@@ -23,6 +23,7 @@ Rectangle {
             required property string label
             required property string videoOut
             required property bool crop
+            required property int rotation
             required property bool isShare
             required property string state
             anchors.fill: parent
@@ -40,6 +41,7 @@ Rectangle {
                 visible: one.videoOut === "live" || one.videoOut === "freeze"
                 slot: one.index
                 crop: one.crop || root.fill
+                rotation: one.rotation
             }
             // Before there is anything to show (nobody has shared yet, or the person is not in
             // the meeting yet): a thin frame that shows the picture's edges, the output's name,

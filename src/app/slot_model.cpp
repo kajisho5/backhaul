@@ -82,6 +82,7 @@ QVariant SlotModel::data(const QModelIndex& index, int role) const {
     case AutoLevelRole: return r.autoLevel;
     case AutoTargetRole: return r.autoTargetDb;
     case OnAirRole: return !r.display.isEmpty();
+    case RotationRole: return static_cast<int>(r.rotation);
     case GridRowRole:
     case GridColumnRole: {
       int before = 0;  // tiles of the same kind earlier in the list
@@ -106,7 +107,7 @@ QHash<int, QByteArray> SlotModel::roleNames() const {
       {FreezeOnLossRole, "freezeOnLoss"}, {GridRowRole, "gridRow"}, {GridColumnRole, "gridColumn"},
       {CropRole, "crop"},           {HeldRole, "held"},
       {AutoLevelRole, "autoLevel"}, {AutoTargetRole, "autoTargetDb"},
-      {OnAirRole, "onAir"},
+      {OnAirRole, "onAir"},         {RotationRole, "rotation"},
   };
 }
 

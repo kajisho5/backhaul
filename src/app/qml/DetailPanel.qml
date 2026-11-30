@@ -30,6 +30,7 @@ Item {
                 required property bool isShare
                 required property bool held
                 required property bool autoLevel
+                required property int rotation
                 required property int autoTargetDb
 
                 visible: app.selected === index
@@ -149,6 +150,19 @@ Item {
                     valueText: one.delayMs.toString()
                     unit: "ms"
                     onStep: (direction) => app.nudgeDelay(one.index, direction)
+                }
+                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; Layout.topMargin: 4; color: Theme.line }
+                // A picture shot upright (a phone) can be turned a quarter to fill a wide output.
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 8
+                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; wrapMode: Text.WordWrap; text: qsTr("向き"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
+                    ChoiceBar {
+                        Accessible.name: qsTr("向き")
+                        options: [qsTr("なし"), qsTr("右回転"), qsTr("左回転")]
+                        current: one.rotation
+                        onPicked: (index) => app.setRotation(one.index, index)
+                    }
                 }
                 Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; Layout.topMargin: 4; color: Theme.line }
 
