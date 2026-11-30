@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <utility>
 #include <cmath>
 #include <vector>
 
@@ -91,6 +92,49 @@ void testResampler() {
     r.process(in.data(), in.size(), out);
     CHECK(out.size() == 2000);
     CHECK_NEAR(out.back(), 1.0, 1e-3);
+  }
+  {  // the counts it announces are the counts it writes, for the rates of the sound devices
+    for (const auto& ratio : {std::pair<int, int>{147, 160}, {147, 80}, {2, 1}, {160, 147}, {80, 147}, {1, 2}}) {
+      Resampler r(ratio.first, ratio.second);
+      const std::vector<float> in = sine(440.0, 48000.0, 3000);
+      std::vector<float> out(4000);
+      bool counted = true, fewest = true;
+      std::size_t i = 0, step = 1;
+      while (i < in.size()) {
+        const std::size_t n = std::min(step, in.size() - i);
+        const std::size_t expected = r.outputsFor(n);
+        counted = counted && r.process(in.data() + i, n, out.data()) == expected;
+        i += n;
+        step = step * 7 % 131 + 1;
+        for (std::size_t want = 1; want < 40; ++want) {
+          const std::size_t need = r.inputsFor(want);
+          fewest = fewest && r.outputsFor(need) >= want && (need == 0 || r.outputsFor(need - 1) < want);
+        }
+      }
+      CHECK(counted);
+      CHECK(fewest);
+      CHECK(r.inputsFor(0) == 0);
+    }
+  }
+  {  // silence: no work while nothing rings inside, and the ringing of a sound is kept
+    const std::vector<float> in = sine(1000.0, 48000.0, 200);
+    const std::vector<float> zeros(500, 0.0f);
+    Resampler fed(147, 160), skipped(147, 160);
+    CHECK(fed.quiet() && skipped.quiet());
+    std::vector<float> a, b(1000, -1.0f);
+    fed.process(in.data(), in.size(), a);
+    fed.process(zeros.data(), zeros.size(), a);
+    std::size_t n = skipped.process(in.data(), in.size(), b.data());
+    CHECK(!skipped.quiet());
+    n += skipped.processSilence(zeros.size(), b.data() + n);
+    b.resize(n);
+    CHECK(a == b);
+    CHECK(skipped.quiet());  // by now only silence is left
+    std::vector<float> more(600, -1.0f);
+    const std::size_t m = skipped.processSilence(zeros.size(), more.data());
+    bool silent = true;
+    for (std::size_t k = 0; k < m; ++k) silent = silent && more[k] == 0.0f;
+    CHECK(silent && m > 0);
   }
   {  // bad arguments are refused loudly
     bool threw = false;

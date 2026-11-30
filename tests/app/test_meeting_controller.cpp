@@ -794,6 +794,89 @@ static void testLine() {
   CHECK(m.line().isEmpty() && slotData(a, 0, SlotModel::StateRole).toString() == QStringLiteral("unassigned"));
 }
 
+// the device's own rate: shown, a change while it plays opens it again, an unusable rate is said
+static void testDeviceRate() {
+  struct Speaker final : backhaul::AudioOutput {
+    bool alive = false, refuseRate = false;
+    int rate = 96000, changed = -1, refused = 0, starts = 0;
+    std::vector<backhaul::AudioDevice> devices() override { return {{"spk", "サンプル卓出力"}}; }
+    bool start(const std::string&, backhaul::AudioMixer*, std::string* error) override {
+      changed = -1;
+      refused = 0;
+      if (refuseRate) {
+        refused = rate;
+        *error = "rate";
+        return alive = false;
+      }
+      ++starts;
+      return alive = true;
+    }
+    void stop() override { alive = false; }
+    bool running() const override { return alive; }
+    int channels() const override { return alive ? 8 : 0; }
+    int deviceRate() const override { return alive ? rate : 0; }
+    int changedRate() const override { return changed; }
+    int refusedRate() const override { return refused; }
+  };
+
+  AppState a;
+  a.loadDefaults();
+  a.setRole(QStringLiteral("audio"));
+  auto* speaker = new Speaker;
+  AudioController audio(a, std::unique_ptr<backhaul::AudioOutput>(speaker));
+  audio.pumpByHand();
+  audio.chooseDevice(1);
+  CHECK(audio.deviceIndex() == 1 && a.property("audioOk").toBool() && a.property("audioSampleRate").toInt() == 96000);
+
+  // Stopped for another reason: the usual words. (This also makes the next look wait.)
+  speaker->alive = false;
+  audio.watchDevices(true);
+  CHECK(audio.deviceIndex() == 1 && speaker->starts == 2);
+
+  // The desk goes to 48 kHz while it plays: said with both rates, then opened again at the new one.
+  speaker->alive = false;
+  speaker->changed = 48000;
+  speaker->rate = 48000;
+  audio.watchDevices();
+  CHECK(audio.deviceIndex() == 0 && !a.property("audioOk").toBool() && audio.outputSeeking());
+  CHECK(audio.problem().contains(QStringLiteral("機器の周波数が変わりました（96kHz → 48kHz）")));
+  audio.watchDevices(true);
+  CHECK(audio.deviceIndex() == 1 && audio.problem().isEmpty() && speaker->starts == 3);
+  CHECK(a.property("audioSampleRate").toInt() == 48000);
+
+  // The clock is lost (rate 0): stopped and looked for like any other stop.
+  speaker->alive = false;
+  speaker->changed = 0;
+  audio.watchDevices();
+  CHECK(audio.problem().contains(QStringLiteral("探しています")) && !audio.problem().contains(QStringLiteral("周波数")));
+  audio.watchDevices(true);
+  CHECK(audio.deviceIndex() == 1 && audio.problem().isEmpty());
+
+  // To a rate that cannot be used: said so, and tried again until the rate is back.
+  speaker->alive = false;
+  speaker->changed = 192000;
+  speaker->rate = 192000;
+  speaker->refuseRate = true;
+  audio.watchDevices();
+  CHECK(audio.problem().contains(QStringLiteral("48kHz → 192kHz")));
+  audio.watchDevices(true);
+  CHECK(audio.deviceIndex() == 0 && audio.outputSeeking());
+  CHECK(audio.problem().contains(QStringLiteral("この周波数（192kHz）には対応していません")));
+  audio.watchDevices(true);
+  CHECK(audio.problem().contains(QStringLiteral("対応していません")));
+  speaker->refuseRate = false;
+  speaker->rate = 44100;
+  audio.watchDevices(true);
+  CHECK(audio.deviceIndex() == 1 && audio.problem().isEmpty() && a.property("audioSampleRate").toInt() == 44100);
+
+  // Chosen by hand at a rate that cannot be used: the same words at once.
+  audio.chooseDevice(0);
+  speaker->rate = 176400;
+  speaker->refuseRate = true;
+  audio.chooseDevice(1);
+  CHECK(audio.deviceIndex() == 0 && audio.problem().contains(QStringLiteral("176.4kHz")));
+}
+
 // devices that go away come back by themselves; what the operator switched off stays off
 static void testDevicesComeBack() {
   struct Speaker final : backhaul::AudioOutput {
@@ -2264,6 +2347,7 @@ int main(int argc, char* argv[]) {
   testResume();
   testLine();
   testDevicesComeBack();
+  testDeviceRate();
   testSpareDevice();
   testCameraRole();
   testTwoShotRole();
