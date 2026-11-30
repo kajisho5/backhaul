@@ -5,6 +5,7 @@ add_library(backhaul_core STATIC
   auto_level.cpp
   channel_profile.cpp
   colour_adjust.cpp
+  cursor_place.cpp
   delay_line.cpp
   effect_chain.cpp
   line_quality.cpp

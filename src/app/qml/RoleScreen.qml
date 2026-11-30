@@ -287,6 +287,10 @@ RowLayout {
                         onChosen: (first) => app.cropSlides = !first
                     }
                 }
+                ShareCursorChoice {
+                    visible: root.slide
+                    Layout.fillWidth: true
+                }
                 ColumnLayout {
                     visible: root.twoShot
                     Layout.fillWidth: true

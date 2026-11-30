@@ -470,6 +470,47 @@ int main(int argc, char* argv[]) {
         a.removeLossImage(shareRow);
       }
     }
+    // The arrow for the sharer's pointer: off unless chosen; kept over a restart; written only
+    // when on (older files read as off); a wrong value, or one on a person slot, is refused.
+    {
+      CHECK(!a.shareCursor());
+      for (const QJsonValue& s : a.settingsJson().value(QStringLiteral("slots")).toArray())
+        CHECK(!s.toObject().contains(QStringLiteral("cursorArrow")));
+      a.setShareCursor(true);
+      CHECK(a.shareCursor());
+      AppState again;
+      CHECK(again.applySettings(a.settingsJson()));
+      CHECK(again.shareCursor());
+      a.setLocked(true);
+      a.setShareCursor(false);  // not while locked
+      CHECK(a.shareCursor());
+      a.setLocked(false);
+      a.setShareCursor(false);
+      CHECK(!a.shareCursor());
+      int shareRow = -1;
+      for (int i = 0; i < a.slotList()->rows().size(); ++i)
+        if (a.slotList()->rows()[i].situation.kind == backhaul::SlotKind::Share) shareRow = i;
+      CHECK(shareRow >= 0);
+      auto withArrow = [&a](int at, const QJsonValue& value) {
+        QJsonObject changed = a.settingsJson();
+        QJsonArray slotArray = changed.value(QStringLiteral("slots")).toArray();
+        QJsonObject one = slotArray[at].toObject();
+        one[QStringLiteral("cursorArrow")] = value;
+        slotArray[at] = one;
+        changed[QStringLiteral("slots")] = slotArray;
+        return changed;
+      };
+      if (shareRow >= 0) {
+        AppState off;
+        CHECK(off.applySettings(withArrow(shareRow, false)) && !off.shareCursor());
+        for (const QJsonValue& wrong : {QJsonValue(1), QJsonValue(QStringLiteral("true"))}) {
+          AppState refuses;
+          CHECK(!refuses.applySettings(withArrow(shareRow, wrong)));
+        }
+      }
+      AppState refuses;
+      CHECK(!refuses.applySettings(withArrow(0, true)));  // a person has no pointer to show
+    }
     // Picture delay: none unless set, ten milliseconds a step up to 500, people only; kept over a
     // restart, written only when set, and an out-of-range value in a file is refused.
     {

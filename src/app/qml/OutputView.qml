@@ -44,6 +44,48 @@ Rectangle {
                 crop: one.crop || root.fill
                 rotation: one.rotation
             }
+            // The sharer's pointer, as a white arrow with a black edge over the slide (#61).
+            // Over the picture only: the picture, and so a snapshot, stays as it arrived.
+            CursorItem {
+                id: pointer
+                anchors.fill: parent
+                slot: one.index
+                crop: one.crop || root.fill
+                rotation: one.rotation
+                active: one.isShare && app.shareCursor && one.videoOut === "live"
+                clip: true
+                Canvas {
+                    id: arrow
+                    readonly property real edge: Math.max(1, pointer.arrowSize * 0.06)
+                    visible: pointer.shown && pointer.arrowSize > 0
+                    x: pointer.tipX - edge
+                    y: pointer.tipY - edge
+                    width: Math.ceil(pointer.arrowSize * 0.6 + edge * 2)
+                    height: Math.ceil(pointer.arrowSize + edge * 2)
+                    onWidthChanged: requestPaint()
+                    onHeightChanged: requestPaint()
+                    onPaint: {
+                        const g = getContext("2d")
+                        g.reset()
+                        const s = pointer.arrowSize
+                        if (s <= 0) return
+                        // The usual pointer, its tip at the top left; one shape always (the shape does not come).
+                        const p = [[0, 0], [0, 0.78], [0.2, 0.62], [0.33, 0.92], [0.45, 0.87], [0.32, 0.58], [0.56, 0.58]]
+                        g.beginPath()
+                        for (let i = 0; i < p.length; ++i) {
+                            const px = edge + p[i][0] * s, py = edge + p[i][1] * s
+                            if (i === 0) g.moveTo(px, py); else g.lineTo(px, py)
+                        }
+                        g.closePath()
+                        g.lineJoin = "round"
+                        g.lineWidth = edge
+                        g.strokeStyle = "#000000"
+                        g.fillStyle = "#ffffff"
+                        g.fill()
+                        g.stroke()
+                    }
+                }
+            }
             // Before there is anything to show (nobody has shared yet, or the person is not in
             // the meeting yet): a thin frame that shows the picture's edges, the output's name,
             // and that it is waiting. Lets the switcher see which input this is.

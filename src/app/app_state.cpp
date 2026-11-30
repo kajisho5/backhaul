@@ -474,6 +474,26 @@ void AppState::setCropSlides(bool crop) {
   emit settingsEdited();
 }
 
+bool AppState::shareCursor() const {
+  for (const SlotRow& r : slots_.rows()) {
+    if (isShare(r)) return r.cursorArrow;
+  }
+  return false;
+}
+
+void AppState::setShareCursor(bool on) {
+  if (locked_) return;  // no arrow coming or going by a slip of the hand during the show
+  bool any = false;
+  for (int i = 0; i < slots_.rows().size(); ++i) {
+    if (!isShare(slots_.rows()[i]) || slots_.rows()[i].cursorArrow == on) continue;
+    slots_.update(i, [on](SlotRow& r) { r.cursorArrow = on; });
+    any = true;
+  }
+  if (!any) return;
+  emit changed();
+  emit settingsEdited();
+}
+
 void AppState::setStandbyText(const QString& text) {
   const QString value = text.left(kMaxStandbyLength);
   if (value == standbyText_) return;
@@ -630,6 +650,7 @@ QJsonObject AppState::settingsJson() const {
     if (r.colour.contrastPct != backhaul::kDefaultContrastPct) slot[QStringLiteral("contrastPct")] = r.colour.contrastPct;
     slot[QStringLiteral("channels")] = channels;
     if (isShare(r)) slot[QStringLiteral("cropTo169")] = r.cropTo169;
+    if (r.cursorArrow) slot[QStringLiteral("cursorArrow")] = true;  // only when on: older files read as off
     slotArray.push_back(slot);
   }
   QJsonObject audio;
@@ -875,6 +896,11 @@ bool AppState::applySettings(const QJsonObject& settings) {
       const int n = ch.toInt(0);
       if (!ch.isDouble() || n < 1 || n > kMaxChannels) return false;
       r.channels |= quint32{1} << (n - 1);
+    }
+    const QJsonValue arrow = slot.value(QStringLiteral("cursorArrow"));  // absent in older files and when off
+    if (!arrow.isUndefined()) {
+      if (!arrow.isBool() || !isShare(r)) return false;
+      r.cursorArrow = arrow.toBool();
     }
     if (isShare(r)) {
       const QJsonValue crop = slot.value(QStringLiteral("cropTo169"));

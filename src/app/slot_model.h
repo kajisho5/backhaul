@@ -20,6 +20,7 @@ struct SlotRow {
   int height = 0;
   int fps = 0;
   bool cropTo169 = false;  // slide only: cut to 16:9
+  bool cursorArrow = false;  // slide only: an arrow where the sharer's pointer is (#61); off = as before
   backhaul::Rotation rotation = backhaul::Rotation::None;  // the picture is turned a quarter before it is shown
   double level = 0.0;      // meter, 0..1
   double gainDb = 0.0;

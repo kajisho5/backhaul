@@ -78,6 +78,9 @@ class AppState : public QObject {
   Q_PROPERTY(QString joinName READ joinName WRITE setJoinName NOTIFY changed)
   Q_PROPERTY(bool qualityAuto READ qualityAuto WRITE setQualityAuto NOTIFY changed)
   Q_PROPERTY(bool cropSlides READ cropSlides WRITE setCropSlides NOTIFY changed)
+  // An arrow over the slide output where the sharer's pointer is. Off unless chosen; cannot be
+  // changed while locked.
+  Q_PROPERTY(bool shareCursor READ shareCursor WRITE setShareCursor NOTIFY changed)
   // Shown on the slide output while nobody has shared yet; empty means plain black.
   Q_PROPERTY(QString standbyText READ standbyText WRITE setStandbyText NOTIFY changed)
   Q_PROPERTY(bool canAddSlot READ canAddSlot NOTIFY changed)
@@ -209,6 +212,8 @@ class AppState : public QObject {
   // Slides that are not 16:9: true cuts them to 16:9, false shows all with black bars.
   bool cropSlides() const;
   void setCropSlides(bool crop);
+  bool shareCursor() const;
+  void setShareCursor(bool on);
   QString standbyText() const { return standbyText_; }
   // The plug-in rows and their settings, kept as the plug-in part of the program wrote them.
   QJsonObject pluginSettings() const { return pluginSettings_; }
