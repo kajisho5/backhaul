@@ -84,6 +84,10 @@ int main(int argc, char* argv[]) {
   args.addOption(recoverOpt);
   const QCommandLineOption arrivalOpt(QStringLiteral("arrival-sample"), QStringLiteral("For pictures: show the \"someone came in\" strip with a sample name."));
   args.addOption(arrivalOpt);
+  const QCommandLineOption lossImageOpt(QStringLiteral("loss-image"),
+                                        QStringLiteral("For pictures: slot 1 has lost its line and shows this picture file as its stand-in image."),
+                                        QStringLiteral("file"));
+  args.addOption(lossImageOpt);
   const QCommandLineOption oscOpt(QStringLiteral("osc-sample"), QStringLiteral("For pictures: switch OSC remote control on with sample settings."));
   args.addOption(oscOpt);
   const QCommandLineOption roleOpt(QStringLiteral("role"),
@@ -130,6 +134,11 @@ int main(int argc, char* argv[]) {
   if (args.isSet(demoOpt)) {
     // Made-up people: nothing is read from or written to the settings file.
     loadDemo(state);
+    if (args.isSet(lossImageOpt)) {
+      state.setLossImage(0, args.value(lossImageOpt));
+      state.setLossPolicy(0, 2);
+      state.slotList()->update(0, [](SlotRow& r) { r.situation.connected = false; });
+    }
   } else {
     saver = std::make_unique<SettingsSaver>(state, SettingsSaver::defaultPath());
     state.savesSettings_ = true;

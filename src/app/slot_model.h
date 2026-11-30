@@ -8,6 +8,7 @@
 #include "core/colour_adjust.h"
 #include "core/aspect_fit.h"
 #include "core/slot_output.h"
+#include "replace_image.h"
 
 struct SlotRow {
   QString number;        // "1", "2", ... or "S" for the slide
@@ -27,6 +28,8 @@ struct SlotRow {
   bool autoLevel = false;  // the sound is brought to a target loudness by itself (AutoLevel)
   int autoTargetDb = -20;  // that target, dBFS (RMS)
   backhaul::ColourAdjust colour;  // brightness and contrast of this slot's picture (standard: none)
+  QString lossImage;     // the picture chosen to show when the line drops (path; empty = none chosen)
+  ReplaceImageInfo lossInfo;  // what was found out about that file last time it was looked at
   QString display;       // e.g. "HDMI 2"
   quint32 channels = 0;  // audio output channels: bit 0 = ch 1, bit 1 = ch 2, ...
 };
@@ -62,6 +65,12 @@ class SlotModel : public QAbstractListModel {
     ContrastRole,    // picture contrast, percent (80..120)
     OnAirRole,       // its picture is on a monitor that is an output (the tally)
     RotationRole,    // 0 = as it comes, 1 = turned right, 2 = turned left
+    LossPolicyRole,        // when the line drops: 0 = hold the last picture, 1 = name card, 2 = the chosen image
+    LossImageSetRole,      // an image file has been chosen
+    LossImageNameRole,     // its file name
+    LossImageLineRole,     // its size, or what is wrong with it
+    LossImageProblemRole,  // it cannot be shown
+    LossImageUrlRole,      // file:// address of it while it can be shown (else empty)
   };
 
   explicit SlotModel(QObject* parent = nullptr);

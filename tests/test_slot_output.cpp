@@ -84,4 +84,36 @@ void testSlotOutput() {
     s.onDisconnect = DisconnectPolicy::NameCard;
     CHECK(decide(s).video == VideoOut::Black);
   }
+  {  // lost, policy "image", the picture can be shown: that picture (also when nothing was ever received)
+    SlotSituation s = live();
+    s.connected = false;
+    s.onDisconnect = DisconnectPolicy::Image;
+    s.imageUsable = true;
+    SlotDecision d = decide(s);
+    CHECK(d.video == VideoOut::Image && !d.audio && d.ui == UiState::Lost);
+    s.hasLastFrame = false;
+    CHECK(decide(s).video == VideoOut::Image);
+  }
+  {  // lost, policy "image", but the file cannot be shown: the name card, never a silent black
+    SlotSituation s = live();
+    s.connected = false;
+    s.onDisconnect = DisconnectPolicy::Image;
+    s.imageUsable = false;
+    CHECK(decide(s).video == VideoOut::NameCard);
+  }
+  {  // the image is only for a dropped line: a camera that is off still shows the name card
+    SlotSituation s = live();
+    s.videoOn = false;
+    s.onDisconnect = DisconnectPolicy::Image;
+    s.imageUsable = true;
+    CHECK(decide(s).video == VideoOut::NameCard && decide(s).ui == UiState::CameraOff);
+  }
+  {  // a slide slot never takes the image
+    SlotSituation s = live();
+    s.kind = SlotKind::Share;
+    s.connected = false;
+    s.onDisconnect = DisconnectPolicy::Image;
+    s.imageUsable = true;
+    CHECK(decide(s).video == VideoOut::Black);
+  }
 }

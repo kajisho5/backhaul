@@ -12,6 +12,7 @@ Item {
     required property string stateText
     required property bool alsoMuted
     required property string videoOut
+    required property string lossImageUrl
     required property bool isShare
     required property string sizeText
     required property double level
@@ -70,6 +71,15 @@ Item {
                     text: root.videoOut === "freeze" ? qsTr("静止") : (root.isShare ? qsTr("スライド") : qsTr("映像"))
                     color: Theme.dim
                     font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.letterSpacing: 1.5
+                }
+                Image {
+                    visible: root.videoOut === "image"
+                    anchors.fill: parent
+                    source: root.lossImageUrl
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                    sourceSize.width: 640
+                    sourceSize.height: 360
                 }
                 Column {
                     visible: root.videoOut === "card"

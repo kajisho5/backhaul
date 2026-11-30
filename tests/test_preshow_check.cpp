@@ -116,6 +116,16 @@ void testPreshowCheck() {
     f.monitorsChosen = 0;
     CHECK(is(checkBeforeShow(f), CheckId::VideoOutputs, Warn, NoOutputChosen));
   }
+  {  // stand-in images: said only when a slot uses one; a missing file is a warning, not a stop
+    ShowFacts f = ready();
+    CHECK(find(checkBeforeShow(f), CheckId::LossImage) == nullptr);
+    f.lossImagesChosen = 2;
+    CHECK(is(checkBeforeShow(f), CheckId::LossImage, Ok, LossImagesGood));
+    f.lossImagesMissing = 1;
+    CHECK(is(checkBeforeShow(f), CheckId::LossImage, Warn, LossImagesMissing));
+    f.showsVideo = false;  // a PC that shows no picture does not care
+    CHECK(find(checkBeforeShow(f), CheckId::LossImage) == nullptr);
+  }
   {  // power, notifications, updates: said when known, left out when not
     ShowFacts f = ready();
     f.power = 0;

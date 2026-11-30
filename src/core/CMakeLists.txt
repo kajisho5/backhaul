@@ -30,6 +30,7 @@ add_library(backhaul_core STATIC
   show_log.cpp
   show_report.cpp
   slot_order.cpp
+  image_rules.cpp
   slot_output.cpp
   slot_recorder.cpp
   test_tone.cpp

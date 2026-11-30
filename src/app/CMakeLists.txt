@@ -19,6 +19,7 @@ add_library(backhaul_app_state STATIC
   plugin_controller.cpp plugin_controller.h
   project_controller.cpp project_controller.h
   file_pick.cpp file_pick.h
+  replace_image.cpp replace_image.h
   settings_saver.cpp settings_saver.h
   snapshot_controller.cpp snapshot_controller.h
   slot_model.cpp slot_model.h

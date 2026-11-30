@@ -1,6 +1,7 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QGuiApplication>
+#include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QTemporaryDir>
@@ -350,6 +351,111 @@ int main(int argc, char* argv[]) {
       }
       a.setRotation(0, 0);
       a.setRotation(1, 0);
+    }
+    // The stand-in image for a dropped line: the name card or a held picture unless one is chosen;
+    // written only when used (older files load as before); a missing or unreadable file is said and
+    // never shown; asking for it without a usable image changes nothing; a slide never takes one.
+    {
+      QTemporaryDir dir;
+      CHECK(dir.isValid());
+      const QString good = dir.filePath(QStringLiteral("sample_wait.png"));
+      QImage picture(64, 36, QImage::Format_RGB32);
+      picture.fill(Qt::blue);
+      CHECK(picture.save(good));
+      const QString notPicture = dir.filePath(QStringLiteral("sample_note.png"));
+      QFile text(notPicture);
+      CHECK(text.open(QIODevice::WriteOnly) && text.write("not a picture") > 0);
+      text.close();
+      const QModelIndex first = a.slotList()->index(0);
+      CHECK(a.slotList()->data(first, SlotModel::LossPolicyRole).toInt() == 0);
+      CHECK(!a.slotList()->data(first, SlotModel::LossImageSetRole).toBool());
+      const QJsonObject plain = a.settingsJson().value(QStringLiteral("slots")).toArray()[0].toObject();
+      CHECK(!plain.contains(QStringLiteral("lossImage")) && !plain.contains(QStringLiteral("onLoss")));
+      a.setLossPolicy(0, 2);  // no image yet (and no window to ask in): stays as it was
+      CHECK(a.slotList()->data(first, SlotModel::LossPolicyRole).toInt() == 0);
+      a.setLossImage(0, notPicture);  // chosen but not a picture: said, never used
+      CHECK(a.slotList()->data(first, SlotModel::LossImageProblemRole).toBool());
+      CHECK(a.slotList()->data(first, SlotModel::LossImageUrlRole).toString().isEmpty());
+      a.setLossPolicy(0, 2);
+      CHECK(a.slotList()->data(first, SlotModel::LossPolicyRole).toInt() == 0);
+      a.setLossImage(0, good);
+      CHECK(a.slotList()->data(first, SlotModel::LossImageNameRole).toString() == QStringLiteral("sample_wait.png"));
+      CHECK(!a.slotList()->data(first, SlotModel::LossImageProblemRole).toBool());
+      CHECK(a.slotList()->data(first, SlotModel::LossImageLineRole).toString().contains(QStringLiteral("64×36")));
+      CHECK(a.slotList()->data(first, SlotModel::LossImageUrlRole).toString().startsWith(QStringLiteral("file:")));
+      a.setLossPolicy(0, 2);
+      CHECK(a.slotList()->data(first, SlotModel::LossPolicyRole).toInt() == 2);
+      CHECK(a.slotList()->rows()[0].situation.imageUsable);
+      CHECK(a.slotList()->data(first, SlotModel::LossPolicyRole).toInt() == 2 && !a.slotList()->data(first, SlotModel::FreezeOnLossRole).toBool());
+      a.setLossPolicy(0, 9);  // not a choice
+      a.setLossPolicy(5000, 2);
+      CHECK(a.slotList()->data(first, SlotModel::LossPolicyRole).toInt() == 2);
+      int chosen = 0, missing = 0;
+      a.lossImageCounts(&chosen, &missing);
+      CHECK(chosen == 1 && missing == 0);
+      {  // kept over a restart
+        AppState again;
+        CHECK(again.applySettings(a.settingsJson()));
+        CHECK(again.slotList()->rows()[0].situation.onDisconnect == backhaul::DisconnectPolicy::Image);
+        CHECK(again.slotList()->rows()[0].lossImage == good && again.slotList()->rows()[0].situation.imageUsable);
+      }
+      {  // the file went away: kept as chosen, but said, and the name card shows meanwhile
+        AppState moved;
+        QJsonObject settings = a.settingsJson();
+        QJsonArray slotArray = settings.value(QStringLiteral("slots")).toArray();
+        QJsonObject firstSlot = slotArray[0].toObject();
+        firstSlot[QStringLiteral("lossImage")] = dir.filePath(QStringLiteral("gone.png"));
+        slotArray[0] = firstSlot;
+        settings[QStringLiteral("slots")] = slotArray;
+        CHECK(moved.applySettings(settings));
+        CHECK(moved.slotList()->rows()[0].situation.onDisconnect == backhaul::DisconnectPolicy::Image);
+        CHECK(!moved.slotList()->rows()[0].situation.imageUsable);
+        CHECK(moved.slotList()->data(moved.slotList()->index(0), SlotModel::LossImageProblemRole).toBool());
+        moved.lossImageCounts(&chosen, &missing);
+        CHECK(chosen == 1 && missing == 1);
+      }
+      for (const QJsonValue& bad : {QJsonValue(5), QJsonValue(QString(2000, QLatin1Char('x')))}) {  // wrong kinds of value
+        QJsonObject wrong = a.settingsJson();
+        QJsonArray slotArray = wrong.value(QStringLiteral("slots")).toArray();
+        QJsonObject firstSlot = slotArray[0].toObject();
+        firstSlot[QStringLiteral("lossImage")] = bad;
+        slotArray[0] = firstSlot;
+        wrong[QStringLiteral("slots")] = slotArray;
+        AppState refuses;
+        CHECK(!refuses.applySettings(wrong));
+      }
+      {  // "image" without an image, or anything else, is refused
+        for (const QString& value : {QStringLiteral("card"), QStringLiteral("image")}) {
+          QJsonObject wrong = a.settingsJson();
+          QJsonArray slotArray = wrong.value(QStringLiteral("slots")).toArray();
+          QJsonObject firstSlot = slotArray[0].toObject();
+          firstSlot[QStringLiteral("onLoss")] = value;
+          if (value == QStringLiteral("image")) firstSlot.remove(QStringLiteral("lossImage"));
+          slotArray[0] = firstSlot;
+          wrong[QStringLiteral("slots")] = slotArray;
+          AppState refuses;
+          CHECK(!refuses.applySettings(wrong));
+        }
+      }
+      a.setLocked(true);  // taking it off asks the operator in the settings window, not mid-show
+      a.removeLossImage(0);
+      CHECK(a.slotList()->rows()[0].lossImage == good);
+      a.setLocked(false);
+      a.removeLossImage(0);
+      CHECK(a.slotList()->rows()[0].lossImage.isEmpty());
+      CHECK(a.slotList()->rows()[0].situation.onDisconnect == backhaul::DisconnectPolicy::NameCard);
+      CHECK(!a.settingsJson().value(QStringLiteral("slots")).toArray()[0].toObject().contains(QStringLiteral("onLoss")));
+      a.setLossPolicy(0, 0);
+      CHECK(a.slotList()->rows()[0].situation.onDisconnect == backhaul::DisconnectPolicy::Freeze);
+      int shareRow = -1;
+      for (int i = 0; i < a.slotList()->rows().size(); ++i)
+        if (a.slotList()->rows()[i].situation.kind == backhaul::SlotKind::Share) shareRow = i;
+      if (shareRow >= 0) {
+        a.setLossImage(shareRow, good);
+        a.setLossPolicy(shareRow, 2);  // a slide has no stand-in image
+        CHECK(a.slotList()->rows()[shareRow].situation.onDisconnect != backhaul::DisconnectPolicy::Image);
+        a.removeLossImage(shareRow);
+      }
     }
     // Automatic level: off and -20 dBFS unless set; kept over a restart; written only when set,
     // so a file from before this existed (no such fields) loads as off.

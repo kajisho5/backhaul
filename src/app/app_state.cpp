@@ -10,6 +10,7 @@
 #include "core/colour_adjust.h"
 #include "core/route_matrix.h"
 #include "core/slot_order.h"
+#include "file_pick.h"
 
 namespace {
 
@@ -295,6 +296,65 @@ void AppState::setFreezeOnLoss(int row, bool freeze) {
   edited(row);
 }
 
+namespace {
+void lookAtLossImage(SlotRow& r) {
+  r.lossInfo = inspectReplaceImage(r.lossImage);
+  r.situation.imageUsable = r.lossInfo.usable();
+}
+}  // namespace
+
+void AppState::setLossPolicy(int row, int policy) {
+  if (row < 0 || row >= slots_.rows().size() || policy < 0 || policy > 2) return;
+  if (slots_.rows()[row].situation.kind == backhaul::SlotKind::Share && policy == 2) return;  // a slide has no stand-in image
+  if (policy == 2) {
+    if (!slots_.rows()[row].lossInfo.usable()) chooseLossImage(row);
+    if (!slots_.rows()[row].lossInfo.usable()) return;  // nothing usable was chosen: stay as it was
+  }
+  const backhaul::DisconnectPolicy p = policy == 0   ? backhaul::DisconnectPolicy::Freeze
+                                       : policy == 1 ? backhaul::DisconnectPolicy::NameCard
+                                                     : backhaul::DisconnectPolicy::Image;
+  slots_.update(row, [p](SlotRow& r) { r.situation.onDisconnect = p; });
+  edited(row);
+}
+
+void AppState::chooseLossImage(int row) {
+  if (locked_ || row < 0 || row >= slots_.rows().size() || !canPickFiles()) return;
+  const QString path = pickOpenFile(T("差し替え画像を選ぶ"), FileKind::Image);
+  if (!path.isEmpty()) setLossImage(row, path);
+}
+
+void AppState::setLossImage(int row, const QString& path) {
+  if (row < 0 || row >= slots_.rows().size() || path.isEmpty()) return;
+  slots_.update(row, [&path](SlotRow& r) {
+    r.lossImage = path.left(kMaxImagePathLength);
+    lookAtLossImage(r);
+  });
+  edited(row);
+}
+
+void AppState::removeLossImage(int row) {
+  if (locked_ || row < 0 || row >= slots_.rows().size() || slots_.rows()[row].lossImage.isEmpty()) return;
+  slots_.update(row, [](SlotRow& r) {
+    r.lossImage.clear();
+    lookAtLossImage(r);
+    if (r.situation.onDisconnect == backhaul::DisconnectPolicy::Image) r.situation.onDisconnect = backhaul::DisconnectPolicy::NameCard;
+  });
+  edited(row);
+}
+
+void AppState::lossImageCounts(int* chosen, int* missing) {
+  *chosen = *missing = 0;
+  for (int row = 0; row < slots_.rows().size(); ++row) {
+    if (slots_.rows()[row].situation.onDisconnect != backhaul::DisconnectPolicy::Image) continue;
+    // The file may have been moved since it was last looked at.
+    if (slots_.rows()[row].lossInfo.usable() != inspectReplaceImage(slots_.rows()[row].lossImage).usable()) {
+      slots_.update(row, [](SlotRow& r) { lookAtLossImage(r); });
+    }
+    ++*chosen;
+    if (!slots_.rows()[row].lossInfo.usable()) ++*missing;
+  }
+}
+
 void AppState::setHeld(int row, bool held) {
   if (row < 0 || row >= slots_.rows().size() || slots_.rows()[row].held == held) return;
   slots_.update(row, [held](SlotRow& r) { r.held = held; });
@@ -542,6 +602,9 @@ QJsonObject AppState::settingsJson() const {
     // A slide slot has no person set up for it; what it shows there is who shares right now.
     slot[QStringLiteral("zoomName")] = isShare(r) ? QString() : r.zoomName;
     slot[QStringLiteral("freezeOnLoss")] = r.situation.onDisconnect == backhaul::DisconnectPolicy::Freeze;
+    // Only written when used, so a file of a slot that never had an image stays as it was.
+    if (!r.lossImage.isEmpty()) slot[QStringLiteral("lossImage")] = r.lossImage;
+    if (r.situation.onDisconnect == backhaul::DisconnectPolicy::Image) slot[QStringLiteral("onLoss")] = QStringLiteral("image");
     slot[QStringLiteral("gainDb")] = r.gainDb;
     slot[QStringLiteral("delayMs")] = r.delayMs;
     if (r.held) slot[QStringLiteral("held")] = true;
@@ -744,6 +807,16 @@ bool AppState::applySettings(const QJsonObject& settings) {
     r.situation.onDisconnect = slot.value(QStringLiteral("freezeOnLoss")).toBool()
                                    ? backhaul::DisconnectPolicy::Freeze
                                    : backhaul::DisconnectPolicy::NameCard;
+    const QJsonValue lossImage = slot.value(QStringLiteral("lossImage"));  // absent in older files and when none was chosen
+    if (!lossImage.isUndefined() && (!lossImage.isString() || lossImage.toString().size() > kMaxImagePathLength)) return false;
+    r.lossImage = lossImage.toString();
+    const QJsonValue onLoss = slot.value(QStringLiteral("onLoss"));  // absent unless the image is what shows
+    if (!onLoss.isUndefined()) {
+      if (!onLoss.isString() || onLoss.toString() != QStringLiteral("image")) return false;
+      if (r.lossImage.isEmpty() || r.situation.kind == backhaul::SlotKind::Share) return false;
+      r.situation.onDisconnect = backhaul::DisconnectPolicy::Image;
+    }
+    lookAtLossImage(r);
     const double gainDb = gain.toDouble();
     const double delayMs = delay.toDouble();
     if (!(gainDb >= kMinGainDb && gainDb <= kMaxGainDb) || !(delayMs >= 0.0 && delayMs <= kMaxDelayMs)) return false;

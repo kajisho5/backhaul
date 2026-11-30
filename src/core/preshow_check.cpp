@@ -69,6 +69,10 @@ std::vector<CheckItem> checkBeforeShow(const ShowFacts& f) {
     } else {
       out.push_back({CheckId::VideoOutputs, Ok, OutputsGood});
     }
+    if (f.lossImagesChosen > 0) {
+      out.push_back(f.lossImagesMissing > 0 ? CheckItem{CheckId::LossImage, Warn, LossImagesMissing}
+                                            : CheckItem{CheckId::LossImage, Ok, LossImagesGood});
+    }
   }
 
   if (f.power == 1) out.push_back({CheckId::Power, Ok, OnMains});
