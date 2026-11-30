@@ -9,6 +9,10 @@ ColumnLayout {
     readonly property int nameWidth: 150
     readonly property int numberWidth: 76
     readonly property int gap: 8
+    // The rate the device itself runs at (inside, everything is 48 kHz), while it runs.
+    readonly property bool rateKnown: app.audioOk && app.audioSampleRate > 0
+    readonly property string rateLabel: (app.audioSampleRate / 1000) + "kHz"
+    readonly property bool converted: rateKnown && app.audioSampleRate !== 48000
 
     Text { text: qsTr("音声出力"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(22); font.bold: true; Layout.bottomMargin: 20 }
 
@@ -86,7 +90,12 @@ ColumnLayout {
             Layout.bottomMargin: 11
             spacing: 12
             Text {
-                text: (app.audioSampleRate / 1000) + qsTr("kHz・出力 ") + app.audioChannels + "ch"
+                text: qsTr("機器 %1・出力 %2ch")
+                        .arg(!root.rateKnown ? "—"
+                             : !root.converted ? root.rateLabel
+                             : app.audioAsio ? qsTr("%1・変換あり").arg(root.rateLabel)
+                             : qsTr("%1・Windowsが変換").arg(root.rateLabel))
+                        .arg(app.audioChannels)
                 color: Theme.ink; font.family: app.monoFamily; font.pixelSize: Theme.px(13)
             }
             Text {
@@ -158,7 +167,11 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         text: audio.problem.length > 0 ? audio.problem
                 : !audio.asioAvailable ? qsTr("このプログラムにはASIOが入っていません。Windowsの音声（WASAPI）で出します。")
-                : app.audioAsio ? qsTr("ASIOは機器を48kHzで動かします。出力chの数は機器のドライバーに従います。")
+                : app.audioAsio ? (root.rateKnown && !root.converted
+                                   ? qsTr("ASIOは機器の今の周波数のまま動かします。機器が48kHzなので変換はしません。")
+                                   : qsTr("ASIOは機器の今の周波数のまま動かし、アプリの中の48kHzとの間を変換します（遅れは1ミリ秒未満）。周波数は機器の設定で変えます。"))
+                : root.converted ? qsTr("Windowsの音声（WASAPI）で出します。機器が%1で動いているため、48kHzからの変換はWindowsが行います。").arg(root.rateLabel)
+                : root.rateKnown ? qsTr("Windowsの音声（WASAPI）で出します。機器が48kHzなので変換はしません。")
                 : qsTr("Windowsの音声（WASAPI）で出します。機器側の周波数へはWindowsが変換します。")
         color: audio.problem.length > 0 ? Theme.lost : Theme.mute
         font.family: app.sansFamily; font.pixelSize: Theme.px(13)

@@ -22,6 +22,7 @@ add_library(backhaul_core STATIC
   preshow_check.cpp
   project_template.cpp
   quality_policy.cpp
+  rate_bridge.cpp
   record_ring.cpp
   recovery.cpp
   resampler.cpp

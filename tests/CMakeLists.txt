@@ -27,6 +27,7 @@ add_executable(core_tests
   test_preshow_check.cpp
   test_project_template.cpp
   test_quality_policy.cpp
+  test_rate_bridge.cpp
   test_recovery.cpp
   test_resampler.cpp
   test_role.cpp

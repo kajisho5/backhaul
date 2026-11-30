@@ -24,6 +24,7 @@ void testProjectTemplate();
 void testQualityPolicy();
 void testRecovery();
 void testResampler();
+void testRateBridge();
 void testRole();
 void testRouteMatrix();
 void testSdkToken();
@@ -66,6 +67,7 @@ int main() {
   testQualityPolicy();
   testRecovery();
   testResampler();
+  testRateBridge();
   testRole();
   testRouteMatrix();
   testSdkToken();

@@ -9,6 +9,7 @@
 #include <cmath>
 
 #include "app_state.h"
+#include "core/rate_bridge.h"
 #include "core/recovery.h"
 #include "file_pick.h"
 
@@ -155,9 +156,15 @@ bool AudioController::startDevice(int index) {
   stopTest();  // another device, other speakers: the operator starts the check again
   const backhaul::AudioDevice& device = devices_[static_cast<std::size_t>(index - 1)];
   std::string error;
+  rateRefused_ = false;
   if (!active()->start(device.id, &mixer_, &error)) {
     deviceIndex_ = 0;
-    problem_ = T("この機器から音を出せませんでした：%1").arg(QString::fromStdString(error));
+    const int refused = active()->refusedRate();
+    rateRefused_ = refused > 0;
+    problem_ = rateRefused_
+                   ? T("この機器から音を出せませんでした：この周波数（%1）には対応していません。機器を44.1／48／88.2／96kHzのどれかにしてください")
+                         .arg(QString::fromStdString(backhaul::rateLabel(refused)))
+                   : T("この機器から音を出せませんでした：%1").arg(QString::fromStdString(error));
     app_.audioOk_ = false;
     app_.notifyChanged();
     emit changed();
@@ -167,7 +174,7 @@ bool AudioController::startDevice(int index) {
   problem_.clear();
   app_.audioOk_ = true;
   app_.audioChannels_ = std::min(active()->channels(), backhaul::AudioMixer::kMaxChannels);
-  app_.audioSampleRate_ = backhaul::AudioMixer::kRate;
+  app_.audioSampleRate_ = active()->deviceRate();  // the device's own; inside it is always 48 kHz
   app_.notifyChanged();
   emit changed();
   if (app_.audioAsio()) {  // the ASIO inputs belong to the device that just started
@@ -684,7 +691,12 @@ void AudioController::watchDevices(bool lookNow) {
     if (app_.audioAsio()) stopMic();  // its inputs went with it; they come back with it
     deviceIndex_ = 0;
     onSpare_ = mainBack_ = false;  // the spare went too: both are looked for, the main one first
-    problem_ = T("音声の機器が止まりました。同じ機器を探しています");
+    // Its rate changed (the desk or the clock was set otherwise): opened again at the new rate.
+    const int was = app_.audioSampleRate_, now = active()->changedRate();
+    problem_ = now > 0 && was > 0 && now != was
+                   ? T("機器の周波数が変わりました（%1 → %2）。新しい周波数で開き直しています。")
+                         .arg(QString::fromStdString(backhaul::rateLabel(was)), QString::fromStdString(backhaul::rateLabel(now)))
+                   : T("音声の機器が止まりました。同じ機器を探しています");
     app_.audioOk_ = false;
     app_.notifyChanged();
     emit changed();
@@ -735,9 +747,9 @@ void AudioController::watchDevices(bool lookNow) {
         onSpare_ = spare;
         mainBack_ = false;
         if (spare) problem_ = T("予備の機器で出力しています（主の機器：%1）").arg(app_.audioDeviceName_);
-      } else {
+      } else if (!rateRefused_) {
         problem_ = before;  // there, but not ready yet: the next look tries again
-      }
+      }  // at a rate that cannot be used, that is said; it is tried again until the rate is back
       emit changed();
     }
   }
