@@ -116,6 +116,10 @@ class MeetingEvents {
   // Called on a thread of the meeting library, many times per second.
   virtual void onVideoFrame(std::uint32_t userId, const VideoFrame& frame) = 0;
   virtual void onShareFrame(std::uint32_t sourceId, const VideoFrame& frame) = 0;
+  // Where the pointer of the person sharing is on that screen (a thread of the meeting library).
+  // Only the place: no shape, nothing about it being hidden. Taken to be in the pixels of the
+  // shared picture as it arrives (not yet checked on a real meeting).
+  virtual void onShareCursor(std::uint32_t /*sourceId*/, int /*x*/, int /*y*/) {}
   // One person's voice: 16-bit samples, `frames` per channel, channel-interleaved.
   virtual void onAudio(std::uint32_t userId, const std::int16_t* samples, std::size_t frames, int sampleRate,
                        int channels) = 0;

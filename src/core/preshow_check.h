@@ -25,7 +25,7 @@ enum class CheckReason {
   // The spare sound device
   SpareReady, SpareInUse, SpareNotThere, NoSpare,
   // Monitors
-  OutputsGood, OutputMissing, NoOutputChosen,
+  OutputsGood, OutputMissing, NoOutputChosen, OutputRateDiffers,
   // Stand-in images for a dropped line
   LossImagesGood, LossImagesMissing,
   // Power
@@ -53,6 +53,7 @@ struct ShowFacts {
   bool spareChosen = false, spareThere = false, onSpare = false;
   bool inputChosen = false, inputRunning = false;
   int monitorsChosen = 0, monitorsMissing = 0;
+  int monitorsOffRate = 0;  // output monitors whose refresh rate is not the venue's (see core/display_rate.h)
   int lossImagesChosen = 0, lossImagesMissing = 0;  // slots set to show a stand-in image, and of those the ones whose file is not usable
   int power = -1;          // -1 unknown, 0 battery, 1 mains
   int notifications = -1;  // -1 unknown, 0 held back, 1 shown

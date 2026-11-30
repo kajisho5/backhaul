@@ -77,6 +77,10 @@ QString DiagnosticsController::text() const {
   if (meeting_ != nullptr) {
     line(QStringLiteral("meeting"), meeting_->statusText() + (meeting_->detail().isEmpty() ? QString() : QStringLiteral(" / ") + meeting_->detail()));
     line(QStringLiteral("line"), meeting_->line());
+    // What x and y of the sharer's pointer mean is not known yet: taken to be pixels of the
+    // shared picture as it arrives. The first position and the picture's size tell.
+    const QString pointer = meeting_->firstShareCursor();
+    line(QStringLiteral("share pointer, first position"), pointer.isEmpty() ? QStringLiteral("(none received)") : pointer);
   }
   if (audio_ != nullptr) {
     line(QStringLiteral("audio method"), app_.audioAsio() ? QStringLiteral("ASIO") : QStringLiteral("WASAPI"));

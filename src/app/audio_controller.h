@@ -213,6 +213,7 @@ class AudioController : public QObject {
     void onCaptured(const float* interleaved, std::size_t frames, int channels) override {
       feed->write(interleaved, frames, channels, firstChannel.load(std::memory_order_relaxed));
     }
+    int keptFrom() const override { return firstChannel.load(std::memory_order_relaxed); }
   };
 
   AppState& app_;
@@ -231,6 +232,7 @@ class AudioController : public QObject {
   std::vector<backhaul::AudioDevice> devices_;
   int deviceIndex_ = 0;
   QString problem_;
+  bool rateRefused_ = false;  // the last start failed because of the device's rate
   QElapsedTimer outputSought_, micSought_, lastLook_;  // since when a device is looked for; the last look
   int shownSeekSeconds_ = -1;
   qint64 outputGoneAtMs_ = -1;  // since when no output runs although one is chosen; -1: not the case

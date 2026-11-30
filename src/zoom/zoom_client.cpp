@@ -112,7 +112,9 @@ class ShareTap final : public sdk::IZoomSDKRendererDelegate {
     events_->onShareFrame(sourceId_, frame);
   }
   void onRawDataStatusChanged(RawDataStatus) override {}
-  void onShareCursorDataReceived(ZoomSDKShareCursorData) override {}
+  // The pointer of the person sharing. This tap receives one shared screen only, so the
+  // position belongs to it. x and y are passed on as they come (see MeetingEvents::onShareCursor).
+  void onShareCursorDataReceived(ZoomSDKShareCursorData info) override { events_->onShareCursor(sourceId_, info.x, info.y); }
 
  private:
   std::uint32_t sourceId_;

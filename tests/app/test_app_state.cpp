@@ -470,6 +470,47 @@ int main(int argc, char* argv[]) {
         a.removeLossImage(shareRow);
       }
     }
+    // The arrow for the sharer's pointer: off unless chosen; kept over a restart; written only
+    // when on (older files read as off); a wrong value, or one on a person slot, is refused.
+    {
+      CHECK(!a.shareCursor());
+      for (const QJsonValue& s : a.settingsJson().value(QStringLiteral("slots")).toArray())
+        CHECK(!s.toObject().contains(QStringLiteral("cursorArrow")));
+      a.setShareCursor(true);
+      CHECK(a.shareCursor());
+      AppState again;
+      CHECK(again.applySettings(a.settingsJson()));
+      CHECK(again.shareCursor());
+      a.setLocked(true);
+      a.setShareCursor(false);  // not while locked
+      CHECK(a.shareCursor());
+      a.setLocked(false);
+      a.setShareCursor(false);
+      CHECK(!a.shareCursor());
+      int shareRow = -1;
+      for (int i = 0; i < a.slotList()->rows().size(); ++i)
+        if (a.slotList()->rows()[i].situation.kind == backhaul::SlotKind::Share) shareRow = i;
+      CHECK(shareRow >= 0);
+      auto withArrow = [&a](int at, const QJsonValue& value) {
+        QJsonObject changed = a.settingsJson();
+        QJsonArray slotArray = changed.value(QStringLiteral("slots")).toArray();
+        QJsonObject one = slotArray[at].toObject();
+        one[QStringLiteral("cursorArrow")] = value;
+        slotArray[at] = one;
+        changed[QStringLiteral("slots")] = slotArray;
+        return changed;
+      };
+      if (shareRow >= 0) {
+        AppState off;
+        CHECK(off.applySettings(withArrow(shareRow, false)) && !off.shareCursor());
+        for (const QJsonValue& wrong : {QJsonValue(1), QJsonValue(QStringLiteral("true"))}) {
+          AppState refuses;
+          CHECK(!refuses.applySettings(withArrow(shareRow, wrong)));
+        }
+      }
+      AppState refuses;
+      CHECK(!refuses.applySettings(withArrow(0, true)));  // a person has no pointer to show
+    }
     // Picture delay: none unless set, ten milliseconds a step up to 500, people only; kept over a
     // restart, written only when set, and an out-of-range value in a file is refused.
     {
@@ -753,9 +794,9 @@ int main(int argc, char* argv[]) {
     QObject::connect(&a, &AppState::settingsEdited, [&edits] { ++edits; });
     auto display = [&a](int row, int role) { return a.displays()->data(a.displays()->index(row), role); };
 
-    a.setScreens({{QStringLiteral("op"), QStringLiteral("サンプルモニターA"), QStringLiteral("1920×1080・60Hz")},
-                  {QStringLiteral("out-a"), QStringLiteral("HDMI 2"), QStringLiteral("1920×1080・59.94Hz")},
-                  {QStringLiteral("out-b"), QStringLiteral("HDMI 3"), QStringLiteral("1920×1080・59.94Hz")}},
+    a.setScreens({{QStringLiteral("op"), QStringLiteral("サンプルモニターA"), QStringLiteral("1920×1080・60Hz"), {}},
+                  {QStringLiteral("out-a"), QStringLiteral("HDMI 2"), QStringLiteral("1920×1080・59.94Hz"), {}},
+                  {QStringLiteral("out-b"), QStringLiteral("HDMI 3"), QStringLiteral("1920×1080・59.94Hz"), {}}},
                  QStringLiteral("op"));
     CHECK(a.displays()->rowCount() == 3);
     CHECK(display(0, DisplayModel::IsOperatorRole).toBool());
@@ -804,15 +845,15 @@ int main(int argc, char* argv[]) {
     a.setGridMode(false);
 
     // An unplugged monitor is remembered and comes back with its slot.
-    a.setScreens({{QStringLiteral("op"), QStringLiteral("サンプルモニターA"), QString()}}, QStringLiteral("op"));
+    a.setScreens({{QStringLiteral("op"), QStringLiteral("サンプルモニターA"), QString(), {}}}, QStringLiteral("op"));
     a.outputMonitors(&chosen, &missing);
     CHECK(chosen == 2 && missing == 2);
     CHECK(slotData(a, 0, SlotModel::DisplayRole).toString().isEmpty());
     AppState b;
     CHECK(b.applySettings(a.settingsJson()));
     CHECK(b.settingsJson() == a.settingsJson());
-    b.setScreens({{QStringLiteral("out-a"), QStringLiteral("HDMI 2"), QString()},
-                  {QStringLiteral("out-b"), QStringLiteral("HDMI 3"), QString()}},
+    b.setScreens({{QStringLiteral("out-a"), QStringLiteral("HDMI 2"), QString(), {}},
+                  {QStringLiteral("out-b"), QStringLiteral("HDMI 3"), QString(), {}}},
                  QString());
     CHECK(slotData(b, 0, SlotModel::DisplayRole).toString() == QStringLiteral("HDMI 2"));
     CHECK(b.gridChoice() == 2);
@@ -831,6 +872,102 @@ int main(int argc, char* argv[]) {
     CHECK(!c.applySettings(bad));
     bad[QStringLiteral("outputs")] = QStringLiteral("nope");
     CHECK(!c.applySettings(bad));
+  }
+
+  {  // the venue's frame rate: the output monitors are compared with it
+    AppState a;
+    a.loadDefaults();
+    a.setRole(QStringLiteral("all"));
+    int edits = 0;
+    QObject::connect(&a, &AppState::settingsEdited, [&edits] { ++edits; });
+    auto rateState = [&a](int row) { return a.displays()->data(a.displays()->index(row), DisplayModel::RateStateRole).toString(); };
+    auto rough = [&a](int row) { return a.displays()->data(a.displays()->index(row), DisplayModel::RateRoughRole).toBool(); };
+    const backhaul::RefreshRate ntsc = backhaul::exactRate(60000, 1001), sixty = backhaul::exactRate(60, 1);
+    a.setScreens({{QStringLiteral("op"), QStringLiteral("サンプルモニターA"), QString(), sixty},
+                  {QStringLiteral("out-a"), QStringLiteral("HDMI 2"), QString(), ntsc},
+                  {QStringLiteral("out-b"), QStringLiteral("HDMI 3"), QString(), sixty},
+                  {QStringLiteral("out-c"), QStringLiteral("HDMI 4"), QString(), sixty},
+                  {QStringLiteral("out-d"), QStringLiteral("HDMI 5"), QString(), backhaul::approximateRate(60)},
+                  {QStringLiteral("out-e"), QStringLiteral("HDMI 6"), QString(), backhaul::RefreshRate{}}},
+                 QStringLiteral("op"));
+    for (int i = 1; i <= 5; ++i) {
+      if (i != 3) a.setDisplayChoice(i, i);  // HDMI 4 shows nothing
+    }
+    edits = 0;
+
+    // Not chosen (the start): nothing is said about any monitor.
+    CHECK(a.venueRate() == backhaul::VenueRate::Any && a.venueRateChoice() == 0);
+    for (int i = 0; i < 6; ++i) CHECK(rateState(i).isEmpty() && !rough(i));
+    CHECK(a.offRateNames().isEmpty() && a.outputsOffRate() == 0 && !a.roughRates());
+    CHECK(!a.settingsJson().contains(QStringLiteral("venueRate")));
+
+    a.setVenueRateChoice(1);  // 59.94Hz
+    CHECK(edits == 1 && a.venueRateText() == QStringLiteral("59.94"));
+    CHECK(rateState(0).isEmpty());                    // the operator's monitor: nothing
+    CHECK(rateState(1) == QStringLiteral("same"));     // 60000/1001
+    CHECK(rateState(2) == QStringLiteral("differs"));  // 60.00
+    CHECK(rateState(3) == QStringLiteral("unused"));   // shows nothing
+    CHECK(rateState(4) == QStringLiteral("unknown") && rough(4));  // a rounded 60 cannot tell
+    CHECK(rateState(5) == QStringLiteral("unknown") && !rough(5));  // not read at all
+    CHECK(a.offRateNames() == QStringList{QStringLiteral("HDMI 3")});
+    CHECK(a.offRateHz() == QStringList{QStringLiteral("60")});
+    CHECK(a.outputsOffRate() == 1 && a.roughRates());
+
+    a.setVenueRateChoice(2);  // 60.00Hz: the other way round
+    CHECK(a.venueRateText() == QStringLiteral("60.00"));
+    CHECK(rateState(1) == QStringLiteral("differs") && rateState(2) == QStringLiteral("same"));
+    CHECK(a.offRateHz() == QStringList{QStringLiteral("59.94")});
+    a.setVenueRateChoice(3);  // 50Hz: every one that was read differs, the rounded one too
+    CHECK(a.outputsOffRate() == 3 && rateState(4) == QStringLiteral("differs"));
+    CHECK(a.offRateNames() == (QStringList{QStringLiteral("HDMI 2"), QStringLiteral("HDMI 3"), QStringLiteral("HDMI 5")}));
+
+    // The 2×2 grid's monitor is checked too, even when it shows no slot of its own.
+    a.setVenueRateChoice(1);
+    a.setGridChoice(3);  // the third output monitor: HDMI 4
+    CHECK(rateState(3) == QStringLiteral("differs") && a.outputsOffRate() == 2);
+    a.setGridChoice(0);
+    CHECK(rateState(3) == QStringLiteral("unused"));
+
+    // A monitor whose rate changes in Windows: the marks follow the new list.
+    a.setScreens({{QStringLiteral("op"), QStringLiteral("サンプルモニターA"), QString(), sixty},
+                  {QStringLiteral("out-a"), QStringLiteral("HDMI 2"), QString(), ntsc},
+                  {QStringLiteral("out-b"), QStringLiteral("HDMI 3"), QString(), ntsc}},
+                 QStringLiteral("op"));
+    CHECK(rateState(2) == QStringLiteral("same") && a.outputsOffRate() == 0);
+
+    // Wrong choices and the show lock change nothing.
+    edits = 0;
+    a.setVenueRateChoice(4);
+    a.setVenueRateChoice(-1);
+    a.setVenueRateChoice(1);  // unchanged
+    a.setLocked(true);
+    a.setVenueRateChoice(3);
+    CHECK(a.venueRateChoice() == 1 && edits == 0);
+    a.setLocked(false);
+
+    // Kept in the settings and in projects; older files mean "not chosen".
+    CHECK(a.settingsJson().value(QStringLiteral("venueRate")).toString() == QStringLiteral("59.94"));
+    for (const int choice : {1, 2, 3}) {
+      a.setVenueRateChoice(choice);
+      AppState b;
+      CHECK(b.applySettings(a.settingsJson()) && b.venueRateChoice() == choice);
+    }
+    {
+      QJsonObject old = a.settingsJson();
+      old.remove(QStringLiteral("venueRate"));
+      AppState b;
+      b.setVenueRateChoice(2);
+      CHECK(b.applySettings(old) && b.venueRate() == backhaul::VenueRate::Any);
+    }
+    for (const QJsonValue& wrong : {QJsonValue(QStringLiteral("25")), QJsonValue(59.94), QJsonValue(true)}) {
+      QJsonObject bad = a.settingsJson();
+      bad[QStringLiteral("venueRate")] = wrong;
+      AppState b;
+      b.loadDefaults();
+      CHECK(!b.applySettings(bad) && b.venueRate() == backhaul::VenueRate::Any);
+    }
+    a.loadDefaults();
+    CHECK(a.venueRate() == backhaul::VenueRate::Any);
   }
 
 
@@ -860,9 +997,9 @@ int main(int argc, char* argv[]) {
     CHECK(a.roleRow() == 0);
 
     // The role's one picture goes to one monitor; the operator's own monitor is never offered.
-    a.setScreens({{QStringLiteral("op"), QStringLiteral("サンプルモニターA"), QString()},
-                  {QStringLiteral("out-a"), QStringLiteral("HDMI 2"), QString()},
-                  {QStringLiteral("out-b"), QStringLiteral("HDMI 3"), QString()}},
+    a.setScreens({{QStringLiteral("op"), QStringLiteral("サンプルモニターA"), QString(), {}},
+                  {QStringLiteral("out-a"), QStringLiteral("HDMI 2"), QString(), {}},
+                  {QStringLiteral("out-b"), QStringLiteral("HDMI 3"), QString(), {}}},
                  QStringLiteral("op"));
     CHECK(a.gridChoices().size() == 3 && a.roleOutputChoice() == 0);
     a.setRoleOutputChoice(2);
@@ -879,7 +1016,7 @@ int main(int argc, char* argv[]) {
     AppState b;
     CHECK(b.applySettings(a.settingsJson()));
     CHECK(b.role() == QStringLiteral("twoshot") && !b.twoShotFill() && b.twoShotSolo() && b.twoShotLeft() == 1);
-    b.setScreens({{QStringLiteral("out-b"), QStringLiteral("HDMI 3"), QString()}}, QString());
+    b.setScreens({{QStringLiteral("out-b"), QStringLiteral("HDMI 3"), QString(), {}}}, QString());
     CHECK(b.roleOutputChoice() == 1);
 
     // The slide PC sends the slide slot to that same monitor.
@@ -1038,7 +1175,7 @@ int main(int argc, char* argv[]) {
 
     // The monitor table is written in C++: it follows a language switch once it is retranslated.
     AppState shown;
-    shown.setScreens({{QStringLiteral("a"), QStringLiteral("Sample Monitor A"), QStringLiteral("1920×1080")}}, QStringLiteral("a"));
+    shown.setScreens({{QStringLiteral("a"), QStringLiteral("Sample Monitor A"), QStringLiteral("1920×1080"), {}}}, QStringLiteral("a"));
     const QModelIndex operatorRow = shown.displays()->index(0);
     QCoreApplication::installTranslator(&english);
     shown.retranslateTexts();

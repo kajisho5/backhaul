@@ -67,14 +67,20 @@ void loadDemo(AppState& app) {
 
   // Made-up monitors, so the pictures do not depend on the PC they are taken on.
   QVector<AppState::ScreenInfo> screens;
-  screens.push_back({QStringLiteral("demo-1"), T("サンプルモニターA"), QStringLiteral("1920×1080・60Hz")});
+  // HDMI 5 runs at 60.00Hz among 59.94Hz ones, so that the check of the venue's rate has
+  // something to point at.
+  const backhaul::RefreshRate ntsc = backhaul::exactRate(60000, 1001), sixty = backhaul::exactRate(60, 1);
+  screens.push_back({QStringLiteral("demo-1"), T("サンプルモニターA"), QStringLiteral("1920×1080・60Hz"), sixty});
   for (int i = 2; i <= 6; ++i) {
-    screens.push_back({QStringLiteral("demo-%1").arg(i), QStringLiteral("HDMI %1").arg(i), QStringLiteral("1920×1080・59.94Hz")});
+    const bool off = i == 5;
+    screens.push_back({QStringLiteral("demo-%1").arg(i), QStringLiteral("HDMI %1").arg(i),
+                       off ? QStringLiteral("1920×1080・60Hz") : QStringLiteral("1920×1080・59.94Hz"), off ? sixty : ntsc});
   }
-  screens.push_back({QStringLiteral("demo-7"), QStringLiteral("HDMI 7"), QStringLiteral("3840×2160・60Hz")});
+  screens.push_back({QStringLiteral("demo-7"), QStringLiteral("HDMI 7"), QStringLiteral("3840×2160・60Hz"), sixty});
   app.setScreens(screens, QStringLiteral("demo-1"));
   for (int i = 0; i < 5; ++i) app.setDisplayChoice(i + 1, i + 1);
   app.setGridChoice(1);
+  app.setVenueRateChoice(1);  // 59.94Hz
 
   QVector<ParticipantRow> people;
   auto person = [&people](const QString& name, int slot, const QString& role = QString(), bool self = false) {

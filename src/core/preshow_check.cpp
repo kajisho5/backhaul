@@ -66,6 +66,8 @@ std::vector<CheckItem> checkBeforeShow(const ShowFacts& f) {
       out.push_back({CheckId::VideoOutputs, Bad, OutputMissing});
     } else if (f.monitorsChosen == 0) {
       out.push_back({CheckId::VideoOutputs, Warn, NoOutputChosen});
+    } else if (f.monitorsOffRate > 0) {
+      out.push_back({CheckId::VideoOutputs, Warn, OutputRateDiffers});  // the pictures still go out
     } else {
       out.push_back({CheckId::VideoOutputs, Ok, OutputsGood});
     }

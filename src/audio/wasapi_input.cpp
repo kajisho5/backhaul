@@ -87,6 +87,7 @@ class WasapiInput final : public AudioInput {
 
   bool running() const override { return running_; }
   int channels() const override { return channels_; }
+  int deviceRate() const override { return running_ ? rate_.load() : 0; }
 
  private:
   void run(const std::string& deviceId, AudioSink* sink, std::promise<std::string>& ready) {
@@ -97,6 +98,7 @@ class WasapiInput final : public AudioInput {
     Com<IAudioCaptureClient> capture;
     HANDLE wake = nullptr;
     int channels = 0;
+    int rate = 0;
 
     const std::string problem = [&]() -> std::string {
       HRESULT r = CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator),
@@ -111,6 +113,7 @@ class WasapiInput final : public AudioInput {
       r = client->GetMixFormat(&mix);
       if (FAILED(r) || mix == nullptr) return hr("device format", r);
       channels = mix->nChannels;
+      rate = static_cast<int>(mix->nSamplesPerSec);  // what the device runs at; Windows converts to and from it
       DWORD channelMask = 0;
       if (mix->wFormatTag == WAVE_FORMAT_EXTENSIBLE && mix->cbSize >= 22) {
         channelMask = reinterpret_cast<WAVEFORMATEXTENSIBLE*>(mix)->dwChannelMask;
@@ -151,6 +154,7 @@ class WasapiInput final : public AudioInput {
       return;
     }
     channels_ = channels;
+    rate_ = rate;
     running_ = true;
     ready.set_value({});
 
@@ -195,6 +199,7 @@ class WasapiInput final : public AudioInput {
   std::atomic<bool> stopRequested_{false};
   std::atomic<bool> running_{false};
   std::atomic<int> channels_{0};
+  std::atomic<int> rate_{0};
 };
 
 }  // namespace

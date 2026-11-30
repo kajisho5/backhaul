@@ -5,7 +5,9 @@ add_library(backhaul_core STATIC
   auto_level.cpp
   channel_profile.cpp
   colour_adjust.cpp
+  cursor_place.cpp
   delay_line.cpp
+  display_rate.cpp
   effect_chain.cpp
   line_quality.cpp
   look.cpp
@@ -20,6 +22,7 @@ add_library(backhaul_core STATIC
   preshow_check.cpp
   project_template.cpp
   quality_policy.cpp
+  rate_bridge.cpp
   record_ring.cpp
   recovery.cpp
   resampler.cpp

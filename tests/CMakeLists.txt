@@ -7,7 +7,9 @@ add_executable(core_tests
   test_auto_level.cpp
   test_channel_profile.cpp
   test_colour_adjust.cpp
+  test_cursor_place.cpp
   test_delay_line.cpp
+  test_display_rate.cpp
   test_effect_chain.cpp
   test_line_quality.cpp
   test_look.cpp
@@ -25,6 +27,7 @@ add_executable(core_tests
   test_preshow_check.cpp
   test_project_template.cpp
   test_quality_policy.cpp
+  test_rate_bridge.cpp
   test_recovery.cpp
   test_resampler.cpp
   test_role.cpp

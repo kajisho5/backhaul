@@ -1,6 +1,9 @@
 // AudioOutput on Steinberg ASIO, including the driver's inputs. Built only when the ASIO SDK is given to the build
 // (BACKHAUL_ASIO_SDK_DIR); the SDK itself is not part of this repository.
 // The driver runs on a thread of its own with a message loop, as ASIO drivers expect.
+// The device keeps the rate it was set to (by its panel, the desk or the house clock);
+// RateBridge converts between it and the application's 48 kHz. When the rate changes while
+// it runs, the output stops, and the application opens the same device again at the new rate.
 #include <windows.h>
 
 #include <objbase.h>
@@ -9,6 +12,7 @@
 #include <cstdint>
 #include <cstring>
 #include <future>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -21,6 +25,7 @@
 
 #include "audio/audio_output.h"
 #include "core/audio_mixer.h"
+#include "core/rate_bridge.h"
 
 extern AsioDrivers* asioDrivers;
 bool loadAsioDriver(char* name);
@@ -65,6 +70,9 @@ class AsioOutput final : public AudioOutput {
       return false;
     }
     stopRequested_ = false;
+    resetRequested_ = false;
+    changedRate_ = -1;
+    refusedRate_ = 0;
     std::promise<std::string> ready;
     std::future<std::string> result = ready.get_future();
     thread_ = std::thread([this, deviceId, mixer, &ready] { run(deviceId, mixer, ready); });
@@ -86,12 +94,16 @@ class AsioOutput final : public AudioOutput {
     running_ = false;
     channels_ = 0;
     inputChannels_ = 0;
+    changedRate_ = -1;  // stopped on purpose: whatever happened before is over
   }
 
   bool running() const override { return running_; }
   int channels() const override { return channels_; }
   int inputChannels() const override { return inputChannels_; }
   void setInputSink(AudioSink* sink) override { sink_.store(sink, std::memory_order_release); }
+  int deviceRate() const override { return running_ ? rate_.load() : 0; }
+  int changedRate() const override { return changedRate_; }
+  int refusedRate() const override { return refusedRate_; }
 
  private:
   // Driver names are in the system's legacy code page.
@@ -208,8 +220,10 @@ class AsioOutput final : public AudioOutput {
   }
 
   void process(long index) {
-    if (mixer_ == nullptr || index < 0 || index > 1) return;
-    mixer_->render(block_.data(), static_cast<std::size_t>(bufferFrames_), outputs_);
+    if (mixer_ == nullptr || index < 0 || index > 1 || !out_) return;
+    const std::size_t frames = static_cast<std::size_t>(bufferFrames_);
+    // At 48 kHz the mixer writes straight into the block; otherwise it is converted.
+    out_->fill(block_.data(), frames, [this](float* mixed, std::size_t count) { mixer_->render(mixed, count, outputs_); });
     for (int c = 0; c < outputs_; ++c) {
       void* target = buffers_[static_cast<std::size_t>(c)].buffers[index];
       if (target != nullptr) writeChannel(block_.data(), c, outputs_, bufferFrames_, target, types_[static_cast<std::size_t>(c)]);
@@ -223,7 +237,13 @@ class AsioOutput final : public AudioOutput {
         const void* source = buffers_[at].buffers[index];
         if (source != nullptr) readChannel(source, types_[at], bufferFrames_, inBlock_.data(), c, inputs_);
       }
-      sink->onCaptured(inBlock_.data(), static_cast<std::size_t>(bufferFrames_), inputs_);
+      if (in_ && in_->converts()) {
+        // Only the pair the sink keeps is converted; the others stay silent.
+        const std::size_t got = in_->convert(inBlock_.data(), frames, sink->keptFrom(), in48_.data());
+        if (got > 0) sink->onCaptured(in48_.data(), got, inputs_);
+      } else {
+        sink->onCaptured(inBlock_.data(), frames, inputs_);
+      }
     }
   }
 
@@ -235,7 +255,17 @@ class AsioOutput final : public AudioOutput {
     onBufferSwitch(index, direct);
     return time;
   }
-  static void onSampleRateChanged(ASIOSampleRate) {}
+  // The driver says its rate changed (0: it lost its clock). Going on would play at the
+  // wrong speed: stop, and say why.
+  static void onSampleRateChanged(ASIOSampleRate rate) {
+    AsioOutput* self = g_running.load(std::memory_order_acquire);
+    if (self == nullptr) return;
+    const int hz = deviceRateHz(rate);
+    if (hz == self->rate_.load()) return;
+    self->changedRate_ = hz;
+    self->stopRequested_ = true;
+    PostThreadMessageW(self->threadId_, WM_NULL, 0, 0);
+  }
   static long onMessage(long selector, long value, void*, double*) {
     switch (selector) {
       case kAsioSelectorSupported:
@@ -247,6 +277,7 @@ class AsioOutput final : public AudioOutput {
         // the application notices and asks the operator to choose the device again.
         AsioOutput* self = g_running.load(std::memory_order_acquire);
         if (self != nullptr) {
+          self->resetRequested_ = true;
           self->stopRequested_ = true;
           PostThreadMessageW(self->threadId_, WM_NULL, 0, 0);
         }
@@ -284,11 +315,18 @@ class AsioOutput final : public AudioOutput {
       outputs_ = static_cast<int>(outputs > kMaxOutputs ? kMaxOutputs : outputs);
       inputs_ = static_cast<int>(inputs < 0 ? 0 : (inputs > kMaxInputs ? kMaxInputs : inputs));
 
+      // The device's rate is left as it is: switching it could stop the sound of the
+      // other equipment on the same desk or clock.
       ASIOSampleRate rate = 0.0;
-      if (ASIOGetSampleRate(&rate) != ASE_OK || rate != static_cast<double>(AudioMixer::kRate)) {
-        r = ASIOSetSampleRate(static_cast<double>(AudioMixer::kRate));
-        if (r != ASE_OK) return "the device is not set to 48 kHz and could not be switched";
+      r = ASIOGetSampleRate(&rate);
+      if (r != ASE_OK) return asioError("sample rate", r);
+      const int hz = deviceRateHz(rate);
+      if (hz == 0) return "the device reports no sample rate";
+      if (!rateSupported(hz)) {
+        refusedRate_ = hz;
+        return "the device runs at " + rateLabel(hz) + ", which is not supported (44.1, 48, 88.2 or 96 kHz)";
       }
+      rate_ = hz;
 
       long minSize = 0, maxSize = 0, preferred = 0, granularity = 0;
       r = ASIOGetBufferSize(&minSize, &maxSize, &preferred, &granularity);
@@ -325,6 +363,11 @@ class AsioOutput final : public AudioOutput {
       }
       inBlock_.assign(static_cast<std::size_t>(bufferFrames_) * static_cast<std::size_t>(inputs_), 0.0f);
       block_.assign(static_cast<std::size_t>(bufferFrames_) * static_cast<std::size_t>(outputs_), 0.0f);
+      out_.emplace(hz, outputs_, static_cast<std::size_t>(bufferFrames_));
+      if (inputs_ > 0) {
+        in_.emplace(hz, inputs_, static_cast<std::size_t>(bufferFrames_));
+        in48_.assign(in_->maxOutputFrames() * static_cast<std::size_t>(inputs_), 0.0f);
+      }
       outputReady_ = ASIOOutputReady() == ASE_OK;
       mixer_ = mixer;
       g_running.store(this, std::memory_order_release);
@@ -349,11 +392,21 @@ class AsioOutput final : public AudioOutput {
 
     if (started) ASIOStop();
     g_running.store(nullptr, std::memory_order_release);
+    // Some drivers only ask to be set up again when their rate changed: see whether it did.
+    if (started && resetRequested_ && changedRate_ == -1) {
+      ASIOSampleRate now = 0.0;
+      if (ASIOGetSampleRate(&now) == ASE_OK) {
+        const int hz = deviceRateHz(now);
+        if (hz != rate_.load()) changedRate_ = hz;
+      }
+    }
     mixer_ = nullptr;
     if (haveBuffers) ASIODisposeBuffers();
     if (initialised) ASIOExit();
     if (loaded && asioDrivers != nullptr) asioDrivers->removeCurrentDriver();
     if (com) CoUninitialize();
+    out_.reset();
+    in_.reset();
     running_ = false;
     inputChannels_ = 0;
     if (!problem.empty()) ready.set_value(problem);
@@ -362,7 +415,11 @@ class AsioOutput final : public AudioOutput {
   std::thread thread_;
   DWORD threadId_ = 0;
   std::atomic<bool> stopRequested_{false};
+  std::atomic<bool> resetRequested_{false};
   std::atomic<bool> running_{false};
+  std::atomic<int> rate_{0};           // the device's rate, read when it was opened
+  std::atomic<int> changedRate_{-1};   // see changedRate()
+  std::atomic<int> refusedRate_{0};
   std::atomic<int> channels_{0};
   std::atomic<int> inputChannels_{0};
   std::atomic<AudioSink*> sink_{nullptr};
@@ -377,6 +434,9 @@ class AsioOutput final : public AudioOutput {
   std::vector<ASIOSampleType> types_;
   std::vector<float> block_;
   std::vector<float> inBlock_;
+  std::optional<RateBridgeOut> out_;
+  std::optional<RateBridgeIn> in_;
+  std::vector<float> in48_;  // the inputs at 48 kHz, when they are converted
   ASIOCallbacks callbacks_{};
 };
 

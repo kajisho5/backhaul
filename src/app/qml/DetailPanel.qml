@@ -245,6 +245,13 @@ Item {
                     current: one.isShare ? (one.freezeOnLoss ? 0 : 1) : one.lossPolicy
                     onPicked: (index) => { if (one.isShare) app.setFreezeOnLoss(one.index, index === 0); else app.setLossPolicy(one.index, index) }
                 }
+                // The sharer's pointer over the slide, as in the slide role.
+                ShareCursorChoice {
+                    visible: one.isShare
+                    Layout.fillWidth: true
+                    Layout.topMargin: 8
+                    textSize: 13
+                }
                 // The stand-in image: what was chosen, whether it can be shown, and where to change it.
                 RowLayout {
                     visible: !one.isShare && one.lossPolicy === 2

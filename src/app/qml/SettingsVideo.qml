@@ -11,6 +11,96 @@ ColumnLayout {
 
     Text { text: qsTr("映像出力"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(22); font.bold: true; Layout.bottomMargin: 20 }
 
+    // The venue's frame rate. The monitors are compared with it; their rate is changed in
+    // the Windows settings, never from here.
+    readonly property var venueRates: ["", "59.94", "60.00", "50"]
+    readonly property string venueHz: venueRates[Math.max(0, Math.min(3, app.venueRate))]
+    ColumnLayout {
+        Layout.fillWidth: true
+        Layout.maximumWidth: root.tableWidth
+        spacing: 6
+        Text { text: qsTr("会場の方式"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(15); font.bold: true }
+        Text {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: qsTr("会場の機材（スイッチャー・スケーラー）の方式を選ぶと、出力に使うモニターの周期（リフレッシュレート）が合っているかを確かめます。周期はWindowsの画面設定で変えます。このアプリからは変えません。")
+            color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: 8
+            spacing: 16
+            ChoiceBar {
+                Accessible.name: qsTr("会場の方式")
+                options: [qsTr("指定しない"), "59.94Hz", "60.00Hz", "50Hz"]
+                current: app.venueRate
+                enabled: !app.locked
+                onPicked: (index) => app.venueRate = index
+            }
+            Item { Layout.fillWidth: true }
+            PlainButton {
+                text: qsTr("Windowsの画面設定を開く")
+                textSize: 13
+                implicitHeight: 40
+                color: Theme.control
+                enabled: app.canOpenDisplaySettings
+                onClicked: app.openDisplaySettings()
+            }
+        }
+        Text {
+            visible: app.venueRate > 0
+            Layout.fillWidth: true
+            Layout.topMargin: 4
+            wrapMode: Text.WordWrap
+            text: qsTr("変え方：スタート → 設定 → システム → ディスプレイ → 詳細表示 → 「リフレッシュ レートの選択」で %1Hz を選ぶ").arg(root.venueHz)
+            color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
+        }
+        Text {
+            visible: app.venueRate > 0 && app.roughRates
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: qsTr("周期を正確に読めないモニターがあります（おおよその値で比べています）。Windowsの画面設定で確かめてください。")
+            color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
+        }
+        Rectangle {
+            visible: app.venueRate > 0 && app.offRateNames.length > 0
+            Layout.fillWidth: true
+            Layout.topMargin: 6
+            implicitHeight: offRateLine.implicitHeight + 20
+            radius: 2
+            color: Theme.highContrast ? Theme.bg : Qt.tint(Theme.panel, Qt.rgba(1, 0.78, 0.24, 0.08))
+            border.width: Theme.highContrast ? 1 : 0
+            border.color: Theme.muted
+            RowLayout {
+                id: offRateLine
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                spacing: 14
+                Text {
+                    Layout.alignment: Qt.AlignTop
+                    text: qsTr("会場と違うモニターが%1台あります").arg(app.offRateNames.length)
+                    color: Theme.muted; font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
+                }
+                Text {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: {
+                        const parts = []
+                        for (let i = 0; i < app.offRateNames.length; ++i)
+                            parts.push(qsTr("%1 は %2Hz").arg(app.offRateNames[i]).arg(app.offRateHz[i]))
+                        return qsTr("%1 です。会場の機材でコマ落ち・止まりが出ることがあります。").arg(parts.join(qsTr("、")))
+                    }
+                    color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
+                }
+            }
+        }
+    }
+
+    Rectangle { Layout.fillWidth: true; Layout.maximumWidth: root.tableWidth; Layout.topMargin: 22; Layout.bottomMargin: 22; implicitHeight: 1; color: Theme.line }
+
     RowLayout {
         Layout.fillWidth: true
         Layout.maximumWidth: root.tableWidth
@@ -65,6 +155,8 @@ ColumnLayout {
             required property bool isOperator
             required property int slot
             required property string slotText
+            required property string rateState
+            required property bool rateRough
             Layout.fillWidth: true
             Layout.maximumWidth: root.tableWidth
             Layout.bottomMargin: 10
@@ -86,7 +178,25 @@ ColumnLayout {
                     text: line.title
                     color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: true
                 }
-                Text { text: line.mode; color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(12) }
+                // The mark goes under the mode when there is no room beside it.
+                Flow {
+                    id: modeLine
+                    Layout.fillWidth: true
+                    spacing: 12
+                    Text { text: line.mode; color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(12) }
+                    // Against the venue's rate; nothing for the operator's monitor or when no rate is chosen.
+                    Text {
+                        width: Math.min(implicitWidth, modeLine.width)
+                        wrapMode: Text.WordWrap
+                        visible: line.rateState.length > 0
+                        text: line.rateState === "same" ? (line.rateRough ? qsTr("● 会場と同じ（おおよその値）") : qsTr("● 会場と同じ"))
+                              : line.rateState === "differs" ? qsTr("▲ 会場は%1Hz").arg(root.venueHz)
+                              : line.rateState === "unknown" ? qsTr("周期を確かめられません")
+                              : qsTr("出力に使っていないため確かめません")
+                        color: line.rateState === "same" ? Theme.ok : line.rateState === "differs" ? Theme.muted : Theme.mute
+                        font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: line.rateState === "same" || line.rateState === "differs"
+                    }
+                }
             }
             Item {
                 Layout.preferredWidth: 320
@@ -129,8 +239,11 @@ ColumnLayout {
                     onPicked: (index) => app.setDisplayChoice(line.index, index)
                 }
             }
+            // Wide enough for the longest of its words at the chosen text size (a fixed width ran into the choice at "xlarge").
+            TextMetrics { id: assigned; font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true; text: qsTr("割り当て済み") }
+            TextMetrics { id: outputting; font: assigned.font; text: qsTr("出力中") }
             Text {
-                Layout.preferredWidth: 72
+                Layout.preferredWidth: Math.max(72, Math.ceil(Math.max(assigned.advanceWidth, outputting.advanceWidth)) + 4)
                 horizontalAlignment: Text.AlignRight
                 text: line.isOperator ? "—" : (line.slot >= 0 ? (app.demo ? qsTr("割り当て済み") : qsTr("出力中")) : qsTr("黒"))
                 color: line.slot >= 0 && !line.isOperator && !app.demo ? Theme.ok : Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true

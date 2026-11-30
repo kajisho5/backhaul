@@ -1,5 +1,7 @@
 #include <QCommandLineParser>
 #include "dictionary_translator.h"
+
+#include <cmath>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
@@ -19,6 +21,7 @@
 #include "app_state.h"
 #include "audio_controller.h"
 #include "check_controller.h"
+#include "cursor_item.h"
 #include "demo_source.h"
 #include "file_pick.h"
 #include "frame_item.h"
@@ -38,6 +41,7 @@
 #include "system_facts.h"
 #include "update/updater.h"
 #include "update_controller.h"
+#include "video/display_rates.h"
 #include "watchdog.h"
 
 int main(int argc, char* argv[]) {
@@ -88,6 +92,10 @@ int main(int argc, char* argv[]) {
                                         QStringLiteral("For pictures: slot 1 has lost its line and shows this picture file as its stand-in image."),
                                         QStringLiteral("file"));
   args.addOption(lossImageOpt);
+  const QCommandLineOption cursorOpt(QStringLiteral("share-cursor-sample"),
+                                     QStringLiteral("For pictures: the slide shows this picture file, with the arrow for the sharer's pointer on and moving a little."),
+                                     QStringLiteral("file"));
+  args.addOption(cursorOpt);
   const QCommandLineOption oscOpt(QStringLiteral("osc-sample"), QStringLiteral("For pictures: switch OSC remote control on with sample settings."));
   args.addOption(oscOpt);
   const QCommandLineOption roleOpt(QStringLiteral("role"),
@@ -162,8 +170,32 @@ int main(int argc, char* argv[]) {
   FrameStore frames;
   FrameItem::setStore(&frames);
   qmlRegisterType<FrameItem>("Backhaul.Video", 1, 0, "FrameItem");
+  CursorItem::setStore(&frames);
+  qmlRegisterType<CursorItem>("Backhaul.Video", 1, 0, "CursorItem");
   MeetingController meeting(state, frames, demo ? nullptr : backhaul::makeMeetingClient(),
                             demo ? nullptr : makeCredentialStore());
+  // For pictures: a made-up slide with a pointer moving over it, as a share would bring it.
+  QTimer demoPointer;
+  if (demo && args.isSet(cursorOpt)) {
+    const QImage slide(args.value(cursorOpt));
+    const int row = state.shareRow();
+    if (slide.isNull() || row < 0) {
+      std::fprintf(stderr, "--share-cursor-sample: could not read %s\n", qPrintable(args.value(cursorOpt)));
+      return 5;
+    }
+    frames.put(row, slide.convertToFormat(QImage::Format_RGB32));
+    state.setShareCursor(true);
+    int step = 0;
+    auto move = [&frames, row, slide, step]() mutable {
+      // A small made-up circle near the right of the tallest bar of the sample picture.
+      const double a = static_cast<double>(step++) * 0.35;
+      frames.putCursor(row, static_cast<int>(slide.width() * 0.645 + 6.0 * std::cos(a)),
+                       static_cast<int>(slide.height() * 0.30 + 6.0 * std::sin(a)));
+    };
+    move();
+    QObject::connect(&demoPointer, &QTimer::timeout, &demoPointer, move);
+    demoPointer.start(200);
+  }
 
   // Licence and Zoom sign-in. BACKHAUL_GATE_URL points a test set-up at another server.
   const QString gateUrl = qEnvironmentVariable("BACKHAUL_GATE_URL", QStringLiteral(BACKHAUL_GATE_URL));
@@ -289,6 +321,8 @@ int main(int argc, char* argv[]) {
     auto publishScreens = [&state, window] {
       QVector<AppState::ScreenInfo> list;
       const auto screens = QGuiApplication::screens();
+      // Windows keeps each output's rate as a fraction; the window system gives a rounded figure.
+      const std::vector<backhaul::DisplayRate> exact = backhaul::readDisplayRates();
       for (const QScreen* s : screens) {
         const int number = static_cast<int>(list.size()) + 1;
         // Some systems give no name; the position in the list is then the only handle.
@@ -297,16 +331,29 @@ int main(int argc, char* argv[]) {
         if (title.startsWith(QStringLiteral("\\\\.\\"))) title.remove(0, 4);  // "\\.\DISPLAY2" -> "DISPLAY2"
         if (!s->model().isEmpty() && s->model() != s->name()) title += QStringLiteral("（%1）").arg(s->model());
         const QSize pixels = s->size() * s->devicePixelRatio();
+        backhaul::RefreshRate rate = backhaul::approximateRate(s->refreshRate());
+        for (const backhaul::DisplayRate& d : exact) {
+          if (!s->name().isEmpty() && QString::fromStdWString(d.name) == s->name()) {
+            const backhaul::RefreshRate read = backhaul::exactRate(d.numerator, d.denominator);
+            if (backhaul::known(read)) rate = read;
+          }
+        }
         const QString mode = QStringLiteral("%1×%2・%3Hz")
                                  .arg(pixels.width())
                                  .arg(pixels.height())
-                                 .arg(QString::number(s->refreshRate(), 'g', 4));
-        list.push_back({key, title, mode});
+                                 .arg(QString::number(backhaul::known(rate) ? rate.hz : s->refreshRate(), 'g', 4));
+        list.push_back({key, title, mode, rate});
       }
       const int own = window->screen() != nullptr ? static_cast<int>(screens.indexOf(window->screen())) : -1;
       state.setScreens(list, own >= 0 ? list[own].key : QString());
     };
     publishScreens();
+    // Someone may change a monitor's rate in the Windows settings while the program runs.
+    const auto watchRate = [window, publishScreens](QScreen* s) {
+      QObject::connect(s, &QScreen::refreshRateChanged, window, publishScreens);
+    };
+    for (QScreen* s : QGuiApplication::screens()) watchRate(s);
+    QObject::connect(&qtApp, &QGuiApplication::screenAdded, window, watchRate);
     QObject::connect(&qtApp, &QGuiApplication::screenAdded, window, publishScreens);
     QObject::connect(&qtApp, &QGuiApplication::screenRemoved, window, publishScreens);
     QObject::connect(window, &QWindow::screenChanged, window, publishScreens);

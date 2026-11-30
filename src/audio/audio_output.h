@@ -22,6 +22,10 @@ class AudioSink {
  public:
   virtual ~AudioSink() = default;
   virtual void onCaptured(const float* interleaved, std::size_t frames, int channels) = 0;
+  // The first of the (at most two) channels this sink keeps, 0-based; any thread may ask.
+  // A device that runs at another rate than 48 kHz converts only those two; the other
+  // channels of the block it delivers are then silent.
+  virtual int keptFrom() const { return 0; }
 };
 
 class AudioOutput {
@@ -35,6 +39,15 @@ class AudioOutput {
   // False after stop(), and also when the device went away by itself.
   virtual bool running() const = 0;
   virtual int channels() const = 0;  // of the running device, 0 when stopped
+  // The rate (Hz) the running device itself works at, 0 when stopped. The application works
+  // at 48 kHz inside; ASIO converts at its own door, with WASAPI Windows does it.
+  virtual int deviceRate() const { return 0; }
+  // When the device stopped by itself because its rate changed: the new rate (Hz), or 0
+  // when it lost its clock. -1 otherwise. A new start() clears it.
+  virtual int changedRate() const { return -1; }
+  // After a start() that failed because the device runs at a rate this program does not
+  // work with: that rate (Hz). 0 otherwise.
+  virtual int refusedRate() const { return 0; }
 
   // Drivers that play and record on one device (ASIO): how many input channels the
   // running device has, and where their sound goes. All input channels are delivered
@@ -53,6 +66,8 @@ class AudioInput {
   virtual void stop() = 0;
   virtual bool running() const = 0;
   virtual int channels() const = 0;  // of the running device, 0 when stopped
+  // The rate (Hz) the running device itself works at (Windows converts it to 48 kHz), 0 when stopped.
+  virtual int deviceRate() const { return 0; }
 };
 
 // The system's own sound output (WASAPI on Windows). Null where there is none.
