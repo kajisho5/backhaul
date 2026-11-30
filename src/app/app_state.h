@@ -314,6 +314,9 @@ class AppState : public QObject {
     QString key, title, mode;
   };
   void setScreens(const QVector<ScreenInfo>& screens, const QString& operatorKey);
+  // Texts made in C++ for the lists (the monitor table) are written in the language of the moment;
+  // call this after the language has been switched so they follow.
+  void retranslateTexts() { refreshDisplays(); }
   QStringList outputChoices() const;
   QStringList gridChoices() const;
   int gridChoice() const;
