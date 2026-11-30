@@ -87,6 +87,7 @@ QVariant SlotModel::data(const QModelIndex& index, int role) const {
     case AutoTargetRole: return r.autoTargetDb;
     case BrightnessRole: return r.colour.brightnessPct;
     case ContrastRole: return r.colour.contrastPct;
+    case VideoDelayRole: return r.videoDelayMs;
     case OnAirRole: return !r.display.isEmpty();
     case RotationRole: return static_cast<int>(r.rotation);
     case LossPolicyRole:
@@ -125,6 +126,7 @@ QHash<int, QByteArray> SlotModel::roleNames() const {
       {OnAirRole, "onAir"},         {RotationRole, "rotation"},
       {LossPolicyRole, "lossPolicy"}, {LossImageSetRole, "lossImageSet"}, {LossImageNameRole, "lossImageName"},
       {LossImageLineRole, "lossImageLine"}, {LossImageProblemRole, "lossImageProblem"}, {LossImageUrlRole, "lossImageUrl"},
+      {VideoDelayRole, "videoDelayMs"},
   };
 }
 

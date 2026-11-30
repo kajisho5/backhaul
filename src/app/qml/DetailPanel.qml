@@ -39,6 +39,7 @@ Item {
                 required property int rotation
                 required property int autoTargetDb
                 required property int brightnessPct
+                required property int videoDelayMs
                 required property int contrastPct
 
                 visible: app.selected === index
@@ -175,10 +176,22 @@ Item {
                 Stepper {
                     Layout.fillWidth: true
                     Layout.topMargin: 8
-                    label: qsTr("遅延")
+                    label: qsTr("音の遅延")
+                    labelWidth: 92
                     valueText: one.delayMs.toString()
                     unit: "ms"
                     onStep: (direction) => app.nudgeDelay(one.index, direction)
+                }
+                // The picture held back to line it up with a sound that comes later. A slide takes none.
+                Stepper {
+                    visible: !one.isShare
+                    Layout.fillWidth: true
+                    Layout.topMargin: 4
+                    label: qsTr("映像の遅延")
+                    labelWidth: 92
+                    valueText: one.videoDelayMs.toString()
+                    unit: "ms"
+                    onStep: (direction) => app.nudgeVideoDelay(one.index, direction)
                 }
                 Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; Layout.topMargin: 4; color: Theme.line }
                 // The picture of this slot, a little brighter or flatter. The monitors and the tile show the same.

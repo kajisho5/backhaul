@@ -260,6 +260,8 @@ class AppState : public QObject {
   // Level steps of 0.5 dB within -60..+12 dB; delay steps of 10 ms within 0..2000 ms.
   Q_INVOKABLE void nudgeGain(int row, int steps);
   Q_INVOKABLE void nudgeDelay(int row, int steps);
+  // How long a person's picture is held back (10 ms a step, 0 to 500). A slide takes none.
+  Q_INVOKABLE void nudgeVideoDelay(int row, int steps);
   Q_INVOKABLE void setFreezeOnLoss(int row, bool freeze);
   // What a person slot shows when its line drops: 0 = hold the last picture, 1 = name card,
   // 2 = the chosen image. Asking for 2 without a usable image opens the window to choose one,

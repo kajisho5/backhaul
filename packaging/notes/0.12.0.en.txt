@@ -1,0 +1,6 @@
+A picture can now be held back a little, to line it up with a sound that arrives later.
+- Added "Picture delay" to the slot details (0 to 500 ms, 10 ms at a time). When the sound arrives later than the picture, the picture is delayed to match the lips. The default is 0; at 0 nothing is held back and the picture is exactly as before.
+- The old "Delay" is now called "Sound delay" (it works as before).
+- The held-back picture shows on the slot tile and the monitor. It is for people only, not for the slide slot (shared screen).
+- At most 192 MB of pictures are held for one slot; past that the oldest are let go.
+- Saved with each slot in the project. Older files open with 0.

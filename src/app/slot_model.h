@@ -25,6 +25,7 @@ struct SlotRow {
   double gainDb = 0.0;
   bool held = false;     // the operator keeps this slot's sound from going out (it still arrives)
   int delayMs = 0;
+  int videoDelayMs = 0;  // the picture is held back this long to line it up with a later sound (people only)
   bool autoLevel = false;  // the sound is brought to a target loudness by itself (AutoLevel)
   int autoTargetDb = -20;  // that target, dBFS (RMS)
   backhaul::ColourAdjust colour;  // brightness and contrast of this slot's picture (standard: none)
@@ -71,6 +72,7 @@ class SlotModel : public QAbstractListModel {
     LossImageLineRole,     // its size, or what is wrong with it
     LossImageProblemRole,  // it cannot be shown
     LossImageUrlRole,      // file:// address of it while it can be shown (else empty)
+    VideoDelayRole,        // how long the picture is held back, ms (0..500)
   };
 
   explicit SlotModel(QObject* parent = nullptr);

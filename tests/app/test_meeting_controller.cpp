@@ -11,6 +11,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QColor>
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -1822,6 +1823,71 @@ static void testSoundCheck() {
   CHECK(audio.mixer()->tone().channels() == 0u);
 }
 
+// Pumps events until `done()` or the time runs out; returns how long it took, in milliseconds.
+template <class Done>
+long long pumpUntil(Done done, int limitMs) {
+  const auto start = std::chrono::steady_clock::now();
+  for (;;) {
+    QCoreApplication::processEvents();
+    const long long ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
+    if (done() || ms >= limitMs) return ms;
+    std::this_thread::sleep_for(std::chrono::milliseconds(2));
+  }
+}
+
+// A slot can hold its pictures back; one that holds none shows each at once.
+void testVideoDelay() {
+  QImage red(8, 8, QImage::Format_RGB32);
+  red.fill(Qt::red);
+  QImage blue(8, 8, QImage::Format_RGB32);
+  blue.fill(Qt::blue);
+  FrameStore frames;
+  int shown = 0;
+  QObject::connect(&frames, &FrameStore::frameReady, [&shown](int slot) {
+    if (slot == 1) ++shown;
+  });
+  frames.put(0, red);  // nothing set: at once
+  CHECK(!frames.latest(0).isNull() && frames.takeCount(0) == 1);
+  frames.setDelays({0, 150});
+  frames.put(1, red);
+  CHECK(frames.latest(1).isNull() && frames.takeCount(1) == 0 && shown == 0);  // held back
+  pumpUntil([] { return false; }, 40);
+  CHECK(frames.latest(1).isNull());  // still early
+  const long long took = pumpUntil([&frames] { return !frames.latest(1).isNull(); }, 3000);
+  CHECK(!frames.latest(1).isNull() && shown == 1 && frames.takeCount(1) == 1);
+  CHECK(took >= 60);  // it waited; the exact time depends on the machine, so only the order is checked
+  frames.put(0, blue);  // the other slot is not held back
+  CHECK(frames.latest(0).pixelColor(0, 0) == QColor(Qt::blue));
+  {  // the pictures come out in the order they went in, the newest on show
+    frames.put(1, red);
+    frames.put(1, blue);
+    pumpUntil([&frames] { return frames.latest(1).pixelColor(0, 0) == QColor(Qt::blue); }, 3000);
+    CHECK(frames.latest(1).pixelColor(0, 0) == QColor(Qt::blue));
+  }
+  {  // a slot that is cleared lets go of what it was holding
+    frames.put(1, red);
+    frames.clear(1);
+    pumpUntil([] { return false; }, 300);
+    CHECK(frames.latest(1).isNull());
+  }
+  {  // taking the delay away lets the waiting picture go
+    frames.put(1, red);
+    CHECK(frames.latest(1).isNull());
+    frames.setDelays({0, 0});
+    pumpUntil([&frames] { return !frames.latest(1).isNull(); }, 3000);
+    CHECK(!frames.latest(1).isNull());
+  }
+  {  // moved with its slot
+    frames.setDelays({0, 300, 0});
+    frames.clear(1);
+    frames.put(1, red);
+    frames.move(1, 2, 3);
+    frames.setDelays({0, 0, 300});
+    pumpUntil([&frames] { return !frames.latest(2).isNull(); }, 3000);
+    CHECK(!frames.latest(2).isNull() && frames.latest(1).isNull());
+  }
+}
+
 int main(int argc, char* argv[]) {
   QGuiApplication qtApp(argc, argv);
 
@@ -2206,6 +2272,7 @@ int main(int argc, char* argv[]) {
   testReturnRole();
   testSoundCheck();
   testRecording();
+  testVideoDelay();
 
   if (testing::failures() == 0) {
     std::printf("all meeting controller tests passed\n");

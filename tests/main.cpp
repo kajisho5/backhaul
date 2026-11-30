@@ -32,6 +32,7 @@ void testOsc();
 void testOutputLimiter();
 void testPngWriter();
 void testSlotOutput();
+void testFrameDelay();
 void testImageRules();
 void testSlotRecorder();
 void testTestTone();
@@ -71,6 +72,7 @@ int main() {
   testOutputLimiter();
   testPngWriter();
   testSlotOutput();
+  testFrameDelay();
   testImageRules();
   testSlotRecorder();
   testTestTone();
