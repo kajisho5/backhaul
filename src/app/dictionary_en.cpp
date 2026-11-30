@@ -340,6 +340,13 @@ const DictionaryEntry kEnglish[] = {
     {"画面の形が16:9でないとき", "When the picture is not 16:9"},
     {"全体を見せる（黒帯）", "Show everything (black bars)"},
     {"16:9に切る", "Crop to 16:9"},
+    {"マウスカーソル（共有する人のもの）", "Mouse pointer (of the person sharing)"},
+    {"矢印を重ねる", "Show arrow"},
+    {"共有する人のカーソルの位置に、白い矢印を重ねます。形（指・文字入力の形など）はZoomから届かないため、いつも矢印です。3秒動かないと消えます。", "A white arrow is drawn where the sharing person's pointer is. Zoom does not send its shape (hand, text cursor and so on), so it is always an arrow. It goes away after 3 seconds without movement."},
+    {"カーソルの位置", "Pointer position"},
+    {"受信中", "Receiving"},
+    {"まだ届いていません", "Not received yet"},
+    {"ブラウザで動くZoomから共有された画面は、カーソルが映像に入って届くことがあります。その場合は「出さない」でも消せません。", "A screen shared from Zoom in a web browser may arrive with the pointer already in the picture. It then stays even with \"Hide\"."},
     {"並べ方", "Layout"},
     {"縦長に切って大きく", "Crop tall, larger"},
     {"16:9のまま並べる", "Side by side in 16:9"},
@@ -845,5 +852,6 @@ const DictionaryOverride kEnglishByScreen[] = {
     {"RoleAudio", "人", "Person"},
     {"DetailPanel", "止める", "Hold"},
     {"SlotTile", "録音", "Rec"},
+    {"ShareCursorChoice", "出さない", "Hide"},
 };
 const std::size_t kEnglishByScreenCount = sizeof(kEnglishByScreen) / sizeof(kEnglishByScreen[0]);

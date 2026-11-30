@@ -56,6 +56,10 @@ MeetingController::MeetingController(AppState& app, FrameStore& frames, std::uni
   secondTimer_.setInterval(1000);
   connect(&secondTimer_, &QTimer::timeout, this, [this] { everySecond(); });
   connect(&app_, &AppState::assignmentsChanged, this, [this] { applyParticipants(); });
+  // Positions come on the meeting library's thread; this is told on its own one.
+  connect(&frames_, &FrameStore::cursorMoved, this, [this](int slot) {
+    if (slot == app_.shareRow()) refreshShareCursorSeen();
+  });
   connect(&app_, &AppState::slotMoved, this, [this](int from, int to) {
     // Pictures and sound go with the slot; who is in which slot is worked out again.
     frames_.move(from, to, static_cast<int>(app_.slotList()->rows().size()));
@@ -479,8 +483,11 @@ void MeetingController::applyShares() {
       });
     }
   }
+  const bool otherShare = source != shareSource_.load();
   shareSlot_ = source != 0 ? row : -1;
   shareSource_ = source;
+  // Another screen, or none: the last person's pointer is not left on it.
+  if (otherShare && row >= 0) frames_.clearCursor(row);
   if (client_ != nullptr) client_->setShareWant(source);
   app_.notifyChanged();
 }
@@ -652,7 +659,43 @@ void MeetingController::onVideoFrame(std::uint32_t userId, const backhaul::Video
 }
 
 void MeetingController::onShareFrame(std::uint32_t sourceId, const backhaul::VideoFrame& frame) {
-  if (sourceId != 0 && sourceId == shareSource_.load()) putFrame(shareSlot_.load(), frame);
+  if (sourceId != 0 && sourceId == shareSource_.load()) {
+    shareFrameW_ = frame.width;
+    shareFrameH_ = frame.height;
+    putFrame(shareSlot_.load(), frame);
+  }
+}
+
+void MeetingController::onShareCursor(std::uint32_t sourceId, int x, int y) {
+  {
+    // Once per run, whichever screen it was for: whether positions come at all, and in what
+    // pixels, is what has to be checked on a real PC. Only numbers; nothing names anyone.
+    const QMutexLocker lock(&firstCursorMutex_);
+    if (firstCursor_.isEmpty()) {
+      const int w = shareFrameW_.load(), h = shareFrameH_.load();
+      firstCursor_ = QStringLiteral("%1, x %2, y %3, shared picture at that moment %4")
+                         .arg(QDateTime::currentDateTime().toString(Qt::ISODate))
+                         .arg(x)
+                         .arg(y)
+                         .arg(w > 0 && h > 0 ? QStringLiteral("%1x%2").arg(w).arg(h) : QStringLiteral("(none received yet)"));
+    }
+  }
+  if (sourceId == 0 || sourceId != shareSource_.load()) return;
+  const int slot = shareSlot_.load();
+  if (slot >= 0) frames_.putCursor(slot, x, y);
+}
+
+QString MeetingController::firstShareCursor() const {
+  const QMutexLocker lock(&firstCursorMutex_);
+  return firstCursor_;
+}
+
+void MeetingController::refreshShareCursorSeen() {
+  const int row = app_.shareRow();
+  const bool seen = row >= 0 && frames_.cursor(row).seen();
+  if (seen == shareCursorSeen_) return;
+  shareCursorSeen_ = seen;
+  emit shareCursorChanged();
 }
 
 void MeetingController::refreshColour() {

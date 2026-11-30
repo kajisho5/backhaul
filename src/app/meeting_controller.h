@@ -53,6 +53,8 @@ class MeetingController : public QObject, public backhaul::MeetingEvents {
   Q_PROPERTY(bool rejoining READ rejoining NOTIFY changed)
   Q_PROPERTY(int rejoinAttempt READ rejoinAttempt NOTIFY changed)
   Q_PROPERTY(int rejoinWaitSeconds READ rejoinWaitSeconds NOTIFY changed)
+  // A pointer position of the screen on the slide output has come since that share began.
+  Q_PROPERTY(bool shareCursorSeen READ shareCursorSeen NOTIFY shareCursorChanged)
 
  public:
   MeetingController(AppState& app, FrameStore& frames, std::unique_ptr<backhaul::MeetingClient> client,
@@ -117,6 +119,7 @@ class MeetingController : public QObject, public backhaul::MeetingEvents {
   void onShares(const std::vector<backhaul::ShareSource>& shares) override;
   void onVideoFrame(std::uint32_t userId, const backhaul::VideoFrame& frame) override;
   void onShareFrame(std::uint32_t sourceId, const backhaul::VideoFrame& frame) override;
+  void onShareCursor(std::uint32_t sourceId, int x, int y) override;
   void onAudio(std::uint32_t userId, const std::int16_t* samples, std::size_t frames, int sampleRate,
                int channels) override;
 
@@ -126,8 +129,15 @@ class MeetingController : public QObject, public backhaul::MeetingEvents {
   // Digits of a meeting ID as typed ("123 4567 8901", "123-4567-8901"); 0 when it is not one.
   static quint64 parseMeetingNumber(const QString& text);
 
+  bool shareCursorSeen() const { return shareCursorSeen_; }
+  // For the diagnostic file: the first pointer position that came since the program started,
+  // with the size of the shared picture at that moment, so that what x and y mean can be
+  // checked on a real PC. Empty when none has come.
+  QString firstShareCursor() const;
+
  signals:
   void changed();
+  void shareCursorChanged();
 
  private:
   void applyParticipants();
@@ -184,4 +194,11 @@ class MeetingController : public QObject, public backhaul::MeetingEvents {
   QVector<backhaul::ColourAdjust> colour_;  // brightness / contrast per slot, a copy for the video thread
   backhaul::AudioMixer* mixer_ = nullptr;
   std::atomic<bool> audio_{true};  // false: this PC's role leaves the sound to another PC
+
+  // The pointer of the person sharing.
+  void refreshShareCursorSeen();
+  bool shareCursorSeen_ = false;
+  std::atomic<int> shareFrameW_{0}, shareFrameH_{0};  // the newest shared picture's size, for the record below
+  mutable QMutex firstCursorMutex_;
+  QString firstCursor_;  // written once, on the meeting library's thread
 };

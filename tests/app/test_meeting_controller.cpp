@@ -1412,6 +1412,81 @@ static void testSlides() {
   CHECK(slotData(a, row, SlotModel::ZoomNameRole).toString().isEmpty());
 }
 
+// The sharer's pointer (#61): only for the screen being shown, gone when the share changes or
+// stops, and the first position written down once for the diagnostic file.
+static void testShareCursor() {
+  AppState a;
+  a.loadDefaults();
+  a.setRole(QStringLiteral("slide"));
+  a.setMeetingId(QStringLiteral("123 4567 8901"));
+  const int row = a.shareRow();
+  FrameStore frames;
+  ZoomCredentials saved{QStringLiteral("SampleClientId_01"), QStringLiteral("sample-secret")};
+  auto* client = new ScriptedClient;
+  MeetingController m(a, frames, std::unique_ptr<backhaul::MeetingClient>(client), std::make_unique<MemoryCredentials>(&saved));
+  DiagnosticsController d(a, QStringLiteral("0.0.0-test"), &m, nullptr, nullptr, nullptr, nullptr, [] { return qint64{1'800'000'000'000}; });
+  CHECK(m.firstShareCursor().isEmpty());
+  CHECK(d.text().contains(QStringLiteral("share pointer, first position: (none received)")));
+  m.join();
+  client->events->onMeetingState(MeetingState::Receiving, {});
+  client->events->onParticipants({person(10, "Kakuu Ichiro"), person(11, "Mihon Hanako")});
+  client->events->onShares({{501, 10}});
+  CHECK(!m.shareCursorSeen() && !frames.cursor(row).seen());
+
+  // Before any picture: written down with "none yet"; the place itself is kept for the slide.
+  client->events->onShareCursor(501, 40, 50);
+  CHECK(m.firstShareCursor().contains(QStringLiteral("x 40, y 50")));
+  CHECK(m.firstShareCursor().contains(QStringLiteral("(none received yet)")));
+  CHECK(frames.cursor(row).seen() && frames.cursor(row).x() == 40 && frames.cursor(row).y() == 50);
+  CHECK(m.shareCursorSeen());
+  {
+    const std::vector<std::uint8_t> y(1920 * 1200, 126), c(960 * 600, 128);
+    backhaul::VideoFrame f;
+    f.y = y.data();
+    f.u = c.data();
+    f.v = c.data();
+    f.width = 1920;
+    f.height = 1200;
+    client->events->onShareFrame(501, f);
+  }
+  client->events->onShareCursor(501, 700, 300);
+  CHECK(frames.cursor(row).x() == 700 && frames.cursor(row).y() == 300);
+  CHECK(m.firstShareCursor().contains(QStringLiteral("x 40, y 50")));  // only the first one
+  const QString text = d.text();
+  CHECK(text.contains(QStringLiteral("share pointer, first position: ")) && text.contains(QStringLiteral("x 40, y 50")));
+  CHECK(!text.contains(QStringLiteral("Kakuu")));
+
+  // Another screen's pointer is not this one's.
+  client->events->onShareCursor(777, 1, 2);
+  CHECK(frames.cursor(row).x() == 700);
+  // A second person shares too: the screen showing stays, and so does its pointer.
+  client->events->onShares({{502, 11}, {501, 10}});
+  CHECK(frames.cursor(row).seen() && m.shareCursorSeen());
+  // The first one stops and the other takes over: the old pointer is gone until the new one comes.
+  client->events->onShares({{502, 11}});
+  CHECK(!frames.cursor(row).seen() && !m.shareCursorSeen());
+  client->events->onShareCursor(501, 5, 5);  // late, from the screen that stopped
+  CHECK(!frames.cursor(row).seen());
+  client->events->onShareCursor(502, 10, 20);
+  CHECK(frames.cursor(row).seen() && frames.cursor(row).x() == 10 && m.shareCursorSeen());
+  // Sharing stops: gone at once, even while the last picture is held.
+  a.setFreezeOnLoss(row, true);
+  client->events->onShares({});
+  CHECK(!frames.cursor(row).seen() && !m.shareCursorSeen());
+  m.leave();
+
+  // The setting: off unless chosen, not while locked.
+  CHECK(!a.shareCursor());
+  a.setShareCursor(true);
+  CHECK(a.shareCursor());
+  a.setLocked(true);
+  a.setShareCursor(false);
+  CHECK(a.shareCursor());
+  a.setLocked(false);
+  a.setShareCursor(false);
+  CHECK(!a.shareCursor());
+}
+
 // the return PC: a capture device's picture goes into the meeting, as camera or as shared screen
 static void testReturnRole() {
   struct FakeCapture final : backhaul::VideoInput {
@@ -2273,6 +2348,7 @@ int main(int argc, char* argv[]) {
   testSoundCheck();
   testRecording();
   testVideoDelay();
+  testShareCursor();
 
   if (testing::failures() == 0) {
     std::printf("all meeting controller tests passed\n");

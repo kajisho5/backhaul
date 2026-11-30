@@ -1,5 +1,7 @@
 #include <QCommandLineParser>
 #include "dictionary_translator.h"
+
+#include <cmath>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
@@ -19,6 +21,7 @@
 #include "app_state.h"
 #include "audio_controller.h"
 #include "check_controller.h"
+#include "cursor_item.h"
 #include "demo_source.h"
 #include "file_pick.h"
 #include "frame_item.h"
@@ -89,6 +92,10 @@ int main(int argc, char* argv[]) {
                                         QStringLiteral("For pictures: slot 1 has lost its line and shows this picture file as its stand-in image."),
                                         QStringLiteral("file"));
   args.addOption(lossImageOpt);
+  const QCommandLineOption cursorOpt(QStringLiteral("share-cursor-sample"),
+                                     QStringLiteral("For pictures: the slide shows this picture file, with the arrow for the sharer's pointer on and moving a little."),
+                                     QStringLiteral("file"));
+  args.addOption(cursorOpt);
   const QCommandLineOption oscOpt(QStringLiteral("osc-sample"), QStringLiteral("For pictures: switch OSC remote control on with sample settings."));
   args.addOption(oscOpt);
   const QCommandLineOption roleOpt(QStringLiteral("role"),
@@ -163,8 +170,32 @@ int main(int argc, char* argv[]) {
   FrameStore frames;
   FrameItem::setStore(&frames);
   qmlRegisterType<FrameItem>("Backhaul.Video", 1, 0, "FrameItem");
+  CursorItem::setStore(&frames);
+  qmlRegisterType<CursorItem>("Backhaul.Video", 1, 0, "CursorItem");
   MeetingController meeting(state, frames, demo ? nullptr : backhaul::makeMeetingClient(),
                             demo ? nullptr : makeCredentialStore());
+  // For pictures: a made-up slide with a pointer moving over it, as a share would bring it.
+  QTimer demoPointer;
+  if (demo && args.isSet(cursorOpt)) {
+    const QImage slide(args.value(cursorOpt));
+    const int row = state.shareRow();
+    if (slide.isNull() || row < 0) {
+      std::fprintf(stderr, "--share-cursor-sample: could not read %s\n", qPrintable(args.value(cursorOpt)));
+      return 5;
+    }
+    frames.put(row, slide.convertToFormat(QImage::Format_RGB32));
+    state.setShareCursor(true);
+    int step = 0;
+    auto move = [&frames, row, slide, step]() mutable {
+      // A small made-up circle near the right of the tallest bar of the sample picture.
+      const double a = static_cast<double>(step++) * 0.35;
+      frames.putCursor(row, static_cast<int>(slide.width() * 0.645 + 6.0 * std::cos(a)),
+                       static_cast<int>(slide.height() * 0.30 + 6.0 * std::sin(a)));
+    };
+    move();
+    QObject::connect(&demoPointer, &QTimer::timeout, &demoPointer, move);
+    demoPointer.start(200);
+  }
 
   // Licence and Zoom sign-in. BACKHAUL_GATE_URL points a test set-up at another server.
   const QString gateUrl = qEnvironmentVariable("BACKHAUL_GATE_URL", QStringLiteral(BACKHAUL_GATE_URL));

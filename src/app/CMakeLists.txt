@@ -42,7 +42,7 @@ set(BACKHAUL_SITE_URL "https://backhaul.seventh-well.com" CACHE STRING "The sale
 target_compile_definitions(backhaul_app_state PRIVATE BACKHAUL_SITE_URL="${BACKHAUL_SITE_URL}")
 
 set(BACKHAUL_GATE_URL "https://backhaul-gate.seventh-well.com" CACHE STRING "The licence server this build talks to")
-qt_add_executable(backhaul main.cpp frame_item.cpp frame_item.h)
+qt_add_executable(backhaul main.cpp frame_item.cpp frame_item.h cursor_item.cpp cursor_item.h)
 set(BACKHAUL_UPDATE_LATEST_URL "https://backhaul.seventh-well.com/updates/latest.json"
     CACHE STRING "The small file that says which version is the newest")
 target_compile_definitions(backhaul PRIVATE BACKHAUL_GATE_URL="${BACKHAUL_GATE_URL}"
@@ -71,6 +71,7 @@ qt_add_qml_module(backhaul
     qml/DetailPanel.qml
     qml/ParticipantList.qml
     qml/Segmented.qml
+    qml/ShareCursorChoice.qml
     qml/ChoiceBar.qml
     qml/SettingsLook.qml
     qml/Stepper.qml

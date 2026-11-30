@@ -86,6 +86,7 @@ void FrameStore::clear(int slot) {
     entries_.remove(slot);
   }
   emit frameReady(slot);
+  emit cursorMoved(slot);
 }
 
 void FrameStore::clearAll() {
@@ -95,7 +96,10 @@ void FrameStore::clearAll() {
     cleared = entries_.keys();
     entries_.clear();
   }
-  for (const int slot : cleared) emit frameReady(slot);
+  for (const int slot : cleared) {
+    emit frameReady(slot);
+    emit cursorMoved(slot);
+  }
 }
 
 void FrameStore::move(int from, int to, int count) {
@@ -108,7 +112,34 @@ void FrameStore::move(int from, int to, int count) {
     }
     entries_ = moved;
   }
-  for (int slot = std::min(from, to); slot <= std::max(from, to); ++slot) emit frameReady(slot);
+  for (int slot = std::min(from, to); slot <= std::max(from, to); ++slot) {
+    emit frameReady(slot);
+    emit cursorMoved(slot);
+  }
+}
+
+void FrameStore::putCursor(int slot, int x, int y) {
+  bool changed = false;
+  {
+    const QMutexLocker lock(&mutex_);
+    changed = entries_[slot].cursor.moved(x, y, nowMs());
+  }
+  if (changed) emit cursorMoved(slot);
+}
+
+void FrameStore::clearCursor(int slot) {
+  {
+    const QMutexLocker lock(&mutex_);
+    const auto it = entries_.find(slot);
+    if (it == entries_.end() || !it->cursor.seen()) return;
+    it->cursor.clear();
+  }
+  emit cursorMoved(slot);
+}
+
+backhaul::CursorWatch FrameStore::cursor(int slot) const {
+  const QMutexLocker lock(&mutex_);
+  return entries_.value(slot).cursor;
 }
 
 int FrameStore::takeCount(int slot) {
