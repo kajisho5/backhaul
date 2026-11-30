@@ -1,6 +1,7 @@
 add_executable(core_tests
   check.h
   main.cpp
+  test_arrival_notice.cpp
   test_aspect_fit.cpp
   test_audio_mixer.cpp
   test_auto_level.cpp

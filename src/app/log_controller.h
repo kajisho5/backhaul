@@ -10,6 +10,7 @@
 #include <QVector>
 #include <functional>
 
+#include "core/arrival_notice.h"
 #include "core/show_log.h"
 #include "core/show_report.h"
 #include "slot_model.h"
@@ -52,6 +53,8 @@ class LogController : public QObject {
 
  signals:
   void changed();
+  // Someone has come into a slot and the operator asked to be told (short text, goes away by itself).
+  void arrivalNotice(const QString& text);
 
  private:
   void lookAtMeeting();
@@ -66,6 +69,7 @@ class LogController : public QObject {
   AudioController* audio_;
   Clock clock_;
   backhaul::ShowLog log_;
+  backhaul::ArrivalWatch arrivals_;
   bool wasIn_ = false, listed_ = false, afterDrop_ = false;
   bool audioLost_ = false, onSpare_ = false;
   enum class SlotWas : char { Nobody, There, Out };

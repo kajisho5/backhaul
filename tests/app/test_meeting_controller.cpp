@@ -421,6 +421,49 @@ static void testShowLog() {
 }
 
 // The project file (what is saved and opened as one file): never the Zoom keys, the passcode, the ZAK or a licence.
+// The notice "someone came into a slot": off at first, told once switched on, not for the
+// people already there when this PC came in, and the same person's blink is told once.
+static void testArrivalNotice() {
+  ZoomCredentials saved{QStringLiteral("SampleClientId_01"), QStringLiteral("sample-secret")};
+  AppState a;
+  a.loadDefaults();
+  a.setRole(QStringLiteral("all"));
+  a.setMeetingId(QStringLiteral("123 4567 8901"));
+  a.setZoomName(0, QStringLiteral("Kakuu Ichiro"));
+  a.setZoomName(1, QStringLiteral("Mihon Hanako"));
+  FrameStore frames;
+  auto* client = new ScriptedClient;
+  MeetingController m(a, frames, std::unique_ptr<backhaul::MeetingClient>(client), std::make_unique<MemoryCredentials>(&saved));
+  qint64 now = 1'800'000'000'000;
+  LogController log(a, m, nullptr, [&now] { return now; });
+  QStringList told;
+  QObject::connect(&log, &LogController::arrivalNotice, [&told](const QString& text) { told << text; });
+  Participant self = person(1, "backhaul");
+  self.isSelf = true;
+
+  CHECK(!a.tellsArrivals());
+  m.join();
+  client->events->onMeetingState(MeetingState::Receiving, {});
+  client->events->onParticipants({self});
+  now += 60'000;
+  client->events->onParticipants({self, person(10, "Kakuu Ichiro")});
+  CHECK(told.isEmpty());  // off: nothing, though the person came into slot 1
+
+  a.setTellsArrivals(true);
+  now += 60'000;
+  client->events->onParticipants({self, person(10, "Kakuu Ichiro"), person(11, "Mihon Hanako")});
+  CHECK(told.size() == 1 && told.first().contains(QStringLiteral("Mihon Hanako")));
+  // Out of reach and back: the same person in the same slot, not a new arrival.
+  now += 1000;
+  client->events->onParticipants({self, person(10, "Kakuu Ichiro")});
+  now += 1000;
+  client->events->onParticipants({self, person(10, "Kakuu Ichiro"), person(11, "Mihon Hanako")});
+  CHECK(told.size() == 1);
+  m.leave();
+  client->events->onMeetingState(MeetingState::Idle, {});
+  CHECK(told.size() == 1);
+}
+
 // The slot lines and the level measurements of the show log, and the report made from them.
 static void testShowReportLog() {
   using backhaul::LogKind;
@@ -2149,6 +2192,7 @@ int main(int argc, char* argv[]) {
   testSlotMoved();
   testShowLog();
   testShowReportLog();
+  testArrivalNotice();
   testDiagnostics();
   testProjectKeepsSecrets();
   testResume();

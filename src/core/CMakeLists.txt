@@ -1,4 +1,5 @@
 add_library(backhaul_core STATIC
+  arrival_notice.cpp
   aspect_fit.cpp
   audio_mixer.cpp
   auto_level.cpp

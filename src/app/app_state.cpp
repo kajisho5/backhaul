@@ -604,6 +604,7 @@ QJsonObject AppState::settingsJson() const {
   if (!pluginSettings_.isEmpty()) root[QStringLiteral("plugins")] = pluginSettings_;
   root[QStringLiteral("language")] = language_;
   if (!checksUpdates_) root[QStringLiteral("checksUpdates")] = false;
+  if (tellsArrivals_) root[QStringLiteral("tellsArrivals")] = true;
   if (oscPort_ != kDefaultOscPort || !oscAllow_.isEmpty()) {
     QJsonObject osc;
     osc[QStringLiteral("port")] = oscPort_;
@@ -868,6 +869,13 @@ bool AppState::applySettings(const QJsonObject& settings) {
     if (!checksValue.isBool()) return false;
     checksUpdates = checksValue.toBool();
   }
+  // The notice when someone comes into a slot: absent in older files and when off.
+  bool tellsArrivals = false;
+  const QJsonValue arrivalsValue = settings.value(QStringLiteral("tellsArrivals"));
+  if (!arrivalsValue.isUndefined()) {
+    if (!arrivalsValue.isBool()) return false;
+    tellsArrivals = arrivalsValue.toBool();
+  }
   // Remote control by OSC: absent in files written before it existed.
   int oscPort = kDefaultOscPort;
   QString oscAllow;
@@ -943,6 +951,7 @@ bool AppState::applySettings(const QJsonObject& settings) {
   returnAsShare_ = returnAsShare;
   returnInAll_ = returnInAll;
   checksUpdates_ = checksUpdates;
+  tellsArrivals_ = tellsArrivals;
   oscPort_ = oscPort;
   oscAllow_ = oscAllow;
   textSize_ = textSize;
@@ -1173,6 +1182,13 @@ void AppState::setLanguage(const QString& language) {
   if (language == language_ || (language != QStringLiteral("en") && language != QStringLiteral("ja"))) return;
   language_ = language;
   emit languageChanged();
+  emit changed();
+  emit settingsEdited();
+}
+
+void AppState::setTellsArrivals(bool on) {
+  if (on == tellsArrivals_) return;
+  tellsArrivals_ = on;
   emit changed();
   emit settingsEdited();
 }
