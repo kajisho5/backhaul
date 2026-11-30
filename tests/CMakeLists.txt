@@ -16,6 +16,7 @@ add_executable(core_tests
   test_name_match.cpp
   test_slot_order.cpp
   test_nv12.cpp
+  test_plane_rotate.cpp
   test_osc.cpp
   test_output_limiter.cpp
   test_preshow_check.cpp

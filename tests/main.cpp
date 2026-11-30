@@ -17,6 +17,7 @@ void testMicFeed();
 void testNameMatch();
 void testSlotOrder();
 void testNv12();
+void testPlaneRotate();
 void testPreshowCheck();
 void testProjectTemplate();
 void testQualityPolicy();
@@ -53,6 +54,7 @@ int main() {
   testNameMatch();
   testSlotOrder();
   testNv12();
+  testPlaneRotate();
   testPreshowCheck();
   testProjectTemplate();
   testQualityPolicy();

@@ -318,6 +318,39 @@ int main(int argc, char* argv[]) {
       CHECK(!again.applySettings(wrong));
     }
     a.setHeld(0, false);
+    // Turning a slot's picture: as it comes unless set, written only when turned (so older files
+    // load as before), kept over a restart, bad values refused, locked or not alike.
+    {
+      CHECK(a.slotList()->rows()[0].rotation == backhaul::Rotation::None);
+      CHECK(!a.settingsJson().value(QStringLiteral("slots")).toArray()[0].toObject().contains(QStringLiteral("rotation")));
+      a.setRotation(0, 1);
+      a.setRotation(1, 2);
+      a.setRotation(0, 7);   // not a choice: nothing changes
+      a.setRotation(-1, 1);  // a row that does not exist
+      a.setRotation(5000, 1);
+      CHECK(a.slotList()->rows()[0].rotation == backhaul::Rotation::Right90);
+      AppState again;
+      CHECK(again.applySettings(a.settingsJson()));
+      CHECK(again.slotList()->rows()[0].rotation == backhaul::Rotation::Right90);
+      CHECK(again.slotList()->rows()[1].rotation == backhaul::Rotation::Left90);
+      CHECK(again.slotList()->data(again.slotList()->index(1), SlotModel::RotationRole).toInt() == 2);
+      a.setLocked(true);
+      a.setRotation(0, 2);
+      CHECK(a.slotList()->rows()[0].rotation == backhaul::Rotation::Left90);
+      a.setLocked(false);
+      for (const QJsonValue& bad : {QJsonValue(QStringLiteral("up")), QJsonValue(1)}) {
+        QJsonObject wrong = a.settingsJson();
+        QJsonArray slotArray = wrong.value(QStringLiteral("slots")).toArray();
+        QJsonObject first = slotArray[0].toObject();
+        first[QStringLiteral("rotation")] = bad;
+        slotArray[0] = first;
+        wrong[QStringLiteral("slots")] = slotArray;
+        AppState refuses;
+        CHECK(!refuses.applySettings(wrong));
+      }
+      a.setRotation(0, 0);
+      a.setRotation(1, 0);
+    }
     // Automatic level: off and -20 dBFS unless set; kept over a restart; written only when set,
     // so a file from before this existed (no such fields) loads as off.
     {

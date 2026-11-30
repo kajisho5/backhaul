@@ -301,6 +301,14 @@ void AppState::setHeld(int row, bool held) {
   edited(row);
 }
 
+void AppState::setRotation(int row, int rotation) {
+  if (rotation < 0 || rotation > 2) return;
+  const auto value = static_cast<backhaul::Rotation>(rotation);
+  if (row < 0 || row >= slots_.rows().size() || slots_.rows()[row].rotation == value) return;
+  slots_.update(row, [value](SlotRow& r) { r.rotation = value; });
+  edited(row);
+}
+
 void AppState::setAutoLevel(int row, bool on) {
   if (row < 0 || row >= slots_.rows().size() || slots_.rows()[row].autoLevel == on) return;
   slots_.update(row, [on](SlotRow& r) { r.autoLevel = on; });
@@ -537,6 +545,9 @@ QJsonObject AppState::settingsJson() const {
     slot[QStringLiteral("gainDb")] = r.gainDb;
     slot[QStringLiteral("delayMs")] = r.delayMs;
     if (r.held) slot[QStringLiteral("held")] = true;
+    // Only written when turned, so a file of a slot left as it comes stays as it was.
+    if (r.rotation != backhaul::Rotation::None)
+      slot[QStringLiteral("rotation")] = r.rotation == backhaul::Rotation::Right90 ? QStringLiteral("right") : QStringLiteral("left");
     // Only written when switched on or moved, so a file without them stays as it was.
     if (r.autoLevel) slot[QStringLiteral("autoLevel")] = true;
     if (r.autoTargetDb != kDefaultAutoTargetDb) slot[QStringLiteral("autoTargetDb")] = r.autoTargetDb;
@@ -741,6 +752,13 @@ bool AppState::applySettings(const QJsonObject& settings) {
     const QJsonValue held = slot.value(QStringLiteral("held"));  // absent in older files and when not held
     if (!held.isUndefined() && !held.isBool()) return false;
     r.held = held.toBool(false);
+    const QJsonValue rotation = slot.value(QStringLiteral("rotation"));  // absent in older files and when not turned
+    if (!rotation.isUndefined()) {
+      if (!rotation.isString()) return false;
+      if (rotation.toString() == QStringLiteral("right")) r.rotation = backhaul::Rotation::Right90;
+      else if (rotation.toString() == QStringLiteral("left")) r.rotation = backhaul::Rotation::Left90;
+      else return false;
+    }
     const QJsonValue autoLevel = slot.value(QStringLiteral("autoLevel"));  // absent in older files and when off
     if (!autoLevel.isUndefined() && !autoLevel.isBool()) return false;
     r.autoLevel = autoLevel.toBool(false);

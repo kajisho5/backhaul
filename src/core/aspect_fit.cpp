@@ -2,7 +2,12 @@
 
 namespace backhaul {
 
-FitResult fit(double srcW, double srcH, double dstW, double dstH, FitMode mode) {
+FitResult fit(double srcW, double srcH, double dstW, double dstH, FitMode mode, Rotation rotation) {
+  if (rotation != Rotation::None) {  // a quarter turn swaps the picture's width and height
+    const double w = srcW;
+    srcW = srcH;
+    srcH = w;
+  }
   FitResult r;
   if (srcW <= 0 || srcH <= 0 || dstW <= 0 || dstH <= 0) return r;
 
