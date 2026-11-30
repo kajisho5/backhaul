@@ -9,6 +9,8 @@
 #include <QString>
 #include <QTimer>
 
+#include <functional>
+
 #include "core/channel_profile.h"
 #include "core/look.h"
 #include "core/role.h"
@@ -265,6 +267,8 @@ class AppState : public QObject {
   Q_INVOKABLE void setLossPolicy(int row, int policy);
   // Opens the window to choose the stand-in image (not while the show lock is on).
   Q_INVOKABLE void chooseLossImage(int row);
+  // How the stand-in image is asked for. The program uses the system file window; a test gives its own so no window opens.
+  void setImagePicker(std::function<QString()> picker) { imagePicker_ = std::move(picker); }
   // Takes the picture at `path` as the slot's stand-in; the policy is left as it is.
   Q_INVOKABLE void setLossImage(int row, const QString& path);
   // Forgets the chosen image; a slot that was set to show it goes back to the name card.
@@ -378,6 +382,7 @@ class AppState : public QObject {
   bool rejoins_ = true;
   bool tellsArrivals_ = false;  // off at first; written to the settings only when on
   bool locked_ = false;
+  std::function<QString()> imagePicker_;
   QString roleScreen_;
   bool twoShotSwapped_ = false, twoShotFill_ = true, twoShotSolo_ = false;
   int twoShotSplit_ = 0;

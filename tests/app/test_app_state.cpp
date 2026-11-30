@@ -371,8 +371,21 @@ int main(int argc, char* argv[]) {
       CHECK(!a.slotList()->data(first, SlotModel::LossImageSetRole).toBool());
       const QJsonObject plain = a.settingsJson().value(QStringLiteral("slots")).toArray()[0].toObject();
       CHECK(!plain.contains(QStringLiteral("lossImage")) && !plain.contains(QStringLiteral("onLoss")));
-      a.setLossPolicy(0, 2);  // no image yet (and no window to ask in): stays as it was
+      QStringList asked;
+      QString answer;  // what the stand-in "window" returns; empty = cancelled
+      a.setImagePicker([&asked, &answer] { asked << QStringLiteral("asked"); return answer; });
+      a.setLossPolicy(0, 2);  // no image yet and the window is cancelled: stays as it was
+      CHECK(asked.size() == 1);
       CHECK(a.slotList()->data(first, SlotModel::LossPolicyRole).toInt() == 0);
+      answer = good;  // the window is answered with a real picture: policy and picture are set together
+      a.setLossPolicy(0, 2);
+      CHECK(asked.size() == 2);
+      CHECK(a.slotList()->data(first, SlotModel::LossPolicyRole).toInt() == 2);
+      CHECK(a.slotList()->data(first, SlotModel::LossImageNameRole).toString() == QStringLiteral("sample_wait.png"));
+      a.removeLossImage(0);  // back to the start for the cases below
+      CHECK(a.slotList()->data(first, SlotModel::LossPolicyRole).toInt() == 1);
+      a.setLossPolicy(0, 0);
+      answer.clear();
       a.setLossImage(0, notPicture);  // chosen but not a picture: said, never used
       CHECK(a.slotList()->data(first, SlotModel::LossImageProblemRole).toBool());
       CHECK(a.slotList()->data(first, SlotModel::LossImageUrlRole).toString().isEmpty());

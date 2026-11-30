@@ -318,8 +318,9 @@ void AppState::setLossPolicy(int row, int policy) {
 }
 
 void AppState::chooseLossImage(int row) {
-  if (locked_ || row < 0 || row >= slots_.rows().size() || !canPickFiles()) return;
-  const QString path = pickOpenFile(T("差し替え画像を選ぶ"), FileKind::Image);
+  if (locked_ || row < 0 || row >= slots_.rows().size()) return;
+  if (!imagePicker_ && !canPickFiles()) return;
+  const QString path = imagePicker_ ? imagePicker_() : pickOpenFile(T("差し替え画像を選ぶ"), FileKind::Image);
   if (!path.isEmpty()) setLossImage(row, path);
 }
 
