@@ -24,7 +24,7 @@ Item {
         { k: qsTr("状態"), v: qsTr("送らない設定"), mono: false }
     ] : [
         { k: qsTr("映像"), v: !root.picture ? qsTr("送りません") : returning.paused ? qsTr("止めています")
-                        : root.state === "sending" ? qsTr("送信中") + (returning.sentPerSecond > 0 ? qsTr("・毎秒") + returning.sentPerSecond + qsTr("コマ") : "")
+                        : root.state === "sending" ? qsTr("送信中") + (returning.sentPerSecond > 0 ? qsTr("　毎秒") + returning.sentPerSecond + qsTr("コマ") : "")
                         : root.waiting, mono: false },
         { k: qsTr("送り方"), v: app.returnAsShare ? qsTr("画面共有として") : qsTr("カメラとして"), mono: false },
         { k: qsTr("映像の入力"), v: app.demo ? qsTr("サンプルUSBキャプチャー") : (returning.deviceNames[returning.deviceIndex] || qsTr("使わない")), mono: false },
@@ -64,7 +64,7 @@ Item {
                     elide: Text.ElideLeft
                     text: modelData.v
                     color: Theme.ink
-                    font.family: modelData.mono ? app.monoFamily : app.sansFamily
+                    font.family: app.sansFamily
                     font.pixelSize: Theme.px(13)
                 }
                 Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.line }
@@ -85,7 +85,7 @@ Item {
             Layout.topMargin: 8
             wrapMode: Text.WordWrap
             text: root.trouble.length > 0 ? root.trouble : root.remark
-            color: root.trouble.length > 0 ? Theme.lost : Theme.muted
+            color: root.trouble.length > 0 ? Theme.stop : Theme.warn
             font.family: app.sansFamily; font.pixelSize: Theme.px(12)
         }
         PlainButton {
@@ -95,7 +95,6 @@ Item {
             implicitHeight: 40
             textSize: 13
             text: returning.paused ? qsTr("送信を再開する") : qsTr("送信を止める")
-            tint: returning.paused ? Theme.ok : Theme.lost
             onClicked: returning.paused = !returning.paused
         }
         Text {

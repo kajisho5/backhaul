@@ -44,7 +44,7 @@ Rectangle {
                     text: app.notice.length > 0 ? app.notice
                         : app.savesSettings ? qsTr("変更はすぐ反映され、自動で保存されます")
                         : qsTr("デモ表示のため、変更は保存されません")
-                    color: app.notice.length > 0 ? Theme.lost : (app.savesSettings ? Theme.mute : Theme.muted)
+                    color: app.notice.length > 0 ? Theme.stop : (app.savesSettings ? Theme.mute : Theme.warn)
                     font.family: app.sansFamily; font.pixelSize: Theme.px(13)
                 }
                 Segmented {
@@ -102,13 +102,13 @@ Rectangle {
                             Rectangle {
                                 visible: navItem.modelData.key === "check" && check.badCount > 0
                                 implicitWidth: 8; implicitHeight: 8
-                                color: Theme.lost
+                                color: Theme.stop
                             }
                             // A newer version is waiting on the "Software" page.
                             Rectangle {
                                 visible: navItem.modelData.key === "software" && updates.status === "available"
                                 implicitWidth: 8; implicitHeight: 8
-                                color: navItem.on ? "#1b9e57" : Theme.ok
+                                color: navItem.on ? Theme.bg : Theme.ink
                             }
                             Text {
                                 visible: !navItem.modelData.ready

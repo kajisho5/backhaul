@@ -21,8 +21,8 @@ ColumnLayout {
             horizontalAlignment: Text.AlignRight
             visible: root.rack.length > 0
             text: root.delayMs > 0.05 ? qsTr("遅れ ＋") + root.delayMs.toFixed(1) + " ms" : qsTr("遅れなし")
-            color: root.delayMs > 0.05 ? Theme.muted : Theme.mute
-            font.family: app.monoFamily; font.pixelSize: Theme.px(12)
+            color: root.delayMs > 0.05 ? Theme.warn : Theme.mute
+            font.family: app.sansFamily; font.pixelSize: Theme.px(12)
         }
     }
 
@@ -39,7 +39,7 @@ ColumnLayout {
                 spacing: 6
                 Text {
                     text: row.index + 1
-                    color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(12)
+                    color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                     Layout.preferredWidth: 12
                 }
                 Text {
@@ -60,7 +60,7 @@ ColumnLayout {
                     visible: row.modelData.loaded
                     text: row.modelData.bypassed ? qsTr("切") : qsTr("入")
                     strong: !row.modelData.bypassed
-                    tint: row.modelData.bypassed ? Theme.mute : Theme.ok
+                    tint: row.modelData.bypassed ? Theme.mute : Theme.ink
                     implicitWidth: 34
                     Accessible.name: row.modelData.name + (row.modelData.bypassed ? qsTr("を入れる（今はバイパス）") : qsTr("をバイパスする（今は入）"))
                     onClicked: plugins.setBypassed(root.target, row.index, !row.modelData.bypassed)
@@ -83,7 +83,7 @@ ColumnLayout {
                 Layout.leftMargin: 18
                 wrapMode: Text.WordWrap
                 text: row.modelData.note
-                color: Theme.muted; font.family: app.sansFamily; font.pixelSize: Theme.px(11)
+                color: Theme.warn; font.family: app.sansFamily; font.pixelSize: Theme.px(11)
             }
         }
     }
@@ -93,7 +93,7 @@ ColumnLayout {
         visible: plugins.choiceTarget === root.target && plugins.choices.length > 0
         Layout.fillWidth: true
         spacing: 4
-        Text { text: qsTr("このファイルには複数入っています。どれを使いますか"); color: Theme.muted; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
+        Text { text: qsTr("このファイルには複数入っています。どれを使いますか"); color: Theme.warn; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: Math.min(choiceColumn.height, 190) + 2
@@ -166,6 +166,6 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         text: plugins.problem
-        color: Theme.lost; font.family: app.sansFamily; font.pixelSize: Theme.px(11)
+        color: Theme.stop; font.family: app.sansFamily; font.pixelSize: Theme.px(11)
     }
 }

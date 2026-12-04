@@ -35,7 +35,7 @@ Column {
             width: Math.max(0, root.width - pointerLabel.width - 8)
             wrapMode: Text.WordWrap
             text: meeting.shareCursorSeen ? qsTr("受信中") : qsTr("まだ届いていません")
-            color: meeting.shareCursorSeen ? Theme.ok : Theme.muted
+            color: meeting.shareCursorSeen ? Theme.ink : Theme.warn
             font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true
         }
     }

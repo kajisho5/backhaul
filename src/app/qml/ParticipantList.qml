@@ -13,7 +13,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.bottomMargin: 4
         Text { Layout.fillWidth: true; text: qsTr("参加者"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: true }
-        Text { text: app.participantCount + qsTr("人"); color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(12) }
+        Text { text: app.participantCount + qsTr("人"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
     }
     Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.line }
 

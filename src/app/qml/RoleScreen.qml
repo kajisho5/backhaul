@@ -44,7 +44,7 @@ RowLayout {
                     }
                     Text {
                         text: app.roleOutputChoice > 0 ? qsTr("出力中") : qsTr("出していません")
-                        color: app.roleOutputChoice > 0 ? Theme.ok : Theme.muted
+                        color: app.roleOutputChoice > 0 ? Theme.ink : Theme.warn
                         font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
                     }
                 }
@@ -138,7 +138,7 @@ RowLayout {
                             anchors.verticalCenter: parent.verticalCenter
                             anchors.right: parent.right
                             text: person.inSlot ? qsTr("出力中") : person.tag
-                            color: person.inSlot ? Theme.ok : Theme.mute
+                            color: person.inSlot ? Theme.ink : Theme.mute
                             font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: person.inSlot
                         }
                         Text {
@@ -229,7 +229,7 @@ RowLayout {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         text: qsTr("出力に使えるモニターがつながっていません。")
-                        color: Theme.muted; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
+                        color: Theme.warn; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                     }
                 }
 

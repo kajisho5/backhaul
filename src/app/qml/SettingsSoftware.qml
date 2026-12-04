@@ -20,7 +20,7 @@ ColumnLayout {
         implicitHeight: offer.implicitHeight + 36
         color: "transparent"
         border.width: 1
-        border.color: Theme.ok
+        border.color: Theme.ink
         RowLayout {
             id: offer
             anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
@@ -81,7 +81,7 @@ ColumnLayout {
                           : updates.status === "current" ? qsTr("%1　最新です").arg(updates.checkedAt)
                           : updates.status === "available" ? updates.checkedAt
                           : qsTr("まだ確かめていません")
-                    color: updates.status === "failed" ? Theme.lost : Theme.ink
+                    color: updates.status === "failed" ? Theme.stop : Theme.ink
                     font.family: app.sansFamily; font.pixelSize: Theme.px(14)
                 }
                 PlainButton {
@@ -157,7 +157,7 @@ ColumnLayout {
         Text {
             text: diagnostics.message.length > 0 ? diagnostics.message
                   : !diagnostics.canSave ? (app.demo ? qsTr("デモ表示では書き出せません。") : qsTr("このPCではファイルを選ぶ窓を出せません。")) : ""
-            color: diagnostics.message.length > 0 ? (diagnostics.failed ? Theme.lost : Theme.ok) : Theme.mute
+            color: diagnostics.message.length > 0 ? (diagnostics.failed ? Theme.stop : Theme.ink) : Theme.mute
             font.family: app.sansFamily; font.pixelSize: Theme.px(13)
         }
     }

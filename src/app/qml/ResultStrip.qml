@@ -33,7 +33,7 @@ Rectangle {
             Layout.fillWidth: true
             elide: Text.ElideRight
             text: root.text
-            color: root.failed ? Theme.lost : Theme.ok
+            color: root.failed ? Theme.stop : Theme.ink
             font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
         }
         PlainButton {

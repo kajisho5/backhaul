@@ -70,7 +70,7 @@ ColumnLayout {
             radius: 2
             color: Theme.highContrast ? Theme.bg : Qt.tint(Theme.panel, Qt.rgba(1, 0.78, 0.24, 0.08))
             border.width: Theme.highContrast ? 1 : 0
-            border.color: Theme.muted
+            border.color: Theme.warn
             RowLayout {
                 id: offRateLine
                 anchors.left: parent.left
@@ -82,7 +82,7 @@ ColumnLayout {
                 Text {
                     Layout.alignment: Qt.AlignTop
                     text: qsTr("会場と違うモニターが%1台あります").arg(app.offRateNames.length)
-                    color: Theme.muted; font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
+                    color: Theme.warn; font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
                 }
                 Text {
                     Layout.fillWidth: true
@@ -193,7 +193,7 @@ ColumnLayout {
                               : line.rateState === "differs" ? qsTr("▲ 会場は%1Hz").arg(root.venueHz)
                               : line.rateState === "unknown" ? qsTr("周期を確かめられません")
                               : qsTr("出力に使っていないため確かめません")
-                        color: line.rateState === "same" ? Theme.ok : line.rateState === "differs" ? Theme.muted : Theme.mute
+                        color: line.rateState === "same" ? Theme.ink : line.rateState === "differs" ? Theme.warn : Theme.mute
                         font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: line.rateState === "same" || line.rateState === "differs"
                     }
                 }
@@ -246,7 +246,7 @@ ColumnLayout {
                 Layout.preferredWidth: Math.max(72, Math.ceil(Math.max(assigned.advanceWidth, outputting.advanceWidth)) + 4)
                 horizontalAlignment: Text.AlignRight
                 text: line.isOperator ? "—" : (line.slot >= 0 ? (app.demo ? qsTr("割り当て済み") : qsTr("出力中")) : qsTr("黒"))
-                color: line.slot >= 0 && !line.isOperator && !app.demo ? Theme.ok : Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true
+                color: line.slot >= 0 && !line.isOperator && !app.demo ? Theme.ink : Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true
             }
         }
     }

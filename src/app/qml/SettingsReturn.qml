@@ -63,7 +63,7 @@ ColumnLayout {
         Layout.bottomMargin: 22
         wrapMode: Text.WordWrap
         text: root.roleLine
-        color: root.pictureOn ? Theme.ok : Theme.muted
+        color: root.pictureOn ? Theme.ink : Theme.warn
         font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
     }
 
@@ -127,7 +127,7 @@ ColumnLayout {
                 wrapMode: Text.WordWrap
                 text: returning.problem.length > 0 ? returning.problem
                       : (!returning.available && !app.demo) ? qsTr("このPCには映像を取り込める機器がありません。") : ""
-                color: returning.problem.length > 0 ? Theme.lost : Theme.mute
+                color: returning.problem.length > 0 ? Theme.stop : Theme.mute
                 font.family: app.sansFamily; font.pixelSize: Theme.px(12)
             }
             Rectangle {
@@ -221,7 +221,7 @@ ColumnLayout {
                 text: audio.micProblem.length > 0 ? audio.micProblem
                       : app.audioAsio && audio.micNames.length < 2 ? qsTr("ASIOの入力は、「音声出力」でASIOの機器を選ぶとここに並びます。")
                       : qsTr("送るのは、演者の声を抜いた会場の音（マイナスワン）にしてください。Zoomの声が混ざった音を送ると、演者に自分の声が遅れて返ります。")
-                color: audio.micProblem.length > 0 ? Theme.lost : Theme.mute
+                color: audio.micProblem.length > 0 ? Theme.stop : Theme.mute
                 font.family: app.sansFamily; font.pixelSize: Theme.px(12)
             }
         }
@@ -234,6 +234,6 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         text: meeting.busy ? qsTr("会議に入っています。機器・送り方・音質の変更と「送る」は、次に会議へ入るときから効きます（「送らない」はすぐに止まります）。")
                            : qsTr("機器・送り方・音質の変更は、次に会議へ入るときから効きます。")
-        color: meeting.busy ? Theme.muted : Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
+        color: meeting.busy ? Theme.warn : Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
     }
 }

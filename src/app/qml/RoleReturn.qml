@@ -9,8 +9,8 @@ RowLayout {
     id: root
     spacing: 0
     readonly property bool picking: returning.deviceIndex > 0
-    readonly property color tint: meeting.sendingVideo && !returning.paused ? Theme.ok
-                                  : root.picking ? Theme.muted : Theme.line
+    readonly property color tint: meeting.sendingVideo && !returning.paused ? Theme.ink
+                                  : root.picking ? Theme.warn : Theme.line
 
     ColumnLayout {
         id: main
@@ -75,7 +75,7 @@ RowLayout {
                     }
                     Rectangle {
                         visible: meeting.sendingVideo || returning.paused
-                        color: returning.paused ? Theme.muted : Theme.ok
+                        color: returning.paused ? Theme.warn : Theme.ink
                         implicitWidth: sendBadge.implicitWidth + 20
                         implicitHeight: 22
                         Text { id: sendBadge; anchors.centerIn: parent; text: returning.paused ? qsTr("停止中") : qsTr("送信中"); color: Theme.bg; font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true }
@@ -101,7 +101,7 @@ RowLayout {
                     Text { text: qsTr("映像"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
                     Text {
                         text: meeting.sendingVideo && !returning.paused ? qsTr("送信中") : qsTr("送っていません")
-                        color: meeting.sendingVideo && !returning.paused ? Theme.ok : Theme.muted
+                        color: meeting.sendingVideo && !returning.paused ? Theme.ink : Theme.warn
                         font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
                     }
                     Text {
@@ -115,7 +115,7 @@ RowLayout {
                     Text { text: qsTr("音声"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
                     Text {
                         text: audio.micIndex === 0 ? qsTr("送りません") : (meeting.sendingAudio && !returning.paused ? qsTr("送信中") : qsTr("送っていません"))
-                        color: audio.micIndex === 0 ? Theme.mute : (meeting.sendingAudio && !returning.paused ? Theme.ok : Theme.muted)
+                        color: audio.micIndex === 0 ? Theme.mute : (meeting.sendingAudio && !returning.paused ? Theme.ink : Theme.warn)
                         font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: audio.micIndex > 0
                     }
                 }
@@ -192,7 +192,7 @@ RowLayout {
                           : meeting.sendVideoNote.length > 0 ? meeting.sendVideoNote
                           : (!returning.available && !app.demo) ? qsTr("このPCには映像を取り込める機器がありません。")
                           : meeting.busy ? qsTr("機器と送り方の変更は、次に会議へ入るときから効きます。") : ""
-                    color: returning.problem.length > 0 ? Theme.lost : meeting.sendVideoNote.length > 0 ? Theme.muted : Theme.mute
+                    color: returning.problem.length > 0 ? Theme.stop : meeting.sendVideoNote.length > 0 ? Theme.warn : Theme.mute
                     font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                 }
                 RowLayout {
@@ -289,8 +289,8 @@ RowLayout {
                           : meeting.sendNote.length > 0 ? meeting.sendNote
                           : app.audioAsio && audio.micNames.length < 2 ? qsTr("ASIOの入力は、ASIOの機器を選ぶとここに並びます。WASAPIとの切り替えは「設定 → 音声出力」にあります。")
                           : qsTr("送るのは、演者の声を抜いた会場の音（マイナスワン）にしてください。「使わない」を選ぶと音は送りません。")
-                    color: audio.micProblem.length > 0 || (audio.problem.length > 0 && app.audioAsio) ? Theme.lost
-                           : meeting.sendNote.length > 0 ? Theme.muted : Theme.mute
+                    color: audio.micProblem.length > 0 || (audio.problem.length > 0 && app.audioAsio) ? Theme.stop
+                           : meeting.sendNote.length > 0 ? Theme.warn : Theme.mute
                     font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                 }
             }
@@ -301,7 +301,7 @@ RowLayout {
                 implicitHeight: 40
                 textSize: 13
                 text: returning.paused ? qsTr("送信を再開する") : qsTr("送信を止める")
-                tint: returning.paused ? Theme.ok : Theme.lost
+                tint: returning.paused ? Theme.ink : Theme.stop
                 onClicked: returning.paused = !returning.paused
             }
             Text {

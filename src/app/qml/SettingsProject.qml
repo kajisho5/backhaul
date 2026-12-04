@@ -56,7 +56,7 @@ ColumnLayout {
               : !project.canPick ? (app.demo ? qsTr("デモ表示では保存と読み込みはできません。") : qsTr("このPCではファイルを選ぶ窓を出せません。"))
               : meeting.busy ? qsTr("会議に入っている間は、開くことはできません（保存はできます）。")
               : ""
-        color: project.message.length > 0 ? (project.failed ? Theme.lost : Theme.ok) : Theme.mute
+        color: project.message.length > 0 ? (project.failed ? Theme.stop : Theme.ink) : Theme.mute
         font.family: app.sansFamily; font.pixelSize: Theme.px(13)
     }
 
@@ -127,7 +127,7 @@ ColumnLayout {
         text: showLog.message.length > 0 ? showLog.message
               : !showLog.canSave ? (app.demo ? qsTr("デモ表示では書き出せません。") : qsTr("このPCではファイルを選ぶ窓を出せません。"))
               : ""
-        color: showLog.message.length > 0 ? (showLog.failed ? Theme.lost : Theme.ok) : Theme.mute
+        color: showLog.message.length > 0 ? (showLog.failed ? Theme.stop : Theme.ink) : Theme.mute
         font.family: app.sansFamily; font.pixelSize: Theme.px(13)
     }
 }

@@ -69,15 +69,15 @@ Item {
                         font.family: app.sansFamily; font.pixelSize: Theme.px(16); font.bold: true
                     }
                     Text {
-                        text: one.sizeText + (one.detailText.length > 0 ? "・" + one.detailText : "")
-                        color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(12)
+                        text: one.sizeText + (one.detailText.length > 0 ? "　" + one.detailText : "")
+                        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                     }
-                    Rectangle {
+                    // The state in words, after its shape; only stopped and unsteady take a colour.
+                    Text {
                         visible: one.state !== "unassigned"
-                        color: Theme.stateColor(one.state)
-                        implicitWidth: badge.implicitWidth + 20
-                        implicitHeight: 22
-                        Text { id: badge; anchors.centerIn: parent; text: one.isShare && one.state === "lost" ? qsTr("共有停止") : one.stateText; color: Theme.bg; font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true }
+                        text: Theme.stateMark(one.state) + (one.isShare && one.state === "lost" ? qsTr("共有停止") : one.stateText)
+                        color: Theme.stateInk(one.state)
+                        font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: one.state === "lost" || one.state === "unstable"
                     }
                 }
             }

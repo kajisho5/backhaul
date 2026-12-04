@@ -11,7 +11,7 @@ import re
 import sys
 
 LINE = re.compile(r'readonly property color (\w+): highContrast \? "#([0-9a-fA-F]{6})" : "#([0-9a-fA-F]{6})"')
-TEXTS = ["ink", "mute", "dim", "ok", "camoff", "muted", "unstable", "lost"]
+TEXTS = ["ink", "mute", "dim", "warn", "stop"]
 GROUNDS = ["bg", "panel", "control", "field"]
 
 

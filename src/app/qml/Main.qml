@@ -247,7 +247,7 @@ Window {
             visible: audio.testing
             Layout.fillWidth: true
             Layout.preferredHeight: visible ? 36 : 0
-            color: Theme.muted
+            color: Theme.warn
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 16
@@ -274,7 +274,7 @@ Window {
             visible: app.testPicture
             Layout.fillWidth: true
             Layout.preferredHeight: visible ? 36 : 0
-            color: Theme.muted
+            color: Theme.warn
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 16
@@ -321,51 +321,22 @@ Window {
             }
 
             Flickable {
+                id: routeView
                 visible: app.role === "all"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                contentHeight: wall.implicitHeight + 32
+                contentWidth: Math.max(width, routes.minimumWidth)
+                contentHeight: routes.implicitHeight + 24
                 clip: true
 
-                ColumnLayout {
-                    id: wall
-                    x: 16; y: 16
-                    width: parent.width - 32
-                    spacing: 14
-
-                    GridLayout {
-                        Layout.fillWidth: true
-                        columns: 3
-                        columnSpacing: 14
-                        rowSpacing: 14
-
-                        Repeater {
-                            model: app.slotList
-                            delegate: SlotTile {
-                                quiet: win.returnPicked
-                                onPicked: win.returnPicked = false
-                                required property int gridRow
-                                required property int gridColumn
-                                Layout.row: gridRow
-                                Layout.column: gridColumn
-                                Layout.fillWidth: true
-                                Layout.preferredWidth: 1  // equal column widths
-                                Layout.alignment: Qt.AlignTop
-                            }
-                        }
-                        ReturnTile {
-                            picked: win.returnPicked
-                            state: win.returnState
-                            onChosen: win.returnPicked = true
-                            Layout.row: app.returnRow
-                            Layout.column: 2
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 1
-                            Layout.alignment: Qt.AlignTop
-                        }
-                    }
-
-                    RouteStrip { Layout.fillWidth: true }
+                RouteList {
+                    id: routes
+                    room: routeView.width
+                    width: Math.max(routeView.width, minimumWidth)
+                    returnPicked: win.returnPicked
+                    returnState: win.returnState
+                    onSlotPicked: win.returnPicked = false
+                    onReturnChosen: win.returnPicked = true
                 }
             }
 

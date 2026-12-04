@@ -134,6 +134,7 @@ void SlotModel::setRows(QVector<SlotRow> rows) {
   beginResetModel();
   rows_ = std::move(rows);
   endResetModel();
+  emit countsChanged();
 }
 
 void SlotModel::insertRow(int at, SlotRow row) {
@@ -141,6 +142,7 @@ void SlotModel::insertRow(int at, SlotRow row) {
   beginInsertRows(QModelIndex(), at, at);
   rows_.insert(at, std::move(row));
   endInsertRows();
+  emit countsChanged();
   // Tiles after the new one move, so their grid position changes too.
   if (at + 1 < rows_.size()) emit dataChanged(index(at + 1), index(static_cast<int>(rows_.size()) - 1));
 }
@@ -179,4 +181,16 @@ int SlotModel::shareCount() const {
     if (r.situation.kind == backhaul::SlotKind::Share) ++n;
   }
   return n;
+}
+
+int SlotModel::stoppedCount() const {
+  return static_cast<int>(std::count_if(rows_.begin(), rows_.end(), [](const SlotRow& r) {
+    return backhaul::decide(r.situation).ui == UiState::Lost;
+  }));
+}
+
+int SlotModel::unsteadyCount() const {
+  return static_cast<int>(std::count_if(rows_.begin(), rows_.end(), [](const SlotRow& r) {
+    return backhaul::decide(r.situation).ui == UiState::Unstable;
+  }));
 }

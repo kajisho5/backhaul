@@ -67,9 +67,9 @@ Rectangle {
         Item { Layout.fillWidth: true }
         Rectangle {
             visible: app.demo
-            color: "transparent"; border.width: 1; border.color: Theme.muted; radius: 2
+            color: "transparent"; border.width: 1; border.color: Theme.warn; radius: 2
             implicitWidth: demoText.implicitWidth + 16; implicitHeight: 24
-            Text { id: demoText; anchors.centerIn: parent; text: qsTr("デモ表示（Zoom未接続）"); color: Theme.muted; font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true }
+            Text { id: demoText; anchors.centerIn: parent; text: qsTr("デモ表示（Zoom未接続）"); color: Theme.warn; font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true }
         }
     }
 }

@@ -38,7 +38,7 @@ RowLayout {
                 id: valueLabel
                 text: root.valueText
                 color: Theme.ink
-                font.family: app.monoFamily
+                font.family: app.sansFamily
                 font.pixelSize: Theme.px(28)
                 font.bold: true
             }
@@ -46,7 +46,7 @@ RowLayout {
                 anchors.baseline: valueLabel.baseline
                 text: root.unit
                 color: Theme.mute
-                font.family: app.monoFamily
+                font.family: app.sansFamily
                 font.pixelSize: Theme.px(12)
             }
         }
