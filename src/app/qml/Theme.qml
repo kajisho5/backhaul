@@ -17,36 +17,52 @@ QtObject {
 
     // Each colour: high contrast first, usual second. In high contrast every text colour
     // has at least 7:1 against the backgrounds (tools/check_contrast.py checks this).
-    readonly property color bg: highContrast ? "#000000" : "#0a0b0c"
-    readonly property color panel: highContrast ? "#0b0c0d" : "#141618"
-    readonly property color line: highContrast ? "#8d949c" : "#2a2d31"
-    readonly property color ink: highContrast ? "#ffffff" : "#f2f2f0"
-    readonly property color mute: highContrast ? "#d6dae0" : "#9a9fa6"
-    readonly property color picture: "#050506"
-    readonly property color control: highContrast ? "#2b3036" : "#1e2125"
+    // The rule (DESIGN.md): what is working has no colour of its own, only the ground and
+    // the text. Colour is kept for what needs a hand: "warn" (unsteady) and "stop" (stopped).
+    readonly property color bg: highContrast ? "#000000" : "#17191c"
+    readonly property color panel: highContrast ? "#16181b" : "#202327"
+    readonly property color line: highContrast ? "#8d949c" : "#33373d"
+    readonly property color ink: highContrast ? "#ffffff" : "#eceae5"
+    readonly property color mute: highContrast ? "#d6dae0" : "#a3a8ae"
+    readonly property color picture: "#0c0d0f"
+    readonly property color control: highContrast ? "#24282d" : "#2b2f34"
+    // The groove of a level meter.
+    readonly property color groove: highContrast ? "#3a3f46" : "#2b2f34"
     // Text on a picture that is not there yet, and the entry fields' ground.
-    readonly property color dim: highContrast ? "#c3c8ce" : "#6f757d"
-    readonly property color field: highContrast ? "#000000" : "#0f1113"
+    readonly property color dim: highContrast ? "#c3c8ce" : "#7d838a"
+    readonly property color field: highContrast ? "#000000" : "#121416"
     // Text on a light (selected) tile.
     readonly property color onInkMute: highContrast ? "#16181b" : "#3a3d42"
     readonly property real dimOpacity: highContrast ? 0.65 : 0.4
 
-    readonly property color ok: highContrast ? "#5cff9d" : "#3ddc84"
-    readonly property color camoff: highContrast ? "#b9d0f5" : "#8fb0e0"
-    readonly property color muted: highContrast ? "#ffdc6b" : "#ffc83d"
-    readonly property color unstable: highContrast ? "#ffb590" : "#ff8552"
-    readonly property color lost: highContrast ? "#ffa3ad" : "#ff4d5e"
-    // The tally: this slot's picture is on an output. Deeper than "lost" so the two are not mixed up.
-    readonly property color tally: "#d8222f"
+    // Unsteady: works for now but may need a hand (shown with ▲).
+    readonly property color warn: highContrast ? "#ffc861" : "#e8a33d"
+    // Stopped: something does not arrive or does not go out (shown with ■).
+    readonly property color stop: highContrast ? "#ff9e9e" : "#ef5b5b"
 
+    // A slot state's colour: only a stopped or unsteady slot has one. Its own muting, a
+    // camera switched off and the like are what the people meant, so they stay uncoloured.
     function stateColor(state) {
         switch (state) {
-        case "ok": return ok
-        case "camoff": return camoff
-        case "mute": return muted
-        case "unstable": return unstable
-        case "lost": return lost
+        case "lost": return stop
+        case "unstable": return warn
         default: return line
+        }
+    }
+    // The colour of a slot state's words: the same rule, the usual text colour otherwise.
+    function stateInk(state) {
+        switch (state) {
+        case "lost": return stop
+        case "unstable": return warn
+        default: return mute
+        }
+    }
+    // The shape that comes before the words, so the state does not rest on colour alone.
+    function stateMark(state) {
+        switch (state) {
+        case "lost": return "■ "
+        case "unstable": return "▲ "
+        default: return ""
         }
     }
 }

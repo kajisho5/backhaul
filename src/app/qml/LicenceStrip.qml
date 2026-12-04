@@ -20,7 +20,7 @@ Rectangle {
         anchors.rightMargin: 16
         spacing: 12
 
-        Rectangle { implicitWidth: 8; implicitHeight: 8; color: Theme.muted }
+        Rectangle { implicitWidth: 8; implicitHeight: 8; color: Theme.warn }
         Text {
             id: title
             text: licence.endsInDays === 0 ? qsTr("ライセンスは今日で終わります") : qsTr("ライセンスはあと%1日で終わります").arg(licence.endsInDays)

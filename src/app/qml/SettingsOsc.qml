@@ -45,7 +45,7 @@ ColumnLayout {
         text: osc.message.length > 0 ? osc.message
               : !osc.canEnable ? qsTr("入にするには、許可するPCかパスワードのどちらかを決めてください。")
               : ""
-        color: osc.failed ? Theme.lost : (osc.message.length > 0 ? Theme.ok : Theme.mute)
+        color: osc.failed ? Theme.stop : (osc.message.length > 0 ? Theme.ink : Theme.mute)
         font.family: app.sansFamily; font.pixelSize: 13
     }
 
@@ -79,7 +79,7 @@ ColumnLayout {
         Layout.bottomMargin: 6
         wrapMode: Text.WordWrap
         text: osc.allowError
-        color: Theme.lost; font.family: app.sansFamily; font.pixelSize: 13
+        color: Theme.stop; font.family: app.sansFamily; font.pixelSize: 13
     }
     RowLayout {
         Layout.fillWidth: true
@@ -147,7 +147,7 @@ ColumnLayout {
             Layout.alignment: Qt.AlignBottom
             Layout.bottomMargin: 10
             text: root.portOk ? "" : qsTr("1024〜65535の数字にしてください")
-            color: Theme.lost; font.family: app.sansFamily; font.pixelSize: 13
+            color: Theme.stop; font.family: app.sansFamily; font.pixelSize: 13
         }
     }
 

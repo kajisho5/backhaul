@@ -38,6 +38,9 @@ struct SlotRow {
 
 class SlotModel : public QAbstractListModel {
   Q_OBJECT
+  // How many slots have stopped (the line is gone) and how many are unsteady, for the top bar.
+  Q_PROPERTY(int stoppedCount READ stoppedCount NOTIFY countsChanged)
+  Q_PROPERTY(int unsteadyCount READ unsteadyCount NOTIFY countsChanged)
  public:
   enum Role {
     NumberRole = Qt::UserRole + 1,
@@ -91,6 +94,7 @@ class SlotModel : public QAbstractListModel {
     change(rows_[row]);
     const QModelIndex i = index(row);
     emit dataChanged(i, i);
+    emit countsChanged();
     return true;
   }
 
@@ -102,7 +106,14 @@ class SlotModel : public QAbstractListModel {
 
   // Row in the right column just below the last slide (where the return tile goes).
   int shareCount() const;
+  // Slots whose state is "lost" / "unstable" (see StateRole).
+  int stoppedCount() const;
+  int unsteadyCount() const;
 
+ signals:
+  void countsChanged();
+
+ public:
   static QString stateKey(backhaul::UiState s);
   static QString stateText(backhaul::UiState s);
   static QString channelText(quint32 channels);

@@ -74,7 +74,7 @@ Rectangle {
                     anchors.rightMargin: 16
                     spacing: 12
                     // Coming back is orange; running on the spare is a state to know about, yellow.
-                    Rectangle { implicitWidth: 8; implicitHeight: 8; color: line.modelData.kind === "spare" ? Theme.muted : Theme.unstable }
+                    Rectangle { implicitWidth: 8; implicitHeight: 8; color: line.modelData.kind === "spare" ? Theme.warn : Theme.warn }
                     Text {
                         text: line.modelData.title
                         color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: true

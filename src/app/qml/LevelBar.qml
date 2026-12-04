@@ -34,7 +34,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: 22
         text: root.label
-        color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(11)
+        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(11)
     }
     Rectangle {
         id: track
@@ -44,14 +44,14 @@ Item {
         anchors.right: number.visible ? number.left : parent.right
         anchors.rightMargin: number.visible ? 6 : 0
         height: 8
-        color: Theme.picture
-        border.width: 1
-        border.color: root.limited ? Theme.lost : Theme.line
+        color: Theme.groove
+        border.width: root.limited ? 1 : 0
+        border.color: Theme.stop
         Rectangle {
             x: 1; y: 1
             height: parent.height - 2
             width: (parent.width - 2) * Math.max(0, Math.min(1, root.level))
-            color: root.limited ? Theme.lost : Theme.ok
+            color: root.limited ? Theme.stop : Theme.ink
         }
         Rectangle {  // the loudest point of the last moment
             visible: root.held > 0.01
@@ -71,7 +71,7 @@ Item {
         horizontalAlignment: Text.AlignRight
         // 0 on the scale is -60 dB or quieter: shown as a dash rather than a made-up number.
         text: root.held <= 0.001 ? "—" : Math.round(root.held * 60 - 60).toString()
-        color: root.limited ? Theme.lost : Theme.mute
-        font.family: app.monoFamily; font.pixelSize: Theme.px(11)
+        color: root.limited ? Theme.stop : Theme.mute
+        font.family: app.sansFamily; font.pixelSize: Theme.px(11)
     }
 }

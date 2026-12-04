@@ -247,7 +247,7 @@ Window {
             visible: audio.testing
             Layout.fillWidth: true
             Layout.preferredHeight: visible ? 36 : 0
-            color: Theme.muted
+            color: Theme.warn
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 16
@@ -274,7 +274,7 @@ Window {
             visible: app.testPicture
             Layout.fillWidth: true
             Layout.preferredHeight: visible ? 36 : 0
-            color: Theme.muted
+            color: Theme.warn
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 16
@@ -320,73 +320,84 @@ Window {
                 Layout.fillHeight: true
             }
 
-            Flickable {
+            Item {
                 visible: app.role === "all"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                contentHeight: wall.implicitHeight + 32
+                Flickable {
+                id: routeView
+                anchors.fill: parent
+                contentWidth: Math.max(width, routes.minimumWidth)
+                contentHeight: routes.implicitHeight + 24
                 clip: true
 
-                ColumnLayout {
-                    id: wall
-                    x: 16; y: 16
-                    width: parent.width - 32
-                    spacing: 14
-
-                    GridLayout {
-                        Layout.fillWidth: true
-                        columns: 3
-                        columnSpacing: 14
-                        rowSpacing: 14
-
-                        Repeater {
-                            model: app.slotList
-                            delegate: SlotTile {
-                                quiet: win.returnPicked
-                                onPicked: win.returnPicked = false
-                                required property int gridRow
-                                required property int gridColumn
-                                Layout.row: gridRow
-                                Layout.column: gridColumn
-                                Layout.fillWidth: true
-                                Layout.preferredWidth: 1  // equal column widths
-                                Layout.alignment: Qt.AlignTop
-                            }
-                        }
-                        ReturnTile {
-                            picked: win.returnPicked
-                            state: win.returnState
-                            onChosen: win.returnPicked = true
-                            Layout.row: app.returnRow
-                            Layout.column: 2
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 1
-                            Layout.alignment: Qt.AlignTop
+                RouteList {
+                    id: routes
+                    room: routeView.width
+                    width: Math.max(routeView.width, minimumWidth)
+                    returnPicked: win.returnPicked
+                    returnState: win.returnState
+                    onSlotPicked: win.returnPicked = false
+                    onReturnChosen: win.returnPicked = true
+                }
+            }
+                // When the lines are wider than the view (a narrow window, big letters), a bar along
+                // the bottom shows that the view goes on to the side; drag it to move.
+                Rectangle {
+                    visible: routeView.contentWidth > routeView.width + 1
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 3
+                    x: routeView.visibleArea.xPosition * routeView.width
+                    width: Math.max(40, routeView.visibleArea.widthRatio * routeView.width)
+                    height: 8
+                    radius: 4
+                    color: Theme.mute
+                    opacity: barDrag.pressed ? 0.9 : 0.6
+                    MouseArea {
+                        id: barDrag
+                        anchors.fill: parent
+                        anchors.margins: -6
+                        property real startX: 0
+                        property real startContent: 0
+                        onPressed: (mouse) => { startX = mapToItem(routeView, mouse.x, 0).x; startContent = routeView.contentX }
+                        onPositionChanged: (mouse) => {
+                            const dx = mapToItem(routeView, mouse.x, 0).x - startX
+                            const room = routeView.contentWidth - routeView.width
+                            routeView.contentX = Math.max(0, Math.min(room, startContent + dx / routeView.width * routeView.contentWidth))
                         }
                     }
-
-                    RouteStrip { Layout.fillWidth: true }
                 }
             }
 
             Rectangle { Layout.fillHeight: true; Layout.preferredWidth: 1; color: Theme.line }
 
-            ColumnLayout {
+            // The slot's controls are taller than a short window: they scroll instead of pushing the
+            // whole screen (and the lines beside them) past the bottom of the window.
+            Flickable {
+                id: sideView
                 Layout.fillWidth: false
-                Layout.minimumWidth: 300
-                Layout.preferredWidth: 300
-                Layout.maximumWidth: 300
+                Layout.minimumWidth: 332
+                Layout.preferredWidth: 332
+                Layout.maximumWidth: 332
                 Layout.fillHeight: true
-                Layout.margins: 16
-                spacing: 18
-                DetailPanel { Layout.fillWidth: true; visible: !win.returnPicked }
-                ReturnDetail {
-                    Layout.fillWidth: true
-                    visible: win.returnPicked
-                    state: win.returnState
-                    onSettingsRequested: openSettings("return")
+                contentHeight: side.height + 32
+                boundsBehavior: Flickable.StopAtBounds
+                clip: true
+                ColumnLayout {
+                    id: side
+                    x: 16; y: 16
+                    width: 300
+                    height: Math.max(sideView.height - 32, implicitHeight)
+                    spacing: 18
+                    DetailPanel { Layout.fillWidth: true; visible: !win.returnPicked }
+                    ReturnDetail {
+                        Layout.fillWidth: true
+                        visible: win.returnPicked
+                        state: win.returnState
+                        onSettingsRequested: openSettings("return")
+                    }
+                    ParticipantList { Layout.fillWidth: true; Layout.fillHeight: true; slotOnShow: !win.returnPicked }
                 }
-                ParticipantList { Layout.fillWidth: true; Layout.fillHeight: true; slotOnShow: !win.returnPicked }
             }
         }
     }

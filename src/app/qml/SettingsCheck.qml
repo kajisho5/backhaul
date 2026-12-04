@@ -38,9 +38,9 @@ ColumnLayout {
         spacing: 16
         Accessible.role: Accessible.StaticText
         Accessible.name: qsTr("要対応 %1").arg(check.badCount) + "、" + qsTr("注意 %1").arg(check.warnCount) + "、" + qsTr("OK %1").arg(check.okCount)
-        Text { visible: check.badCount > 0; text: qsTr("要対応 %1").arg(check.badCount); color: Theme.lost; font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: true }
-        Text { visible: check.warnCount > 0; text: qsTr("注意 %1").arg(check.warnCount); color: Theme.muted; font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: true }
-        Text { text: qsTr("OK %1").arg(check.okCount); color: Theme.ok; font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: true }
+        Text { visible: check.badCount > 0; text: qsTr("要対応 %1").arg(check.badCount); color: Theme.stop; font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: true }
+        Text { visible: check.warnCount > 0; text: qsTr("注意 %1").arg(check.warnCount); color: Theme.warn; font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: true }
+        Text { text: qsTr("OK %1").arg(check.okCount); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: true }
         Text {
             visible: check.checkedAt.length > 0
             anchors.baseline: parent.children[2].baseline
@@ -78,7 +78,7 @@ ColumnLayout {
                 }
                 Text {
                     text: line.word
-                    color: line.modelData.level === "ok" ? Theme.ok : line.modelData.level === "warn" ? Theme.muted : Theme.lost
+                    color: line.modelData.level === "ok" ? Theme.ink : line.modelData.level === "warn" ? Theme.warn : Theme.stop
                     font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: true
                 }
             }

@@ -25,6 +25,10 @@ Rectangle {
     readonly property bool tight: width < Math.round(1180 * Theme.textScale)
     // The demo picture shows a good line.
     readonly property string lineState: app.demo ? "good" : meeting.line
+    // The counts of stopped and unsteady slots belong to the all-in-one role, whose screen lists every slot.
+    readonly property bool slotCounts: app.role === "all"
+    // Short of room for the counts in words: the shape and the number only.
+    readonly property bool shortCounts: width < Math.round(1380 * Theme.textScale)
     color: Theme.bg
     implicitHeight: Math.max(52, row.implicitHeight + 12)
 
@@ -40,7 +44,7 @@ Rectangle {
         Text {
             visible: !bar.tight
             Layout.rightMargin: 14
-            text: "backhaul"; color: Theme.ink; font.family: app.monoFamily; font.pixelSize: Theme.px(13); font.bold: true; font.letterSpacing: 1
+            text: "backhaul"; color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(15); font.bold: true
         }
 
         Row {
@@ -83,7 +87,7 @@ Rectangle {
                         anchors.right: parent.right; anchors.top: parent.top
                         anchors.rightMargin: 5; anchors.topMargin: 6
                         width: 8; height: 8
-                        color: Theme.ok
+                        color: Theme.ink
                     }
                     MouseArea {
                         id: area
@@ -133,11 +137,33 @@ Rectangle {
                 visible: text.length > 0
                 color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
             }
+            // The slots that need a hand, by shape, words and colour; nothing coloured while all is well.
+            Text {
+                visible: bar.slotCounts && app.slotList.stoppedCount > 0
+                // Where the bar is short, the shape and the number only (the words stay for screen readers).
+                text: "■ " + (bar.shortCounts ? "" : qsTr("止まっている枠") + " ") + app.slotList.stoppedCount
+                Accessible.name: qsTr("止まっている枠") + " " + app.slotList.stoppedCount
+                color: Theme.stop
+                font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
+            }
+            Text {
+                visible: bar.slotCounts && app.slotList.unsteadyCount > 0
+                text: "▲ " + (bar.shortCounts ? "" : qsTr("不安定な枠") + " ") + app.slotList.unsteadyCount
+                Accessible.name: qsTr("不安定な枠") + " " + app.slotList.unsteadyCount
+                color: Theme.warn
+                font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
+            }
+            Text {
+                visible: bar.slotCounts && app.connected && app.slotList.stoppedCount === 0 && app.slotList.unsteadyCount === 0 && !bar.tight
+                text: qsTr("止まっている枠はありません")
+                color: Theme.mute
+                font.family: app.sansFamily; font.pixelSize: Theme.px(13)
+            }
             Text {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 text: app.notice
-                color: Theme.lost
+                color: Theme.stop
                 font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
             }
         }
@@ -146,11 +172,11 @@ Rectangle {
         RowLayout {
             spacing: 6
             Text {
-                text: app.connected ? qsTr("接続中") : meeting.rejoining ? qsTr("切断") : qsTr("未接続")
-                color: app.connected ? Theme.ok : meeting.rejoining ? Theme.unstable : Theme.mute
+                text: app.connected ? qsTr("接続中") : meeting.rejoining ? "■ " + qsTr("切断") : qsTr("未接続")
+                color: app.connected ? Theme.ink : meeting.rejoining ? Theme.stop : Theme.mute
                 font.family: app.sansFamily; font.pixelSize: Theme.px(16); font.bold: true
             }
-            Text { text: app.elapsed; color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(15); visible: app.connected }
+            Text { text: app.elapsed; color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(15); visible: app.connected }
         }
         // This PC's own line, while in the meeting.
         Rectangle { visible: stateLine.visible; Layout.leftMargin: 8; Layout.rightMargin: 8; Layout.preferredWidth: 1; Layout.preferredHeight: 22; color: Theme.line }
@@ -160,8 +186,8 @@ Rectangle {
             visible: bar.lineState.length > 0
             Text { text: qsTr("回線"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
             Text {
-                text: bar.lineState === "good" ? qsTr("良好") : bar.lineState === "fair" ? qsTr("注意") : qsTr("不良")
-                color: bar.lineState === "good" ? Theme.ok : bar.lineState === "fair" ? Theme.muted : Theme.lost
+                text: bar.lineState === "good" ? qsTr("良好") : bar.lineState === "fair" ? "▲ " + qsTr("注意") : "■ " + qsTr("不良")
+                color: bar.lineState === "good" ? Theme.ink : bar.lineState === "fair" ? Theme.warn : Theme.stop
                 font.family: app.sansFamily; font.pixelSize: Theme.px(16); font.bold: true
             }
         }
@@ -178,8 +204,8 @@ Rectangle {
                 text: app.audioDevice; color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
             }
             Text {
-                text: audio.onSpare ? qsTr("予備") : app.audioOk ? qsTr("正常") : qsTr("停止")
-                color: audio.onSpare ? Theme.muted : app.audioOk ? Theme.ok : Theme.lost
+                text: audio.onSpare ? "▲ " + qsTr("予備") : app.audioOk ? qsTr("正常") : "■ " + qsTr("停止")
+                color: audio.onSpare ? Theme.warn : app.audioOk ? Theme.ink : Theme.stop
                 font.family: app.sansFamily; font.pixelSize: Theme.px(16); font.bold: true
             }
         }

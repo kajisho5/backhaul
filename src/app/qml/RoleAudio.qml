@@ -62,7 +62,7 @@ Flickable {
                         }
                         Text {
                             text: app.audioOk ? qsTr("出力中") : qsTr("止まっています")
-                            color: app.audioOk ? Theme.ok : Theme.muted
+                            color: app.audioOk ? Theme.ink : Theme.warn
                             font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true
                         }
                     }
@@ -100,7 +100,7 @@ Flickable {
                                 PlainButton {
                                     text: channel.sounding ? qsTr("停止") : qsTr("鳴らす")
                                     strong: channel.sounding
-                                    tint: channel.sounding ? Theme.muted : Theme.ink
+                                    tint: channel.sounding ? Theme.warn : Theme.ink
                                     implicitWidth: 58
                                     Accessible.name: qsTr("出力") + (channel.index + 1) + qsTr("のテスト音を") + (channel.sounding ? qsTr("止める") : qsTr("鳴らす"))
                                     onClicked: speaker.ask(() => audio.toggleTest(channel.index))
@@ -160,7 +160,7 @@ Flickable {
                             text: qsTr("すべて止める")
                             implicitHeight: 32
                             enabled: audio.testing
-                            tint: audio.testing ? Theme.muted : Theme.ink
+                            tint: audio.testing ? Theme.warn : Theme.ink
                             onClicked: audio.stopTest()
                         }
                     }
@@ -171,7 +171,7 @@ Flickable {
                         implicitHeight: confirm.implicitHeight + 20
                         color: "transparent"
                         border.width: 1
-                        border.color: Theme.muted
+                        border.color: Theme.warn
                         RowLayout {
                             id: confirm
                             x: 12; y: 10
@@ -181,10 +181,10 @@ Flickable {
                                 Layout.fillWidth: true
                                 wrapMode: Text.WordWrap
                                 text: qsTr("会議に入っています。会場のスピーカーからテスト音が出ます（Zoomへは送りません）。")
-                                color: Theme.muted; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
+                                color: Theme.warn; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                             }
                             PlainButton {
-                                text: qsTr("鳴らす"); strong: true; tint: Theme.muted
+                                text: qsTr("鳴らす"); strong: true; tint: Theme.warn
                                 onClicked: { const run = speaker.waiting; speaker.waiting = null; run() }
                             }
                             PlainButton { text: qsTr("やめる"); onClicked: speaker.waiting = null }
@@ -197,7 +197,7 @@ Flickable {
                         text: audio.problem.length > 0 ? audio.problem
                               : (!audio.available && !app.demo) ? qsTr("このPCでは音を出せません。")
                               : qsTr("テスト音は選んだ出力にだけ出て、Zoomへは送りません。WASAPIとASIOの切り替えは「設定 → 音声出力」にあります。")
-                        color: audio.problem.length > 0 ? Theme.lost : Theme.mute
+                        color: audio.problem.length > 0 ? Theme.stop : Theme.mute
                         font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                     }
                 }
@@ -233,7 +233,7 @@ Flickable {
                             text: meeting.sendingAudio ? qsTr("送信中")
                                   : audio.micIndex > 0 ? (app.connected ? qsTr("まだ送れていません") : qsTr("取り込み中（会議の外）"))
                                   : qsTr("使っていません")
-                            color: meeting.sendingAudio ? Theme.ok : audio.micIndex > 0 ? Theme.muted : Theme.mute
+                            color: meeting.sendingAudio ? Theme.ink : audio.micIndex > 0 ? Theme.warn : Theme.mute
                             font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true
                         }
                     }
@@ -294,7 +294,7 @@ Flickable {
                               : app.audioAsio && audio.micNames.length < 2 ? qsTr("ASIOの入力は、スピーカー側の機器を選ぶとここに並びます。")
                               : meeting.busy ? qsTr("機器・音質・ステレオの変更は、次に会議へ入るときから効きます。")
                               : qsTr("卓で作ったマイナスワン（演者の声を抜いた音）をつないでください。ステレオは原音のときだけ選べます。")
-                        color: audio.micProblem.length > 0 ? Theme.lost : meeting.sendNote.length > 0 ? Theme.muted : Theme.mute
+                        color: audio.micProblem.length > 0 ? Theme.stop : meeting.sendNote.length > 0 ? Theme.warn : Theme.mute
                         font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                     }
                 }
@@ -379,7 +379,7 @@ Flickable {
                                     x: 1; y: 1
                                     height: parent.height - 2
                                     width: (parent.width - 2) * Math.max(0, Math.min(1, line.level))
-                                    color: line.held ? Theme.mute : Theme.ok
+                                    color: line.held ? Theme.mute : Theme.ink
                                 }
                             }
                             Text {
@@ -400,11 +400,13 @@ Flickable {
                                 Rectangle {
                                     visible: line.soundState.length > 0
                                     anchors.fill: parent
-                                    color: line.soundState === "lost" ? Theme.lost : line.soundState === "mute" ? Theme.muted : Theme.ok
+                                    // Only a sound that has stopped coming takes a colour (and the ■).
+                                    color: "transparent"
                                     Text {
-                                        anchors.centerIn: parent
-                                        text: line.soundState === "lost" ? qsTr("回線切れ") : line.soundState === "mute" ? qsTr("ミュート") : qsTr("正常")
-                                        color: Theme.bg; font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: line.soundState === "lost" ? "■ " + qsTr("回線切れ") : line.soundState === "mute" ? qsTr("ミュート") : qsTr("正常")
+                                        color: line.soundState === "lost" ? Theme.stop : Theme.mute
+                                        font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: line.soundState === "lost"
                                     }
                                 }
                             }

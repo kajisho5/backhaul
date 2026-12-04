@@ -73,7 +73,7 @@ int main(int argc, char* argv[]) {
   const QCommandLineOption languageOpt(QStringLiteral("language"), QStringLiteral("For pictures: en or ja."), QStringLiteral("en|ja"));
   args.addOption(languageOpt);
   const QCommandLineOption returnOpt(QStringLiteral("return"),
-                                     QStringLiteral("For pictures of the all-in-one role: select the return tile, sending on or off."),
+                                     QStringLiteral("For pictures of the all-in-one role: select the return row, sending on or off."),
                                      QStringLiteral("on|off"));
   args.addOption(returnOpt);
   const QCommandLineOption updateOpt(QStringLiteral("update"),

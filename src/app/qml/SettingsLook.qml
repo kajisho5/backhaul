@@ -101,7 +101,7 @@ ColumnLayout {
         Text {
             visible: app.tagsVisible
             text: qsTr("出しています")
-            color: Theme.ok
+            color: Theme.ink
             font.family: app.sansFamily; font.pixelSize: Theme.px(13)
         }
     }

@@ -31,7 +31,7 @@ ColumnLayout {
         radius: 2
         color: "transparent"
         border.width: 1
-        border.color: Theme.muted
+        border.color: Theme.warn
         Text {
             id: missing
             anchors.fill: parent
@@ -41,7 +41,7 @@ ColumnLayout {
             wrapMode: Text.WordWrap
             text: app.demo ? qsTr("デモ表示では会議に参加しません。")
                            : qsTr("このプログラムには、Zoomにつなぐ部品が入っていません（Zoom Meeting SDKなしで作られたものです）。")
-            color: Theme.muted; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
+            color: Theme.warn; font.family: app.sansFamily; font.pixelSize: Theme.px(13)
         }
     }
 
@@ -111,14 +111,14 @@ ColumnLayout {
                     PlainButton {
                         visible: meeting.busy
                         text: qsTr("会議から出る")
-                        tint: Theme.lost
+                        tint: Theme.stop
                         textSize: 14
                         implicitHeight: 44
                         onClicked: meeting.leave()
                     }
                     Text {
                         text: meeting.statusText
-                        color: meeting.failed ? Theme.lost : (meeting.step >= 2 ? Theme.ok : Theme.mute)
+                        color: meeting.failed ? Theme.stop : (meeting.step >= 2 ? Theme.ink : Theme.mute)
                         font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
                     }
                     Text { visible: meeting.busy && app.connected; text: app.elapsed; color: Theme.mute; font.family: app.monoFamily; font.pixelSize: Theme.px(13) }
@@ -128,7 +128,7 @@ ColumnLayout {
                     visible: text.length > 0
                     wrapMode: Text.WordWrap
                     text: meeting.detail
-                    color: meeting.failed ? Theme.lost : Theme.muted
+                    color: meeting.failed ? Theme.stop : Theme.warn
                     font.family: app.sansFamily; font.pixelSize: Theme.px(13)
                 }
                 Text {
@@ -136,7 +136,7 @@ ColumnLayout {
                     visible: text.length > 0 && meeting.busy
                     wrapMode: Text.WordWrap
                     text: meeting.joinNotice
-                    color: Theme.muted
+                    color: Theme.warn
                     font.family: app.sansFamily; font.pixelSize: Theme.px(13)
                 }
             }
@@ -169,7 +169,7 @@ ColumnLayout {
                             spacing: 14
                             Text {
                                 text: licence.messageBad ? qsTr("要確認") : qsTr("有効")
-                                color: licence.messageBad ? Theme.muted : Theme.ok
+                                color: licence.messageBad ? Theme.warn : Theme.ink
                                 font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
                             }
                             Text {
@@ -228,7 +228,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     text: root.sample ? "" : !licence.available ? qsTr("このPCではライセンスを保管できないため、使えません（Windowsで使ってください）。") : licence.message
-                    color: licence.messageBad ? Theme.lost : Theme.mute
+                    color: licence.messageBad ? Theme.stop : Theme.mute
                     font.family: app.sansFamily; font.pixelSize: Theme.px(13)
                 }
                 // Buying, or more PCs: the sales site. Changing an existing plan is done on the
@@ -282,7 +282,7 @@ ColumnLayout {
                             anchors.leftMargin: 14
                             anchors.rightMargin: 14
                             spacing: 12
-                            Text { text: qsTr("保存済み"); color: Theme.ok; font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true }
+                            Text { text: qsTr("保存済み"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true }
                             Text {
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
@@ -329,7 +329,7 @@ ColumnLayout {
                                     root.editingKeys = false
                                 }
                             }
-                            Text { id: saveError; visible: false; text: qsTr("保存できませんでした"); color: Theme.lost; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
+                            Text { id: saveError; visible: false; text: qsTr("保存できませんでした"); color: Theme.stop; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
                         }
                     }
                 }
@@ -361,7 +361,7 @@ ColumnLayout {
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 14
-                            Text { Layout.fillWidth: true; text: qsTr("サインイン済み"); color: Theme.ok; font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true }
+                            Text { Layout.fillWidth: true; text: qsTr("サインイン済み"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true }
                             PlainButton { text: qsTr("サインアウト"); textSize: 13; implicitHeight: 32; enabled: !meeting.busy; onClicked: licence.signOut() }
                         }
                         Text {
@@ -390,7 +390,7 @@ ColumnLayout {
                           : !licence.available || root.zSignedIn ? ""
                           : !root.lActive ? qsTr("サインインは、ライセンスキーを入れてからできます。")
                           : qsTr("ブラウザが開きます。サインインして「許可」を押すと、この画面に戻ります。")
-                    color: licence.zoomMessageBad ? Theme.lost : Theme.mute
+                    color: licence.zoomMessageBad ? Theme.stop : Theme.mute
                     font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                 }
                 Text {
@@ -524,9 +524,9 @@ ColumnLayout {
                             implicitWidth: 22
                             implicitHeight: 22
                             radius: 11
-                            color: stepRow.done ? Theme.ok : "transparent"
+                            color: stepRow.done ? Theme.ink : "transparent"
                             border.width: 1
-                            border.color: stepRow.done ? Theme.ok : (stepRow.now ? Theme.muted : Theme.line)
+                            border.color: stepRow.done ? Theme.ink : (stepRow.now ? Theme.warn : Theme.line)
                             Text { anchors.centerIn: parent; visible: stepRow.done; text: "✓"; color: Theme.bg; font.pixelSize: Theme.px(13); font.bold: true }
                         }
                         ColumnLayout {
@@ -536,7 +536,7 @@ ColumnLayout {
                                 Layout.fillWidth: true
                                 wrapMode: Text.WordWrap
                                 text: stepRow.modelData.title
-                                color: stepRow.now ? Theme.muted : Theme.ink
+                                color: stepRow.now ? Theme.warn : Theme.ink
                                 font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: stepRow.now
                             }
                             Text {

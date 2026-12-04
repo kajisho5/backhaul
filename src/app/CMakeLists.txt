@@ -63,11 +63,11 @@ qt_add_qml_module(backhaul
     qml/Main.qml
     qml/Theme.qml
     qml/TopBar.qml
-    qml/SlotTile.qml
-    qml/ReturnTile.qml
+    qml/RouteRow.qml
+    qml/RouteWire.qml
     qml/ReturnDetail.qml
     qml/SettingsReturn.qml
-    qml/RouteStrip.qml
+    qml/RouteList.qml
     qml/DetailPanel.qml
     qml/ParticipantList.qml
     qml/Segmented.qml

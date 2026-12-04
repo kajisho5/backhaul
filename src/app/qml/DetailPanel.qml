@@ -58,8 +58,8 @@ Item {
                 Repeater {
                     model: [
                         { k: qsTr("参加者"), v: one.zoomName.length > 0 ? one.zoomName : qsTr("未割り当て"), mono: false },
-                        { k: qsTr("映像"), v: one.sizeText + (one.detailText.length > 0 ? "・" + one.detailText : ""), mono: true },
-                        { k: qsTr("出力先"), v: [one.display, one.channelText].filter(t => t.length > 0).join(" ／ ") || qsTr("未設定"), mono: true }
+                        { k: qsTr("映像"), v: one.sizeText + (one.detailText.length > 0 ? "　" + one.detailText : ""), mono: false },
+                        { k: qsTr("出力先"), v: [one.display.replace(/・/g, "、"), one.channelText.replace(/・/g, ", ")].filter(t => t.length > 0).join("　") || qsTr("未設定"), mono: false }
                     ]
                     delegate: Item {
                         required property var modelData
@@ -74,7 +74,7 @@ Item {
                             elide: Text.ElideLeft
                             text: modelData.v
                             color: Theme.ink
-                            font.family: modelData.mono ? app.monoFamily : app.sansFamily
+                            font.family: app.sansFamily
                             font.pixelSize: Theme.px(13)
                         }
                         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.line }
@@ -98,7 +98,7 @@ Item {
                     Layout.topMargin: 4
                     wrapMode: Text.WrapAnywhere
                     text: snapshots.texts[one.index] || ""
-                    color: snapshots.failed[one.index] === true ? Theme.lost : Theme.mute
+                    color: snapshots.failed[one.index] === true ? Theme.stop : Theme.mute
                     font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                 }
 
@@ -169,7 +169,7 @@ Item {
                     Layout.topMargin: 4
                     wrapMode: Text.WordWrap
                     text: audio.recordTexts[one.index] || ""
-                    color: audio.recordFailed[one.index] === true ? Theme.lost : Theme.mute
+                    color: audio.recordFailed[one.index] === true ? Theme.stop : Theme.mute
                     font.family: app.sansFamily; font.pixelSize: 12
                 }
                 Rectangle { visible: app.playsAudio; Layout.fillWidth: true; Layout.preferredHeight: 1; Layout.topMargin: 4; color: Theme.line }
@@ -278,7 +278,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: 2
                         Text { Layout.fillWidth: true; elide: Text.ElideMiddle; text: one.lossImageName; color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
-                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: one.lossImageLine; color: one.lossImageProblem ? Theme.lost : Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(11) }
+                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: one.lossImageLine; color: one.lossImageProblem ? Theme.stop : Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(11) }
                     }
                 }
                 RowLayout {

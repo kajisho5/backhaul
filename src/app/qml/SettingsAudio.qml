@@ -100,7 +100,7 @@ ColumnLayout {
             }
             Text {
                 text: app.audioOk ? qsTr("正常") : qsTr("停止中")
-                color: app.audioOk ? Theme.ok : Theme.mute
+                color: app.audioOk ? Theme.ink : Theme.mute
                 font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
             }
         }
@@ -173,7 +173,7 @@ ColumnLayout {
                 : root.converted ? qsTr("Windowsの音声（WASAPI）で出します。機器が%1で動いているため、48kHzからの変換はWindowsが行います。").arg(root.rateLabel)
                 : root.rateKnown ? qsTr("Windowsの音声（WASAPI）で出します。機器が48kHzなので変換はしません。")
                 : qsTr("Windowsの音声（WASAPI）で出します。機器側の周波数へはWindowsが変換します。")
-        color: audio.problem.length > 0 ? Theme.lost : Theme.mute
+        color: audio.problem.length > 0 ? Theme.stop : Theme.mute
         font.family: app.sansFamily; font.pixelSize: Theme.px(13)
     }
 
@@ -239,7 +239,7 @@ ColumnLayout {
         Layout.bottomMargin: 28
         wrapMode: Text.WordWrap
         text: app.allMixWarning
-        color: Theme.muted; font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
+        color: Theme.warn; font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
     }
 
     // Where the recordings of single slots go.
@@ -390,9 +390,9 @@ ColumnLayout {
                     Layout.preferredWidth: 1
                     implicitHeight: 44
                     radius: 2
-                    color: on ? Theme.ok : Theme.field
+                    color: on ? Theme.ink : Theme.field
                     border.width: activeFocus ? 2 : 1
-                    border.color: activeFocus ? Theme.ink : (on ? Theme.ok : Theme.line)
+                    border.color: activeFocus ? Theme.ink : (on ? Theme.ink : Theme.line)
                     activeFocusOnTab: true
                     Accessible.role: Accessible.CheckBox
                     Accessible.name: qsTr("枠") + line.number + qsTr("をch ") + (index + 1) + (app.channelNames[index] ? " " + app.channelNames[index] : "") + qsTr("へ")

@@ -51,6 +51,21 @@ int main(int argc, char* argv[]) {
   CHECK(slotData(app, 2, SlotModel::LevelRole).toDouble() == 0.0);  // muted: meter must not move
   CHECK(slotData(app, 3, SlotModel::StateRole).toString() == "unstable");
   CHECK(slotData(app, 4, SlotModel::IsShareRole).toBool());
+
+  // The top bar's counts: camera off and muting are not counted, only stopped and unsteady.
+  CHECK(app.slotList()->stoppedCount() == 0);
+  CHECK(app.slotList()->unsteadyCount() == 1);
+  {
+    int told = 0;
+    const auto link = QObject::connect(app.slotList(), &SlotModel::countsChanged, [&told] { ++told; });
+    app.slotList()->update(0, [](SlotRow& r) { r.situation.connected = false; });
+    CHECK(told == 1);
+    CHECK(app.slotList()->stoppedCount() == 1);
+    CHECK(slotData(app, 0, SlotModel::StateRole).toString() == "lost");
+    app.slotList()->update(0, [](SlotRow& r) { r.situation.connected = true; });
+    CHECK(app.slotList()->stoppedCount() == 0);
+    QObject::disconnect(link);
+  }
   CHECK(slotData(app, 4, SlotModel::DetailTextRole).toString() == QStringLiteral("16:9に切り取り"));
 
   // Tile placement: people fill the two left columns, the slide sits top right,

@@ -117,7 +117,7 @@ Rectangle {
                                 Text {
                                     visible: card.current || !card.modelData.ready
                                     text: card.modelData.ready ? qsTr("今の役割") : qsTr("準備中")
-                                    color: card.modelData.ready ? Theme.ok : Theme.mute
+                                    color: card.modelData.ready ? Theme.ink : Theme.mute
                                     font.family: app.sansFamily; font.pixelSize: Theme.px(11); font.bold: true
                                 }
                             }
@@ -132,7 +132,7 @@ Rectangle {
                             Text { text: card.modelData.a; color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
                             Text {
                                 text: card.modelData.b
-                                color: card.modelData.key === "audio" || card.modelData.key === "return" ? Theme.muted : Theme.mute
+                                color: card.modelData.key === "audio" || card.modelData.key === "return" ? Theme.warn : Theme.mute
                                 font.family: app.sansFamily; font.pixelSize: Theme.px(12)
                             }
                         }

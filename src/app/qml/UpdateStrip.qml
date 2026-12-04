@@ -20,7 +20,7 @@ Rectangle {
         anchors.rightMargin: 16
         spacing: 12
 
-        Rectangle { implicitWidth: 8; implicitHeight: 8; color: Theme.ok }
+        Rectangle { implicitWidth: 8; implicitHeight: 8; color: Theme.ink }
         Text {
             text: qsTr("バージョン %1 があります").arg(updates.latestVersion)
             color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: true
