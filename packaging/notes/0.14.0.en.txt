@@ -1,0 +1,7 @@
+The operator screen is now a wiring diagram, from each Zoom participant to the venue output.
+- The tiles in the middle are now one line per slot: the Zoom participant on the left, the slot in the middle, the venue output (HDMI and desk channel) on the right. The return is a line with the arrow the other way.
+- Nothing is coloured while all is well. A stopped slot (such as a lost connection) shows a red square and words, an unsteady one a yellow triangle and words, and that part of its line turns dashed or dotted. Hold and camera off are plain words.
+- The top bar shows how many slots are stopped or unsteady, only when there are any.
+- Click a row to pick its slot. To change who is shown, use "To this slot" in the participant list on the right.
+- The slot details on the right now scroll when the window is short. When the window is narrow or the text is large, a bar under the lines shows that they go on to the side.
+- The screen's rules are written down in DESIGN.md.
