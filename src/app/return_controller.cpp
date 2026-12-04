@@ -40,7 +40,7 @@ QString ReturnController::inputText() const {
   if (input_ == nullptr || deviceIndex_ == 0 || !input_->running()) return QString();
   const int milli = input_->milliFps();
   const QString rate = milli % 1000 == 0 ? QString::number(milli / 1000) : QString::number(milli / 1000.0, 'f', 2);
-  return T("%1×%2・%3コマ").arg(input_->width()).arg(input_->height()).arg(rate);
+  return T("%1×%2　%3コマ").arg(input_->width()).arg(input_->height()).arg(rate);
 }
 
 void ReturnController::setPaused(bool paused) {

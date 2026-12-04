@@ -1629,7 +1629,7 @@ static void testReturnRole() {
   capture->refuse = false;
   returning.chooseDevice(2);
   CHECK(capture->alive && returning.deviceIndex() == 2 && returning.problem().isEmpty());
-  CHECK(returning.inputText() == QStringLiteral("1920×1080・59.94コマ"));
+  CHECK(returning.inputText() == QStringLiteral("1920×1080　59.94コマ"));
   returning.chooseDevice(5);  // not in the list
   CHECK(returning.deviceIndex() == 2);
 
