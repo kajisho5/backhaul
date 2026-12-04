@@ -52,6 +52,8 @@ class AudioController : public QObject {
   // the sound runs on it right now, and whether the main device is back meanwhile.
   Q_PROPERTY(QStringList spareNames READ spareNames NOTIFY changed)
   Q_PROPERTY(int spareIndex READ spareIndex NOTIFY changed)
+  // Whether the chosen spare is plugged in (the settings page warns when it is not).
+  Q_PROPERTY(bool spareThere READ spareThere NOTIFY changed)
   Q_PROPERTY(bool onSpare READ onSpare NOTIFY changed)
   Q_PROPERTY(bool mainBack READ mainBack NOTIFY changed)
   Q_PROPERTY(bool micSeeking READ micSeeking NOTIFY changed)

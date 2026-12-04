@@ -3,6 +3,7 @@
 
 #include <QAbstractListModel>
 #include <QString>
+#include <QVariantList>
 #include <QVector>
 
 #include "core/colour_adjust.h"
@@ -57,7 +58,7 @@ class SlotModel : public QAbstractListModel {
     GainRole,
     DelayRole,
     DisplayRole,
-    ChannelTextRole,  // "ch 1", "ch 1・3", or empty when the slot goes nowhere
+    ChannelTextRole,  // "ch 1", "ch 1、3", or empty when the slot goes nowhere
     ChannelsRole,     // the same as a bit mask (bit 0 = ch 1)
     FreezeOnLossRole,
     GridRowRole,     // where the tile sits: people fill the two left columns,
@@ -109,6 +110,11 @@ class SlotModel : public QAbstractListModel {
   // Slots whose state is "lost" / "unstable" (see StateRole).
   int stoppedCount() const;
   int unsteadyCount() const;
+  // The same counts over the given rows only (the rows a single-output role or the sound role
+  // shows). Rows out of range are left out, and a row given twice counts once. The top bar
+  // reads `stoppedCount` beside these so that it asks again when a state changes.
+  Q_INVOKABLE int stoppedAmong(const QVariantList& rows) const;
+  Q_INVOKABLE int unsteadyAmong(const QVariantList& rows) const;
 
  signals:
   void countsChanged();

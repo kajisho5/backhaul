@@ -67,6 +67,7 @@ qt_add_qml_module(backhaul
     qml/RouteWire.qml
     qml/ReturnDetail.qml
     qml/SettingsReturn.qml
+    qml/SettingsReturnChain.qml
     qml/RouteList.qml
     qml/DetailPanel.qml
     qml/ParticipantList.qml
@@ -98,12 +99,19 @@ qt_add_qml_module(backhaul
     qml/SettingsOsc.qml
     qml/RecoverStrip.qml
     qml/SettingsCheck.qml
+    qml/StageLine.qml
     qml/UpdateStrip.qml
     qml/LicenceStrip.qml
     qml/ToolStrip.qml
     qml/MenuLayer.qml
     qml/MenuPanel.qml
     qml/ResultStrip.qml
+    # 0.15.0 A: the side columns drawn as a signal path
+    qml/RailStretch.qml
+    qml/RailStepper.qml
+    qml/RailChoices.qml
+    qml/RailExit.qml
+    qml/RoleRoad.qml
 )
 
 target_link_libraries(backhaul PRIVATE backhaul_app_state Qt6::Qml Qt6::Quick)
@@ -199,6 +207,13 @@ if(BUILD_TESTING)
   backhaul_warnings(licence_controller_tests app)
   add_test(NAME licence_controller_tests COMMAND licence_controller_tests)
   set_tests_properties(licence_controller_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+  add_executable(check_controller_tests ${CMAKE_SOURCE_DIR}/tests/app/test_check_controller.cpp)
+  target_include_directories(check_controller_tests PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+  target_link_libraries(check_controller_tests PRIVATE backhaul_app_state)
+  backhaul_warnings(check_controller_tests app)
+  add_test(NAME check_controller_tests COMMAND check_controller_tests)
+  set_tests_properties(check_controller_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
   # The watcher for real: a stand-in program that starts it and then ends in several ways.
   if(WIN32)

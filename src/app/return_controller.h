@@ -26,7 +26,7 @@ class ReturnController : public QObject, public backhaul::VideoSink {
   Q_PROPERTY(QStringList deviceNames READ deviceNames NOTIFY changed)
   Q_PROPERTY(int deviceIndex READ deviceIndex NOTIFY changed)
   Q_PROPERTY(QString problem READ problem NOTIFY changed)
-  // "1920×1080・59.94コマ" while a device runs, otherwise empty.
+  // "1920×1080　59.94コマ" while a device runs, otherwise empty.
   Q_PROPERTY(QString inputText READ inputText NOTIFY changed)
   // Pictures handed to the meeting during the last second.
   Q_PROPERTY(int sentPerSecond READ sentPerSecond NOTIFY changed)

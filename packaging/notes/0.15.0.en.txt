@@ -1,0 +1,7 @@
+The right-hand column, the role screens and every settings page now follow the same "signal path" as the operation screen in 0.14.0.
+- The right-hand column draws the chosen slot's signal as one line from top to bottom: the Zoom participant, sound, picture, and the outputs to the venue (desk, recording, HDMI). Numbers and the − / + buttons no longer overlap with extra-large text.
+- The role picker is now one wiring diagram of the whole system: you choose which part this PC handles. Each role screen uses the same lines.
+- The Audio role no longer shows picture settings it does not use. In the Return role, a red ■ appears in the top bar when the return stops.
+- Settings are split into "Before the show, top to bottom" (1 to 6) and "When you need them" (4 pages). The pre-show check is listed in signal order.
+- "Open Windows display settings" under Video output appears only when a monitor's refresh rate differs from the venue's.
+- Fixed: in the demo, the pre-show check showed each reason one row off.

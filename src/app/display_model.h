@@ -8,7 +8,7 @@
 struct DisplayRow {
   QString key;       // what the assignment is remembered by (the system's name for the output)
   QString title;     // what the operator reads
-  QString mode;      // "1920×1080・60Hz"
+  QString mode;      // "1920×1080　60Hz"
   bool isOperator = false;  // the monitor the operator screen is on: never an output
   int slot = -1;     // slot row shown here, -1 = black
   QString slotText;  // "枠1　架空 一郎", or the text for black / operator screen

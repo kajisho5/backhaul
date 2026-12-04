@@ -23,20 +23,35 @@ Rectangle {
         { key: "software", title: qsTr("ソフトウェア"), ready: true }
     ]
 
+    // The first six are done in order before a show; the line through their numbers says so.
+    readonly property var steps: pages.slice(0, 6)
+    readonly property var others: pages.slice(6)
+    // Wide enough for the longest title at the chosen text size (and never narrower than 212).
+    readonly property int navWidth: Math.max(212, Math.ceil(titleWidths.implicitWidth) + Math.max(54, 20 + Math.round(22 * Math.max(1, Theme.textScale * 0.9)) + 12) + 52)
+    Column {
+        id: titleWidths
+        visible: false
+        Repeater {
+            model: root.pages
+            Text { required property var modelData; text: modelData.title; font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: true }
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
 
         Item {
             Layout.fillWidth: true
-            implicitHeight: 48
+            implicitHeight: Math.max(52, bandRow.implicitHeight + 12)
             Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.line }
             RowLayout {
+                id: bandRow
                 anchors.fill: parent
-                anchors.leftMargin: 16
-                anchors.rightMargin: 16
-                spacing: 18
-                Text { text: "backhaul"; color: Theme.ink; font.family: app.monoFamily; font.pixelSize: Theme.px(13); font.bold: true; font.letterSpacing: 1 }
+                anchors.leftMargin: 20
+                anchors.rightMargin: 20
+                spacing: 20
+                Text { text: "backhaul"; color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(15); font.bold: true }
                 Text { text: qsTr("設定"); color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true }
                 Text {
                     Layout.fillWidth: true
@@ -64,67 +79,171 @@ Rectangle {
             Layout.fillHeight: true
             spacing: 0
 
-            ColumnLayout {
-                Layout.fillWidth: false
-                Layout.preferredWidth: Math.round(180 * Theme.textScale)
+            // The index: the steps before a show, joined by a line, then what is needed now and then.
+            Flickable {
+                id: nav
+                Layout.preferredWidth: root.navWidth
+                Layout.minimumWidth: root.navWidth
                 Layout.fillHeight: true
-                Layout.margins: 16
-                spacing: 4
-                Repeater {
-                    model: root.pages
-                    delegate: Rectangle {
-                        id: navItem
-                        required property var modelData
-                        readonly property bool on: root.tab === modelData.key
-                        Layout.fillWidth: true
-                        implicitHeight: Theme.press(44)
-                        radius: 2
-                        color: on ? Theme.ink : "transparent"
-                        border.width: activeFocus && !on ? 1 : 0
-                        border.color: Theme.ink
-                        opacity: modelData.ready ? 1.0 : Theme.dimOpacity
-                        activeFocusOnTab: modelData.ready
-                        Accessible.role: Accessible.PageTab
-                        Accessible.name: modelData.title + (modelData.ready ? "" : qsTr("（準備中）"))
-                        Keys.onReturnPressed: if (modelData.ready) root.tab = modelData.key
-                        Keys.onSpacePressed: if (modelData.ready) root.tab = modelData.key
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 14
-                            anchors.rightMargin: 10
-                            Text {
-                                Layout.fillWidth: true
-                                text: navItem.modelData.title
-                                color: navItem.on ? Theme.bg : Theme.ink
-                                font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: navItem.on
-                            }
-                            // The last check found something that will stop the show.
+                contentWidth: width
+                contentHeight: navColumn.implicitHeight + 40
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                Accessible.role: Accessible.PageTabList
+                Accessible.name: qsTr("設定の目次")
+
+                Column {
+                    id: navColumn
+                    y: 20
+                    width: nav.width
+                    Text {
+                        x: 20
+                        width: parent.width - 40
+                        bottomPadding: 10
+                        wrapMode: Text.WordWrap
+                        text: qsTr("本番前に、上から順に")
+                        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
+                    }
+                    Repeater {
+                        model: root.steps
+                        delegate: Item {
+                            id: step
+                            required property var modelData
+                            required property int index
+                            readonly property bool on: root.tab === modelData.key
+                            readonly property bool flagged: modelData.key === "check" && check.badCount > 0
+                            width: navColumn.width
+                            height: Theme.press(Math.max(44, stepTitle.implicitHeight + 16))
+                            activeFocusOnTab: modelData.ready
+                            Accessible.role: Accessible.PageTab
+                            Accessible.name: (index + 1) + " " + modelData.title
+                                             + (flagged ? qsTr("、要対応 %1").arg(check.badCount) : "")
+                                             + (modelData.ready ? "" : qsTr("（準備中）"))
+                            Accessible.selected: on
+                            Keys.onReturnPressed: if (modelData.ready) root.tab = modelData.key
+                            Keys.onSpacePressed: if (modelData.ready) root.tab = modelData.key
+                            opacity: modelData.ready ? 1.0 : Theme.dimOpacity
                             Rectangle {
-                                visible: navItem.modelData.key === "check" && check.badCount > 0
-                                implicitWidth: 8; implicitHeight: 8
-                                color: Theme.stop
+                                anchors.fill: parent
+                                color: step.on ? Theme.panel : "transparent"
+                                border.width: step.activeFocus ? 1 : 0
+                                border.color: Theme.ink
                             }
-                            // A newer version is waiting on the "Software" page.
+                            // The line that joins the steps, behind the rings.
                             Rectangle {
-                                visible: navItem.modelData.key === "software" && updates.status === "available"
-                                implicitWidth: 8; implicitHeight: 8
-                                color: navItem.on ? Theme.bg : Theme.ink
+                                x: 30
+                                y: step.index === 0 ? step.height / 2 : 0
+                                width: 1
+                                height: step.index === 0 || step.index === root.steps.length - 1 ? step.height / 2 : step.height
+                                color: Theme.line
+                            }
+                            Rectangle {
+                                id: ring
+                                x: 20
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.round(22 * Math.max(1, Theme.textScale * 0.9))
+                                height: width
+                                radius: width / 2
+                                color: step.on ? Theme.panel : Theme.bg
+                                border.width: step.on ? 2 : 1
+                                border.color: step.on ? Theme.ink : Theme.ring
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: step.index + 1
+                                    color: step.on ? Theme.ink : Theme.mute
+                                    font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: step.on
+                                }
                             }
                             Text {
-                                visible: !navItem.modelData.ready
-                                text: qsTr("準備中")
+                                id: stepTitle
+                                x: Math.max(54, ring.x + ring.width + 12)
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - x - 12 - (flag.visible ? flag.width + 8 : 0)
+                                elide: Text.ElideRight
+                                text: step.modelData.title
                                 color: Theme.ink
-                                font.family: app.sansFamily; font.pixelSize: Theme.px(11)
+                                font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: step.on
+                            }
+                            // The last check found something that will stop the show: ■ and how many.
+                            Row {
+                                id: flag
+                                visible: step.flagged
+                                anchors.right: parent.right
+                                anchors.rightMargin: 12
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 6
+                                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: Math.round(9 * Theme.textScale); height: width; color: Theme.stop }
+                                Text { text: check.badCount; color: Theme.stop; font.family: app.sansFamily; font.pixelSize: Theme.px(12); font.bold: true }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                enabled: step.modelData.ready
+                                onClicked: root.tab = step.modelData.key
                             }
                         }
-                        MouseArea {
-                            anchors.fill: parent
-                            enabled: navItem.modelData.ready
-                            onClicked: root.tab = navItem.modelData.key
+                    }
+                    Item { width: 1; height: 20 }
+                    Rectangle { x: 20; width: parent.width - 40; height: 1; color: Theme.line }
+                    Text {
+                        x: 20
+                        width: parent.width - 40
+                        topPadding: 16
+                        bottomPadding: 8
+                        wrapMode: Text.WordWrap
+                        text: qsTr("必要なときに")
+                        color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
+                    }
+                    Repeater {
+                        model: root.others
+                        delegate: Item {
+                            id: other
+                            required property var modelData
+                            readonly property bool on: root.tab === modelData.key
+                            // A newer version is waiting on the "Software" page.
+                            readonly property bool waiting: modelData.key === "software" && updates.status === "available"
+                            width: navColumn.width
+                            height: Theme.press(Math.max(40, otherTitle.implicitHeight + 14))
+                            activeFocusOnTab: modelData.ready
+                            opacity: modelData.ready ? 1.0 : Theme.dimOpacity
+                            Accessible.role: Accessible.PageTab
+                            Accessible.name: modelData.title + (waiting ? qsTr("、新しいバージョンがあります") : "")
+                                             + (modelData.ready ? "" : qsTr("（準備中）"))
+                            Accessible.selected: on
+                            Keys.onReturnPressed: if (modelData.ready) root.tab = modelData.key
+                            Keys.onSpacePressed: if (modelData.ready) root.tab = modelData.key
+                            Rectangle {
+                                anchors.fill: parent
+                                color: other.on ? Theme.panel : "transparent"
+                                border.width: other.activeFocus ? 1 : 0
+                                border.color: Theme.ink
+                            }
+                            Text {
+                                id: otherTitle
+                                x: 54
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - x - 12 - (dot.visible ? dot.width + 8 : 0)
+                                elide: Text.ElideRight
+                                text: other.modelData.title
+                                color: other.on ? Theme.ink : Theme.mute
+                                font.family: app.sansFamily; font.pixelSize: Theme.px(14); font.bold: other.on
+                            }
+                            Rectangle {
+                                id: dot
+                                visible: other.waiting
+                                anchors.right: parent.right
+                                anchors.rightMargin: 14
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 8; height: 8
+                                color: Theme.ink
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                enabled: other.modelData.ready
+                                onClicked: root.tab = other.modelData.key
+                            }
                         }
                     }
                 }
-                Item { Layout.fillHeight: true }
             }
 
             Rectangle { Layout.fillHeight: true; Layout.preferredWidth: 1; color: Theme.line }
@@ -135,70 +254,72 @@ Rectangle {
                 Layout.fillHeight: true
                 clip: true
                 readonly property real pageWidth: Math.max(width, 760)
+                // The page's own margins: 40 at the sides, 28 above and 48 below.
+                readonly property real pageInner: pageWidth - 80
                 contentWidth: pageWidth
-                contentHeight: (root.tab === "audio" ? audioPage.implicitHeight : root.tab === "video" ? videoPage.implicitHeight : root.tab === "zoom" ? zoomPage.implicitHeight : root.tab === "project" ? projectPage.implicitHeight : root.tab === "return" ? returnPage.implicitHeight : root.tab === "software" ? softwarePage.implicitHeight : root.tab === "osc" ? oscPage.implicitHeight : root.tab === "look" ? lookPage.implicitHeight : root.tab === "check" ? checkPage.implicitHeight : slotsPage.implicitHeight) + 56
+                contentHeight: (root.tab === "audio" ? audioPage.implicitHeight : root.tab === "video" ? videoPage.implicitHeight : root.tab === "zoom" ? zoomPage.implicitHeight : root.tab === "project" ? projectPage.implicitHeight : root.tab === "return" ? returnPage.implicitHeight : root.tab === "software" ? softwarePage.implicitHeight : root.tab === "osc" ? oscPage.implicitHeight : root.tab === "look" ? lookPage.implicitHeight : root.tab === "check" ? checkPage.implicitHeight : slotsPage.implicitHeight) + 76
                 boundsBehavior: Flickable.StopAtBounds
 
                 SettingsCheck {
                     id: checkPage
                     visible: root.tab === "check"
-                    x: 32; y: 28
-                    width: scroller.pageWidth - 64
+                    x: 40; y: 28
+                    width: scroller.pageInner
                 }
                 SettingsAudio {
                     id: audioPage
                     visible: root.tab === "audio"
-                    x: 32; y: 28
-                    width: scroller.pageWidth - 64
+                    x: 40; y: 28
+                    width: scroller.pageInner
                 }
                 SettingsZoom {
                     id: zoomPage
                     visible: root.tab === "zoom"
-                    x: 32; y: 28
-                    width: scroller.pageWidth - 64
+                    x: 40; y: 28
+                    width: scroller.pageInner
                 }
                 SettingsVideo {
                     id: videoPage
                     visible: root.tab === "video"
-                    x: 32; y: 28
-                    width: scroller.pageWidth - 64
+                    x: 40; y: 28
+                    width: scroller.pageInner
                     onIdentifyRequested: root.identifyRequested()
                 }
                 SettingsReturn {
                     id: returnPage
                     visible: root.tab === "return"
-                    x: 32; y: 28
-                    width: scroller.pageWidth - 64
+                    x: 40; y: 28
+                    width: scroller.pageInner
                 }
                 SettingsProject {
                     id: projectPage
                     visible: root.tab === "project"
-                    x: 32; y: 28
-                    width: scroller.pageWidth - 64
+                    x: 40; y: 28
+                    width: scroller.pageInner
                 }
                 SettingsOsc {
                     id: oscPage
                     visible: root.tab === "osc"
-                    x: 32; y: 28
-                    width: scroller.pageWidth - 64
+                    x: 40; y: 28
+                    width: scroller.pageInner
                 }
                 SettingsSoftware {
                     id: softwarePage
                     visible: root.tab === "software"
-                    x: 32; y: 28
-                    width: scroller.pageWidth - 64
+                    x: 40; y: 28
+                    width: scroller.pageInner
                 }
                 SettingsLook {
                     id: lookPage
                     visible: root.tab === "look"
-                    x: 32; y: 28
-                    width: scroller.pageWidth - 64
+                    x: 40; y: 28
+                    width: scroller.pageInner
                 }
                 SettingsSlots {
                     id: slotsPage
                     visible: root.tab === "slots"
-                    x: 32; y: 28
-                    width: scroller.pageWidth - 64
+                    x: 40; y: 28
+                    width: scroller.pageInner
                 }
             }
         }

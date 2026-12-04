@@ -33,6 +33,9 @@ QtObject {
     readonly property color field: highContrast ? "#000000" : "#121416"
     // Text on a light (selected) tile.
     readonly property color onInkMute: highContrast ? "#16181b" : "#3a3d42"
+    // The ring of a step that is not the current one (the settings index, the steps of a
+    // connection, a stage of the check).
+    readonly property color ring: highContrast ? "#8d949c" : "#5a5f66"
     readonly property real dimOpacity: highContrast ? 0.65 : 0.4
 
     // Unsteady: works for now but may need a hand (shown with ▲).

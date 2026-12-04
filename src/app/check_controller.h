@@ -6,6 +6,7 @@
 #include <QObject>
 #include <QString>
 #include <QVariantList>
+#include <QVariantMap>
 #include <functional>
 
 #include "core/preshow_check.h"
@@ -19,7 +20,9 @@ class UpdateController;
 
 class CheckController : public QObject {
   Q_OBJECT
-  // One entry per point: { name, text, level } with level "ok" | "warn" | "bad".
+  // One entry per point, in the order of the signal: { name, text, level, stage } with level
+  // "ok" | "warn" | "bad" and stage "net" | "zoom" | "meeting" | "slots" | "video" | "audio" |
+  // "return" | "pc" (see core/preshow_check.h).
   Q_PROPERTY(QVariantList items READ items NOTIFY changed)
   Q_PROPERTY(int okCount READ okCount NOTIFY changed)
   Q_PROPERTY(int warnCount READ warnCount NOTIFY changed)
@@ -54,6 +57,9 @@ class CheckController : public QObject {
   void show(const backhaul::ShowFacts& facts);
   QString nameOf(backhaul::CheckId id) const;
   QString textOf(const backhaul::CheckItem& item, const backhaul::ShowFacts& facts) const;
+  QString sampleTextOf(const backhaul::CheckItem& item, const backhaul::ShowFacts& facts) const;
+  QVariantMap lineOf(const backhaul::CheckItem& item, const QString& text) const;
+  static QString stageKey(backhaul::CheckStage stage);
   int count(backhaul::CheckLevel level) const;
 
   AppState& app_;

@@ -166,4 +166,19 @@ void testPreshowCheck() {
     f.monitorsChosen = 0;
     CHECK(find(checkBeforeShow(f), CheckId::VideoOutputs) == nullptr);
   }
+  {  // along the signal: every point has its stage, and the order follows the signal
+    ShowFacts f = ready();
+    f.lossImagesChosen = 1;
+    const auto items = inSignalOrder(checkBeforeShow(f));
+    CHECK(items.size() == checkBeforeShow(f).size());
+    for (std::size_t i = 1; i < items.size(); ++i) CHECK(stageOf(items[i - 1].id) <= stageOf(items[i].id));
+    // The stand-in image (the slots) comes before the ways out; the picture before the sound.
+    CHECK(items[4].id == CheckId::LossImage && items[5].id == CheckId::VideoOutputs);
+    CHECK(items[6].id == CheckId::AudioOutput && items[7].id == CheckId::SpareOutput && items[8].id == CheckId::AudioInput);
+    CHECK(stageOf(CheckId::Licence) == CheckStage::Zoom && stageOf(CheckId::ZoomSignIn) == CheckStage::Zoom);
+    CHECK(stageOf(CheckId::AudioInput) == CheckStage::Return && stageOf(CheckId::Update) == CheckStage::Pc);
+    // Within a stage the order stays: the licence before the sign-in, power before notifications.
+    CHECK(items[1].id == CheckId::Licence && items[2].id == CheckId::ZoomSignIn);
+    CHECK(items[9].id == CheckId::Power && items[10].id == CheckId::Notifications && items[11].id == CheckId::Update);
+  }
 }

@@ -223,14 +223,14 @@ Item {
             spacing: 4
             Text {
                 Layout.fillWidth: true
-                text: root.display.length > 0 ? root.display.replace(/・/g, "、") : qsTr("映像は出さない")
+                text: root.display.length > 0 ? root.display : qsTr("映像は出さない")
                 elide: Text.ElideRight
                 color: root.display.length > 0 ? Theme.ink : Theme.mute
                 font.family: app.sansFamily; font.pixelSize: Theme.px(root.display.length > 0 ? 16 : 13); font.bold: root.display.length > 0
             }
             Text {
                 Layout.fillWidth: true
-                text: root.channelText.length > 0 ? qsTr("卓 ") + root.channelText.replace(/・/g, ", ") : qsTr("卓へ出さない")
+                text: root.channelText.length > 0 ? qsTr("卓 ") + root.channelText : qsTr("卓へ出さない")
                 elide: Text.ElideRight
                 color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12)
             }
