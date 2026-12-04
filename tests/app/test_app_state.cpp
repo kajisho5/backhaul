@@ -62,8 +62,17 @@ int main(int argc, char* argv[]) {
     CHECK(told == 1);
     CHECK(app.slotList()->stoppedCount() == 1);
     CHECK(slotData(app, 0, SlotModel::StateRole).toString() == "lost");
+    // Over some rows only (a single-output role): only the rows given are counted, each once,
+    // and rows that are not there are left out.
+    CHECK(app.slotList()->stoppedAmong({0}) == 1);
+    CHECK(app.slotList()->stoppedAmong({1, 2}) == 0);
+    CHECK(app.slotList()->stoppedAmong({0, 0, 99, -1}) == 1);
+    CHECK(app.slotList()->unsteadyAmong({3}) == 1);
+    CHECK(app.slotList()->unsteadyAmong({0, 4}) == 0);
+    CHECK(app.slotList()->stoppedAmong({}) == 0);
     app.slotList()->update(0, [](SlotRow& r) { r.situation.connected = true; });
     CHECK(app.slotList()->stoppedCount() == 0);
+    CHECK(app.slotList()->stoppedAmong({0}) == 0);
     QObject::disconnect(link);
   }
   CHECK(slotData(app, 4, SlotModel::DetailTextRole).toString() == QStringLiteral("16:9に切り取り"));
