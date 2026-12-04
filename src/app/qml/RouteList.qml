@@ -23,15 +23,16 @@ ColumnLayout {
     readonly property QtObject cols: QtObject {
         readonly property int side: list.close ? 16 : 20
         readonly property int gap: list.close ? 12 : 16
-        readonly property int thumbW: list.close ? 96 : 112
-        readonly property int thumbH: list.close ? 54 : 63
+        readonly property int thumbW: list.close ? 80 : 112
+        readonly property int thumbH: list.close ? 45 : 63
         readonly property int ring: Math.round(34 * Theme.textScale)
         readonly property int wireMin: 48
         readonly property int nameW: Math.round((list.close ? 136 : 164) * Theme.textScale)
-        readonly property int outW: Math.round((list.close ? 100 : 116) * Theme.textScale)
-        readonly property int meterW: Math.round((list.close ? 112 : 140) * Theme.textScale)
+        readonly property int outW: Math.round((list.close ? 92 : 116) * Theme.textScale)
+        readonly property int meterW: Math.round((list.close ? 100 : 140) * Theme.textScale)
         readonly property int numberW: Math.round(52 * Theme.textScale)
-        readonly property int buttonsW: Math.round((app.language === "en" ? (list.close ? 150 : 170) : (list.close ? 158 : 170)) * Theme.textScale)
+        // One button: the hold. The person is changed by picking the row, then "この枠へ" on the right.
+        readonly property int buttonsW: Math.round((list.close ? 84 : 92) * Theme.textScale)
     }
     // The narrowest the lines can be before the view scrolls sideways.
     readonly property int minimumWidth: cols.side * 2 + cols.gap * 7 + cols.thumbW + cols.nameW + cols.wireMin * 2

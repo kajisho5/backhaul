@@ -320,11 +320,13 @@ Window {
                 Layout.fillHeight: true
             }
 
-            Flickable {
-                id: routeView
+            Item {
                 visible: app.role === "all"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Flickable {
+                id: routeView
+                anchors.fill: parent
                 contentWidth: Math.max(width, routes.minimumWidth)
                 contentHeight: routes.implicitHeight + 24
                 clip: true
@@ -339,25 +341,63 @@ Window {
                     onReturnChosen: win.returnPicked = true
                 }
             }
+                // When the lines are wider than the view (a narrow window, big letters), a bar along
+                // the bottom shows that the view goes on to the side; drag it to move.
+                Rectangle {
+                    visible: routeView.contentWidth > routeView.width + 1
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 3
+                    x: routeView.visibleArea.xPosition * routeView.width
+                    width: Math.max(40, routeView.visibleArea.widthRatio * routeView.width)
+                    height: 8
+                    radius: 4
+                    color: Theme.mute
+                    opacity: barDrag.pressed ? 0.9 : 0.6
+                    MouseArea {
+                        id: barDrag
+                        anchors.fill: parent
+                        anchors.margins: -6
+                        property real startX: 0
+                        property real startContent: 0
+                        onPressed: (mouse) => { startX = mapToItem(routeView, mouse.x, 0).x; startContent = routeView.contentX }
+                        onPositionChanged: (mouse) => {
+                            const dx = mapToItem(routeView, mouse.x, 0).x - startX
+                            const room = routeView.contentWidth - routeView.width
+                            routeView.contentX = Math.max(0, Math.min(room, startContent + dx / routeView.width * routeView.contentWidth))
+                        }
+                    }
+                }
+            }
 
             Rectangle { Layout.fillHeight: true; Layout.preferredWidth: 1; color: Theme.line }
 
-            ColumnLayout {
+            // The slot's controls are taller than a short window: they scroll instead of pushing the
+            // whole screen (and the lines beside them) past the bottom of the window.
+            Flickable {
+                id: sideView
                 Layout.fillWidth: false
-                Layout.minimumWidth: 300
-                Layout.preferredWidth: 300
-                Layout.maximumWidth: 300
+                Layout.minimumWidth: 332
+                Layout.preferredWidth: 332
+                Layout.maximumWidth: 332
                 Layout.fillHeight: true
-                Layout.margins: 16
-                spacing: 18
-                DetailPanel { Layout.fillWidth: true; visible: !win.returnPicked }
-                ReturnDetail {
-                    Layout.fillWidth: true
-                    visible: win.returnPicked
-                    state: win.returnState
-                    onSettingsRequested: openSettings("return")
+                contentHeight: side.height + 32
+                boundsBehavior: Flickable.StopAtBounds
+                clip: true
+                ColumnLayout {
+                    id: side
+                    x: 16; y: 16
+                    width: 300
+                    height: Math.max(sideView.height - 32, implicitHeight)
+                    spacing: 18
+                    DetailPanel { Layout.fillWidth: true; visible: !win.returnPicked }
+                    ReturnDetail {
+                        Layout.fillWidth: true
+                        visible: win.returnPicked
+                        state: win.returnState
+                        onSettingsRequested: openSettings("return")
+                    }
+                    ParticipantList { Layout.fillWidth: true; Layout.fillHeight: true; slotOnShow: !win.returnPicked }
                 }
-                ParticipantList { Layout.fillWidth: true; Layout.fillHeight: true; slotOnShow: !win.returnPicked }
             }
         }
     }

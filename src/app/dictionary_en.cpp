@@ -24,8 +24,6 @@ const DictionaryEntry kEnglish[] = {
     {"遅延 ", "delay "},
     {"の音を戻す", ": let the sound out again"},
     {"の音を止める", ": hold the sound"},
-    {"入れ替え", "Change"},
-    {"に出す人を入れ替える（右の参加者一覧から選びます）", ": change who is shown (pick from the participant list on the right)"},
     {"止まっている枠", "Stopped slots"},
     {"不安定な枠", "Unsteady slots"},
     {"止まっている枠はありません", "No slot has stopped"},

@@ -313,16 +313,6 @@ Item {
                 Accessible.name: root.held ? qsTr("枠") + root.number + qsTr("の音を戻す") : qsTr("枠") + root.number + qsTr("の音を止める")
                 onClicked: app.setHeld(root.index, !root.held)
             }
-            // The person is changed from the participant list on the right ("この枠へ"):
-            // this selects the slot for it.
-            PlainButton {
-                text: qsTr("入れ替え")
-                textSize: 13
-                implicitHeight: 32
-                enabled: !app.locked
-                Accessible.name: qsTr("枠") + root.number + qsTr("に出す人を入れ替える（右の参加者一覧から選びます）")
-                onClicked: root.choose()
-            }
         }
     }
 }
