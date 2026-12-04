@@ -67,6 +67,7 @@ qt_add_qml_module(backhaul
     qml/RouteWire.qml
     qml/ReturnDetail.qml
     qml/SettingsReturn.qml
+    qml/SettingsReturnChain.qml
     qml/RouteList.qml
     qml/DetailPanel.qml
     qml/ParticipantList.qml
