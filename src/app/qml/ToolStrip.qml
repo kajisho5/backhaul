@@ -10,7 +10,7 @@ Rectangle {
     signal roleRequested()
     signal colorBarsRequested()
     signal numbersRequested()
-    readonly property var roleNames: ({ all: qsTr("1台でぜんぶ"), camera: qsTr("カメラ（1人）"), twoshot: qsTr("2ショット"), slide: qsTr("スライド"), audio: qsTr("音声"), return: qsTr("返し（映像・音声）") })
+    readonly property var roleNames: ({ all: qsTr("1台でぜんぶ"), camera: qsTr("カメラ（1人）"), twoshot: qsTr("2ショット"), slide: qsTr("スライド"), audio: qsTr("音声"), return: qsTr("返し（映像と音声）") })
     // Which strip entries can be pressed now (MenuState).
     readonly property var on: menuState.enabled
     color: Theme.bg

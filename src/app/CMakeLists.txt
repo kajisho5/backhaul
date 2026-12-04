@@ -104,6 +104,12 @@ qt_add_qml_module(backhaul
     qml/MenuLayer.qml
     qml/MenuPanel.qml
     qml/ResultStrip.qml
+    # 0.15.0 A: the side columns drawn as a signal path
+    qml/RailStretch.qml
+    qml/RailStepper.qml
+    qml/RailChoices.qml
+    qml/RailExit.qml
+    qml/RoleRoad.qml
 )
 
 target_link_libraries(backhaul PRIVATE backhaul_app_state Qt6::Qml Qt6::Quick)

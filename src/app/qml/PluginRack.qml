@@ -21,7 +21,8 @@ ColumnLayout {
             horizontalAlignment: Text.AlignRight
             visible: root.rack.length > 0
             text: root.delayMs > 0.05 ? qsTr("遅れ ＋") + root.delayMs.toFixed(1) + " ms" : qsTr("遅れなし")
-            color: root.delayMs > 0.05 ? Theme.warn : Theme.mute
+            // Only a number to know, nothing to do about: no colour (DESIGN.md).
+            color: Theme.mute
             font.family: app.sansFamily; font.pixelSize: Theme.px(12)
         }
     }
@@ -34,8 +35,10 @@ ColumnLayout {
             required property var modelData
             Layout.fillWidth: true
             spacing: 2
+            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.line }
             RowLayout {
                 Layout.fillWidth: true
+                Layout.minimumHeight: 36
                 spacing: 6
                 Text {
                     text: row.index + 1
@@ -119,6 +122,7 @@ ColumnLayout {
     PlainButton {
         visible: plugins.available && !root.full
         Layout.fillWidth: true
+        Layout.topMargin: 2
         text: root.picking ? qsTr("閉じる") : qsTr("＋ プラグインを追加")
         onClicked: {
             if (!root.picking) plugins.refreshModules()

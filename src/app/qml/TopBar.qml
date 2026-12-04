@@ -25,8 +25,23 @@ Rectangle {
     readonly property bool tight: width < Math.round(1180 * Theme.textScale)
     // The demo picture shows a good line.
     readonly property string lineState: app.demo ? "good" : meeting.line
-    // The counts of stopped and unsteady slots belong to the all-in-one role, whose screen lists every slot.
-    readonly property bool slotCounts: app.role === "all"
+    // The counts of stopped and unsteady slots, in every role that shows slots. A single-output
+    // role counts only the slots it puts out; the all-in-one and the sound role count them all.
+    readonly property bool slotCounts: app.role.length > 0 && app.role !== "return"
+    readonly property var countedRows: app.role === "camera" || app.role === "slide" ? [app.roleRow]
+                                       : app.role === "twoshot" ? [app.twoShotLeft, app.twoShotRight] : null
+    // The totals are read first so that a change of any slot's state asks again.
+    readonly property int stopped: {
+        const all = app.slotList.stoppedCount + app.slotList.unsteadyCount
+        return countedRows === null ? app.slotList.stoppedCount : (all >= 0 ? app.slotList.stoppedAmong(countedRows) : 0)
+    }
+    readonly property int unsteady: {
+        const all = app.slotList.stoppedCount + app.slotList.unsteadyCount
+        return countedRows === null ? app.slotList.unsteadyCount : (all >= 0 ? app.slotList.unsteadyAmong(countedRows) : 0)
+    }
+    // The return role: a device of the return has stopped or cannot be used (its screen says which).
+    readonly property bool returnStopped: app.role === "return"
+        && (returning.problem.length > 0 || audio.micProblem.length > 0 || (app.audioAsio && audio.problem.length > 0))
     // Short of room for the counts in words: the shape and the number only.
     readonly property bool shortCounts: width < Math.round(1380 * Theme.textScale)
     color: Theme.bg
@@ -139,25 +154,32 @@ Rectangle {
             }
             // The slots that need a hand, by shape, words and colour; nothing coloured while all is well.
             Text {
-                visible: bar.slotCounts && app.slotList.stoppedCount > 0
+                visible: bar.slotCounts && bar.stopped > 0
                 // Where the bar is short, the shape and the number only (the words stay for screen readers).
-                text: "■ " + (bar.shortCounts ? "" : qsTr("止まっている枠") + " ") + app.slotList.stoppedCount
-                Accessible.name: qsTr("止まっている枠") + " " + app.slotList.stoppedCount
+                text: "■ " + (bar.shortCounts ? "" : qsTr("止まっている枠") + " ") + bar.stopped
+                Accessible.name: qsTr("止まっている枠") + " " + bar.stopped
                 color: Theme.stop
                 font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
             }
             Text {
-                visible: bar.slotCounts && app.slotList.unsteadyCount > 0
-                text: "▲ " + (bar.shortCounts ? "" : qsTr("不安定な枠") + " ") + app.slotList.unsteadyCount
-                Accessible.name: qsTr("不安定な枠") + " " + app.slotList.unsteadyCount
+                visible: bar.slotCounts && bar.unsteady > 0
+                text: "▲ " + (bar.shortCounts ? "" : qsTr("不安定な枠") + " ") + bar.unsteady
+                Accessible.name: qsTr("不安定な枠") + " " + bar.unsteady
                 color: Theme.warn
                 font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
             }
             Text {
-                visible: bar.slotCounts && app.connected && app.slotList.stoppedCount === 0 && app.slotList.unsteadyCount === 0 && !bar.tight
+                visible: bar.slotCounts && app.connected && bar.stopped === 0 && bar.unsteady === 0 && !bar.tight
                 text: qsTr("止まっている枠はありません")
                 color: Theme.mute
                 font.family: app.sansFamily; font.pixelSize: Theme.px(13)
+            }
+            Text {
+                visible: bar.returnStopped
+                text: "■ " + (bar.shortCounts ? qsTr("返し") : qsTr("返しが止まっています"))
+                Accessible.name: qsTr("返しが止まっています")
+                color: Theme.stop
+                font.family: app.sansFamily; font.pixelSize: Theme.px(13); font.bold: true
             }
             Text {
                 Layout.fillWidth: true
@@ -195,7 +217,7 @@ Rectangle {
         RowLayout {
             id: stateAudio
             spacing: 6
-            visible: app.audioDevice.length > 0 && app.role === "all"
+            visible: app.audioDevice.length > 0 && (app.role === "all" || app.role === "audio")
             Text { text: qsTr("音声"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
             Text {
                 visible: !bar.tight

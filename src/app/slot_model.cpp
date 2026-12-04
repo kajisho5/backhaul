@@ -189,6 +189,27 @@ int SlotModel::stoppedCount() const {
   }));
 }
 
+namespace {
+
+int countAmong(const QVector<SlotRow>& rows, const QVariantList& picked, UiState state) {
+  QVector<int> seen;
+  for (const QVariant& v : picked) {
+    bool ok = false;
+    const int row = v.toInt(&ok);
+    if (!ok || row < 0 || row >= rows.size() || seen.contains(row)) continue;
+    seen.push_back(row);
+  }
+  return static_cast<int>(std::count_if(seen.begin(), seen.end(), [&rows, state](int row) {
+    return backhaul::decide(rows[row].situation).ui == state;
+  }));
+}
+
+}  // namespace
+
+int SlotModel::stoppedAmong(const QVariantList& rows) const { return countAmong(rows_, rows, UiState::Lost); }
+
+int SlotModel::unsteadyAmong(const QVariantList& rows) const { return countAmong(rows_, rows, UiState::Unstable); }
+
 int SlotModel::unsteadyCount() const {
   return static_cast<int>(std::count_if(rows_.begin(), rows_.end(), [](const SlotRow& r) {
     return backhaul::decide(r.situation).ui == UiState::Unstable;
