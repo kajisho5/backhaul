@@ -26,8 +26,8 @@ QString replaceImageLine(const ReplaceImageInfo& info) {
   using backhaul::ReplaceImageCheck;
   if (!info.found) return T("見つかりません");
   switch (info.check) {
-    case ReplaceImageCheck::Good: return T("%1×%2 · 見つかりました").arg(info.width).arg(info.height);
-    case ReplaceImageCheck::Unreadable: return T("画像として読めません（PNG・JPEGのみ）");
+    case ReplaceImageCheck::Good: return T("%1×%2　見つかりました").arg(info.width).arg(info.height);
+    case ReplaceImageCheck::Unreadable: return T("画像として読めません（PNGかJPEGのみ）");
     case ReplaceImageCheck::TooLarge:
       return T("大きすぎます（%1×%2。上限 %3×%3）").arg(info.width).arg(info.height).arg(backhaul::kMaxReplaceImageSide);
     case ReplaceImageCheck::TooHeavy: return T("ファイルが大きすぎます（上限 %1MB）").arg(backhaul::kMaxReplaceImageBytes / (1024 * 1024));

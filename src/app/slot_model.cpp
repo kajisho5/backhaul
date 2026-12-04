@@ -170,7 +170,7 @@ QString SlotModel::channelText(quint32 channels) {
   QString text;
   for (int ch = 1; ch <= 32; ++ch) {
     if ((channels & (quint32{1} << (ch - 1))) == 0) continue;
-    text += text.isEmpty() ? QStringLiteral("ch %1").arg(ch) : QStringLiteral("・%1").arg(ch);
+    text += text.isEmpty() ? QStringLiteral("ch %1").arg(ch) : QStringLiteral("、%1").arg(ch);
   }
   return text;
 }

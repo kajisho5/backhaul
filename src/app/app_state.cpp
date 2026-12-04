@@ -1242,7 +1242,7 @@ void AppState::refreshDisplays() {
   }
   displays_.setRows(rows);
   for (int i = 0; i < slotRows.size(); ++i) {
-    const QString text = shownOn[i].join(QStringLiteral("・"));
+    const QString text = shownOn[i].join(QStringLiteral("、"));
     if (slotRows[i].display != text) slots_.update(i, [&text](SlotRow& r) { r.display = text; });
   }
 }

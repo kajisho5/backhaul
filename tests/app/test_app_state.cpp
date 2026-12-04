@@ -140,7 +140,7 @@ int main(int argc, char* argv[]) {
     CHECK(slotData(a, 0, SlotModel::ChannelTextRole).toString() == QStringLiteral("ch 1"));
     a.toggleRoute(0, 3);
     CHECK(slotData(a, 0, SlotModel::ChannelsRole).toInt() == 0b101);
-    CHECK(slotData(a, 0, SlotModel::ChannelTextRole).toString() == QStringLiteral("ch 1・3"));
+    CHECK(slotData(a, 0, SlotModel::ChannelTextRole).toString() == QStringLiteral("ch 1、3"));
     a.toggleRoute(0, 1);
     a.toggleRoute(0, 3);
     CHECK(slotData(a, 0, SlotModel::ChannelTextRole).toString().isEmpty());
@@ -730,7 +730,7 @@ int main(int argc, char* argv[]) {
     CHECK_NEAR(slotData(b, 0, SlotModel::GainRole).toDouble(), 1.5, 1e-9);
     CHECK(slotData(b, 0, SlotModel::DelayRole).toInt() == 120);
     CHECK(slotData(b, 0, SlotModel::FreezeOnLossRole).toBool());
-    CHECK(slotData(b, 0, SlotModel::ChannelTextRole).toString() == QStringLiteral("ch 1・6"));
+    CHECK(slotData(b, 0, SlotModel::ChannelTextRole).toString() == QStringLiteral("ch 1、6"));
     CHECK(!b.audioAsio());
     CHECK(!b.cropSlides());
     // Nobody is in a meeting after loading.
@@ -818,7 +818,7 @@ int main(int argc, char* argv[]) {
     QObject::connect(&a, &AppState::settingsEdited, [&edits] { ++edits; });
     auto display = [&a](int row, int role) { return a.displays()->data(a.displays()->index(row), role); };
 
-    a.setScreens({{QStringLiteral("op"), QStringLiteral("サンプルモニターA"), QStringLiteral("1920×1080・60Hz"), {}},
+    a.setScreens({{QStringLiteral("op"), QStringLiteral("サンプルモニターA"), QStringLiteral("1920×1080　60Hz"), {}},
                   {QStringLiteral("out-a"), QStringLiteral("HDMI 2"), QStringLiteral("1920×1080・59.94Hz"), {}},
                   {QStringLiteral("out-b"), QStringLiteral("HDMI 3"), QStringLiteral("1920×1080・59.94Hz"), {}}},
                  QStringLiteral("op"));

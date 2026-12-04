@@ -84,7 +84,7 @@ std::string reportWord(backhaul::ReportWord word) {
     case ReportWord::NoSound: return reportT("音なし");
     case ReportWord::NoteEndedLost: return reportT("切れたまま終了");
     case ReportWord::NotesHeading: return reportT("注記");
-    case ReportWord::NoteLost: return reportT("切断＝会議の中にいる間に、枠の人に届かなくなったこと。このPCが会議から出た・切れた間は数えません。");
+    case ReportWord::NoteLost: return reportT("切断＝会議の中にいる間に、枠の人に届かなくなったこと。このPCが会議から出たり切れたりした間は数えません。");
     case ReportWord::NoteLevel: return reportT("音量＝0.1秒ごとの最大値。人がいて、ミュートでない間だけ測ります。平均は、音のあった測定の値のdB平均です。");
     case ReportWord::NoteSilence: return reportT("無音＝-60 dBFS未満が続いたこと（話していない間も含む）。10秒以上のものを「長い無音」として合計します。誤差は0.1秒ほどです。");
     case ReportWord::IgnoredLines: return reportT("読み取れず除いた記録");

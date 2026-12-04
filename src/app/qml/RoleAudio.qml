@@ -162,7 +162,7 @@ Flickable {
                         Layout.preferredWidth: root.chW
                         Layout.maximumWidth: root.chW
                         elide: Text.ElideRight
-                        text: line.channelText.length > 0 ? line.channelText.replace(/・/g, "、") : qsTr("出さない")
+                        text: line.channelText.length > 0 ? line.channelText : qsTr("出さない")
                         color: line.channelText.length > 0 ? Theme.ink : Theme.mute
                         font.family: app.sansFamily; font.pixelSize: Theme.px(line.channelText.length > 0 ? 16 : 13); font.bold: line.channelText.length > 0
                     }

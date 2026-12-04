@@ -28,7 +28,7 @@ ColumnLayout {
         }
         sampleNumber = chosen ? chosen.number : 0
         sampleLabel = chosen ? chosen.label : ""
-        sampleDisplay = chosen ? chosen.display.replace(/・/g, "、") : ""
+        sampleDisplay = chosen ? chosen.display : ""
     }
     Repeater {
         id: finder

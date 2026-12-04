@@ -264,7 +264,7 @@ Item {
                     node: "branch"
                     bottomGap: 20
                     RailExit {
-                        name: one.channelText.length > 0 ? qsTr("卓 ") + one.channelText.replace(/・/g, "、") : qsTr("卓")
+                        name: one.channelText.length > 0 ? qsTr("卓 ") + one.channelText : qsTr("卓")
                         note: one.channelText.length > 0 ? "" : qsTr("chを選んでいません")
                     }
                     RowLayout {
@@ -339,7 +339,7 @@ Item {
                     last: true
                     bottomGap: 0
                     RailExit {
-                        name: one.display.length > 0 ? one.display.replace(/・/g, "、") : qsTr("モニター")
+                        name: one.display.length > 0 ? one.display : qsTr("モニター")
                         note: one.display.length > 0 ? "" : qsTr("出力先を選んでいません")
                     }
                     Text { Layout.fillWidth: true; Layout.topMargin: 8; Layout.bottomMargin: 6; wrapMode: Text.WordWrap; text: qsTr("回線切れ時"); color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(13) }
@@ -383,7 +383,7 @@ Item {
                             Layout.fillWidth: true
                             spacing: 2
                             Text { Layout.fillWidth: true; elide: Text.ElideMiddle; text: one.lossImageName; color: Theme.ink; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
-                            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: one.lossImageLine.replace(/・/g, "　"); color: one.lossImageProblem ? Theme.stop : Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(11) }
+                            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: one.lossImageLine; color: one.lossImageProblem ? Theme.stop : Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(11) }
                         }
                     }
                     RowLayout {

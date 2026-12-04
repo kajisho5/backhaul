@@ -32,8 +32,12 @@ ColumnLayout {
         readonly property int meterW: Math.round((list.close ? 100 : 140) * Theme.textScale)
         readonly property int numberW: Math.round(52 * Theme.textScale)
         // One button: the hold. The person is changed by picking the row, then "この枠へ" on the right.
-        readonly property int buttonsW: Math.round((list.close ? 84 : 92) * Theme.textScale)
+        // Wide enough for the longer label on the return line, so its button is never cut.
+        readonly property int buttonsW: Math.max(Math.round((list.close ? 84 : 92) * Theme.textScale),
+                                                 Math.ceil(Math.max(stopLabel.advanceWidth, resumeLabel.advanceWidth)) + 24)
     }
+    TextMetrics { id: stopLabel; font.family: app.sansFamily; font.pixelSize: Theme.px(13); text: qsTr("送信を止める") }
+    TextMetrics { id: resumeLabel; font.family: app.sansFamily; font.pixelSize: Theme.px(13); text: qsTr("送信を再開する") }
     // The narrowest the lines can be before the view scrolls sideways.
     readonly property int minimumWidth: cols.side * 2 + cols.gap * 7 + cols.thumbW + cols.nameW + cols.wireMin * 2
                                         + cols.ring + cols.outW + cols.meterW + cols.buttonsW
