@@ -14,6 +14,7 @@ using backhaul::CheckId;
 using backhaul::CheckItem;
 using backhaul::CheckLevel;
 using backhaul::CheckReason;
+using backhaul::CheckStage;
 using backhaul::ShowFacts;
 
 CheckController::CheckController(AppState& app, MeetingController& meeting, LicenceController* licence,
@@ -103,19 +104,36 @@ void CheckController::run() {
 }
 
 void CheckController::show(const ShowFacts& facts) {
-  judged_ = backhaul::checkBeforeShow(facts);
+  judged_ = backhaul::inSignalOrder(backhaul::checkBeforeShow(facts));
   items_.clear();
-  for (const CheckItem& item : judged_) {
-    QVariantMap line;
-    line[QStringLiteral("name")] = nameOf(item.id);
-    line[QStringLiteral("text")] = textOf(item, facts);
-    line[QStringLiteral("level")] = item.level == CheckLevel::Ok     ? QStringLiteral("ok")
-                                    : item.level == CheckLevel::Warn ? QStringLiteral("warn")
-                                                                     : QStringLiteral("bad");
-    items_.push_back(line);
-  }
+  for (const CheckItem& item : judged_) items_.push_back(lineOf(item, textOf(item, facts)));
   checkedAt_ = clock_();
   emit changed();
+}
+
+QVariantMap CheckController::lineOf(const CheckItem& item, const QString& text) const {
+  QVariantMap line;
+  line[QStringLiteral("name")] = nameOf(item.id);
+  line[QStringLiteral("text")] = text;
+  line[QStringLiteral("level")] = item.level == CheckLevel::Ok     ? QStringLiteral("ok")
+                                  : item.level == CheckLevel::Warn ? QStringLiteral("warn")
+                                                                   : QStringLiteral("bad");
+  line[QStringLiteral("stage")] = stageKey(backhaul::stageOf(item.id));
+  return line;
+}
+
+QString CheckController::stageKey(CheckStage stage) {
+  switch (stage) {
+    case CheckStage::Net: return QStringLiteral("net");
+    case CheckStage::Zoom: return QStringLiteral("zoom");
+    case CheckStage::Meeting: return QStringLiteral("meeting");
+    case CheckStage::Slots: return QStringLiteral("slots");
+    case CheckStage::Video: return QStringLiteral("video");
+    case CheckStage::Audio: return QStringLiteral("audio");
+    case CheckStage::Return: return QStringLiteral("return");
+    case CheckStage::Pc: break;
+  }
+  return QStringLiteral("pc");
 }
 
 QString CheckController::nameOf(CheckId id) const {
@@ -144,7 +162,7 @@ QString CheckController::textOf(const CheckItem& item, const ShowFacts& f) const
     case CheckReason::Unreachable: return T("ライセンスのサーバーに届きません。ネットを確かめてください");
     case CheckReason::LicenceGood:
       return licence_ == nullptr ? QString()
-                                 : T("PC %1 / %2台・%3").arg(licence_->used()).arg(licence_->seats()).arg(licence_->expiresText());
+                                 : T("PC %1 / %2台　%3").arg(licence_->used()).arg(licence_->seats()).arg(licence_->expiresText());
     case CheckReason::LicenceEndsSoon: return T("あと%1日で期限が切れます（%2）").arg(f.licenceDaysLeft).arg(licence_ != nullptr ? licence_->expiresText() : QString());
     case CheckReason::LicenceStopped: return T("このライセンスは使えません（期限切れか、止められています）");
     case CheckReason::NoLicence: return T("ライセンスキーが入っていません");
@@ -155,7 +173,7 @@ QString CheckController::textOf(const CheckItem& item, const ShowFacts& f) const
     case CheckReason::IdMissing: return T("会議IDが入っていないか、形が違います");
     case CheckReason::DeviceRunning:
       return item.id == CheckId::AudioInput ? app_.micDeviceName()
-                                            : T("%1・出力 %2ch").arg(app_.property("audioDeviceName").toString()).arg(app_.property("audioChannels").toInt());
+                                            : T("%1　出力 %2ch").arg(app_.property("audioDeviceName").toString()).arg(app_.property("audioChannels").toInt());
     case CheckReason::DeviceNotRunning:
       return T("「%1」が動いていません（探しています）").arg(item.id == CheckId::AudioInput ? app_.micDeviceName() : app_.property("audioDeviceName").toString());
     case CheckReason::DeviceNotChosen:
@@ -171,7 +189,7 @@ QString CheckController::textOf(const CheckItem& item, const ShowFacts& f) const
       return T("会場の方式（%1Hz）と周期が違うモニターが %2台あります（%3）")
           .arg(app_.venueRateText())
           .arg(f.monitorsOffRate)
-          .arg(app_.offRateNames().join(QStringLiteral("・")));
+          .arg(app_.offRateNames().join(T("、")));
     case CheckReason::OnMains: return awake.isEmpty() ? T("電源につながっています") : T("電源につながっています。") + awake;
     case CheckReason::OnBattery: return awake.isEmpty() ? T("バッテリーで動いています。電源をつないでください") : T("バッテリーで動いています。電源をつないでください。") + awake;
     case CheckReason::LossImagesGood: return T("差し替え画像を出せます");
@@ -186,8 +204,10 @@ QString CheckController::textOf(const CheckItem& item, const ShowFacts& f) const
 
 void CheckController::showForPicture() {
   sample_ = true;
+  // A result with every kind of answer in it. What the demo itself has (its devices, its
+  // monitors and their rates) is taken from it, so the page agrees with the other pages.
   ShowFacts f;
-  f.playsAudio = f.showsVideo = true;
+  f.playsAudio = f.sendsAudio = f.showsVideo = true;
   f.netAsked = f.netReachable = true;
   f.netMs = 41;
   f.licenceActive = true;
@@ -195,28 +215,36 @@ void CheckController::showForPicture() {
   f.zoomSignedIn = true;
   f.meetingIdGood = true;
   f.outputChosen = f.outputRunning = true;
-  f.monitorsChosen = 3;
-  f.monitorsMissing = 1;
+  f.spareChosen = !app_.spareDeviceName().isEmpty();
+  f.spareThere = false;  // shows a spare that is chosen but not plugged in
+  f.inputChosen = true;
+  f.inputRunning = false;  // and an input device that has stopped
+  app_.outputMonitors(&f.monitorsChosen, &f.monitorsMissing);
+  f.monitorsOffRate = app_.outputsOffRate();
+  f.lossImagesChosen = 1;
   f.power = 1;
   f.notifications = 1;
   f.update = 1;
-  judged_ = backhaul::checkBeforeShow(f);
+  judged_ = backhaul::inSignalOrder(backhaul::checkBeforeShow(f));
   items_.clear();
-  const QStringList texts{T("ライセンスのサーバーまで %1ms").arg(41), T("PC %1 / %2台・%3").arg(2).arg(5).arg(QStringLiteral("2027-11-30") + T(" まで")),
-                          T("サインイン済み（ほかのアカウントの会議にも入れます）"), QStringLiteral("123 4567 8901"),
-                          T("%1・出力 %2ch").arg(QStringLiteral("Sample audio device")).arg(8),
-                          T("出力先のモニターが %1台つながっていません").arg(1),
-                          T("電源につながっています。") + T("会議中はスリープと画面オフを止めます"),
-                          T("通知が出る状態です。Windowsの「応答不可」をオンにしてください"), T("最新です（%1）").arg(QStringLiteral("0.4.0"))};
-  for (std::size_t i = 0; i < judged_.size(); ++i) {
-    QVariantMap line;
-    line[QStringLiteral("name")] = nameOf(judged_[i].id);
-    line[QStringLiteral("text")] = static_cast<qsizetype>(i) < texts.size() ? texts[static_cast<qsizetype>(i)] : QString();
-    line[QStringLiteral("level")] = judged_[i].level == CheckLevel::Ok     ? QStringLiteral("ok")
-                                    : judged_[i].level == CheckLevel::Warn ? QStringLiteral("warn")
-                                                                           : QStringLiteral("bad");
-    items_.push_back(line);
-  }
+  // Each line's words are made from its own reason, so a line can never take the words of
+  // its neighbour (a list of words kept beside the points went out of step when a point
+  // was added).
+  for (const CheckItem& item : judged_) items_.push_back(lineOf(item, sampleTextOf(item, f)));
   checkedAt_ = QStringLiteral("14:02");
   emit changed();
+}
+
+QString CheckController::sampleTextOf(const CheckItem& item, const ShowFacts& f) const {
+  switch (item.reason) {
+    case CheckReason::LicenceGood: return T("PC %1 / %2台　%3").arg(2).arg(5).arg(QStringLiteral("2027-11-30") + T(" まで"));
+    case CheckReason::IdGood: return QStringLiteral("123 4567 8901");
+    case CheckReason::DeviceNotRunning:
+      if (item.id == CheckId::AudioInput) return T("「%1」が動いていません（探しています）").arg(T("サンプル入力機器"));
+      break;
+    case CheckReason::OnMains: return T("電源につながっています。") + T("会議中はスリープと画面オフを止めます");
+    case CheckReason::UpToDate: return T("最新です（%1）").arg(QStringLiteral("0.4.0"));
+    default: break;
+  }
+  return textOf(item, f);
 }

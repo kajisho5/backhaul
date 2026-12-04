@@ -1,5 +1,7 @@
 #include "core/preshow_check.h"
 
+#include <algorithm>
+
 namespace backhaul {
 
 std::vector<CheckItem> checkBeforeShow(const ShowFacts& f) {
@@ -87,6 +89,30 @@ std::vector<CheckItem> checkBeforeShow(const ShowFacts& f) {
   if (f.update == 2) out.push_back({CheckId::Update, Warn, NewerWaiting});
 
   return out;
+}
+
+CheckStage stageOf(CheckId id) {
+  switch (id) {
+    case CheckId::Internet: return CheckStage::Net;
+    case CheckId::Licence:
+    case CheckId::ZoomSignIn: return CheckStage::Zoom;
+    case CheckId::MeetingId: return CheckStage::Meeting;
+    case CheckId::LossImage: return CheckStage::Slots;
+    case CheckId::VideoOutputs: return CheckStage::Video;
+    case CheckId::AudioOutput:
+    case CheckId::SpareOutput: return CheckStage::Audio;
+    case CheckId::AudioInput: return CheckStage::Return;
+    case CheckId::Power:
+    case CheckId::Notifications:
+    case CheckId::Update: break;
+  }
+  return CheckStage::Pc;
+}
+
+std::vector<CheckItem> inSignalOrder(std::vector<CheckItem> items) {
+  std::stable_sort(items.begin(), items.end(),
+                   [](const CheckItem& a, const CheckItem& b) { return stageOf(a.id) < stageOf(b.id); });
+  return items;
 }
 
 }  // namespace backhaul

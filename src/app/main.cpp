@@ -338,7 +338,7 @@ int main(int argc, char* argv[]) {
             if (backhaul::known(read)) rate = read;
           }
         }
-        const QString mode = QStringLiteral("%1×%2・%3Hz")
+        const QString mode = QStringLiteral("%1×%2　%3Hz")
                                  .arg(pixels.width())
                                  .arg(pixels.height())
                                  .arg(QString::number(backhaul::known(rate) ? rate.hz : s->refreshRate(), 'g', 4));

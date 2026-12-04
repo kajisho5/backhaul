@@ -73,4 +73,13 @@ inline constexpr int kLicenceSoonDays = 7;    // a licence ending within this ma
 // In the order they are shown. Points that do not concern this PC's role are left out.
 std::vector<CheckItem> checkBeforeShow(const ShowFacts& facts);
 
+// Where along the signal a point sits, in the order the signal goes: the line out of the
+// building, Zoom, the meeting, the slots, the ways out to the venue (picture, then sound),
+// the return feed, and last the PC itself. The settings page groups the points this way.
+enum class CheckStage { Net, Zoom, Meeting, Slots, Video, Audio, Return, Pc };
+CheckStage stageOf(CheckId id);
+
+// The same points ordered by stage; within a stage they keep their order.
+std::vector<CheckItem> inSignalOrder(std::vector<CheckItem> items);
+
 }  // namespace backhaul

@@ -1113,6 +1113,7 @@ static void testSpareDevice() {
   audio.watchDevices(true);
   CHECK(!audio.onSpare() && audio.outputSeeking());
   CHECK(audio.spareNames().contains(QStringLiteral("サンプル予備出力")) && !audio.spareThere());  // the choice stays visible
+  CHECK(!audio.property("spareThere").toBool());  // and the settings page is told
   now += 5000;
   rack->mainThere = rack->spareThere = true;
   audio.watchDevices(true);

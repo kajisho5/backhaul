@@ -11,11 +11,12 @@ ColumnLayout {
     property int maxLength: 100
     property bool readOnly: false
     property bool secret: false       // show dots instead of the text
+    property bool labelShown: true    // false: the label is only told to screen readers (a table's column says it)
     property alias text: input.text
     signal edited(string text)
     spacing: 6
 
-    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: root.label; color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
+    Text { visible: root.labelShown; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: root.label; color: Theme.mute; font.family: app.sansFamily; font.pixelSize: Theme.px(12) }
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: Theme.press(Math.max(40, input.implicitHeight + 16))
